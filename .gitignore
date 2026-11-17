@@ -44,3 +44,6 @@ yarn-error.log
 /boost.json
 /opencode.json
 /opencode.jsonc
+#
+GOAL.md
+UI and ERD Field Mapping.md
