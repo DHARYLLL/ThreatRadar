@@ -1,442 +1,1160 @@
 <script lang="ts">
-    import { Link, page } from '@inertiajs/svelte';
-    import AppHead from '@/components/AppHead.svelte';
-    import { toUrl } from '@/lib/utils';
-    import { dashboard, login } from '@/routes';
-    import { register } from '@/routes';
+    import { Link, page } from "@inertiajs/svelte";
+    import { onMount } from "svelte";
+    import AppHead from "@/components/AppHead.svelte";
+    import PlanetCanvas from "@/components/threatradar/PlanetCanvas.svelte";
+    import { toUrl } from "@/lib/utils";
+    import { dashboard, login, register } from "@/routes";
 
     const auth = $derived(page.props.auth);
+    const currentYear = new Date().getFullYear();
+
+    const barHeights = [62, 88, 47, 95, 71, 80, 58];
+    const dashRows = [
+        { label: "Critical (80–100)", pct: "90%" },
+        { label: "High (60–79.99)", pct: "72%" },
+        { label: "Medium (40–59.99)", pct: "48%" },
+        { label: "Low (20–39.99)", pct: "34%" },
+    ];
+
+    const statsList = [
+        { value: "5", label: "Core threat categories" },
+        { value: "22", label: "PostgreSQL 18 schema tables" },
+        { value: "4", label: "System RBAC security roles" },
+        { value: "19", label: "Enforced module permissions" },
+    ];
+
+    onMount(() => {
+        const reduced = window.matchMedia(
+            "(prefers-reduced-motion: reduce)",
+        ).matches;
+        const els = document.querySelectorAll<HTMLElement>("[data-reveal]");
+        if (reduced) {
+            els.forEach((el) => el.classList.add("in"));
+            return;
+        }
+        const io = new IntersectionObserver(
+            (entries) => {
+                for (const entry of entries) {
+                    if (entry.isIntersecting) {
+                        entry.target.classList.add("in");
+                        io.unobserve(entry.target);
+                    }
+                }
+            },
+            { threshold: 0.18, rootMargin: "0px 0px -8% 0px" },
+        );
+        els.forEach((el) => io.observe(el));
+        return () => io.disconnect();
+    });
 </script>
 
-<AppHead title="Welcome">
-    <link rel="preconnect" href="https://rsms.me/" />
-    <link rel="stylesheet" href="https://rsms.me/inter/inter.css" />
-</AppHead>
+<AppHead title="ThreatRadar — Detect Earlier, Respond Faster" />
 
-<div
-    class="flex min-h-screen flex-col items-center bg-[#FDFDFC] p-6 text-[#1b1b18] lg:justify-center lg:p-8 dark:bg-[#0a0a0a]"
->
-    <header
-        class="mb-6 w-full max-w-[335px] text-sm not-has-[nav]:hidden lg:max-w-4xl"
-    >
-        <nav class="flex items-center justify-end gap-4">
-            {#if auth.user}
-                <Link
-                    href={toUrl(dashboard())}
-                    class="inline-block rounded-sm border border-[#19140035] px-5 py-1.5 text-sm leading-normal text-[#1b1b18] hover:border-[#1915014a] dark:border-[#3E3E3A] dark:text-[#EDEDEC] dark:hover:border-[#62605b]"
+<PlanetCanvas />
+
+<div class="ascend-root page" id="top">
+    <!-- SECTION 1 · HERO -->
+    <header class="hero">
+        <nav class="nav">
+            <a href="#top" class="brand">
+                <span class="brand-mark">▲</span>
+                <span>ThreatRadar</span>
+            </a>
+            <div class="nav-links">
+                <a href="#features">Capabilities</a>
+                <a href="#solutions">Risk Engine</a>
+                <a href="#cta">Operations</a>
+                <Link href={toUrl(dashboard())}>Command Center</Link>
+            </div>
+            <div class="nav-actions">
+                <Link href={toUrl(dashboard())} class="btn btn-ghost"
+                    >SOC Console</Link
                 >
-                    Dashboard
-                </Link>
-            {:else}
-                <Link
-                    href={toUrl(login())}
-                    class="inline-block rounded-sm border border-transparent px-5 py-1.5 text-sm leading-normal text-[#1b1b18] hover:border-[#19140035] dark:text-[#EDEDEC] dark:hover:border-[#3E3E3A]"
-                >
-                    Log in
-                </Link>
-                <Link
-                    href={toUrl(register())}
-                    class="inline-block rounded-sm border border-[#19140035] px-5 py-1.5 text-sm leading-normal text-[#1b1b18] hover:border-[#1915014a] dark:border-[#3E3E3A] dark:text-[#EDEDEC] dark:hover:border-[#62605b]"
-                >
-                    Register
-                </Link>
-            {/if}
+                {#if !auth?.user}
+                    <Link href={toUrl(login())} class="btn btn-ghost"
+                        >Sign In</Link
+                    >
+                {/if}
+            </div>
         </nav>
+
+        <div class="hero-inner">
+            <h1 class="hero-title" data-reveal style="--rd:60ms">
+                Detect Earlier,<br />Not <em>Harder</em>
+            </h1>
+            <p class="hero-sub" data-reveal style="--rd:180ms">
+                Drive your security operations forward with event correlation,
+                mathematical risk scoring, and seamless incident response — all
+                in one immersive SOC command center.
+            </p>
+            <div class="hero-actions" data-reveal style="--rd:300ms">
+                <Link href={toUrl(dashboard())} class="btn btn-primary">
+                    <span>Access SOC Dashboard</span>
+                    <svg
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                    >
+                        <path d="M5 12h14" />
+                        <path d="m12 5 7 7-7 7" />
+                    </svg>
+                </Link>
+                {#if auth?.user}
+                    <a href="#features" class="btn btn-outline"
+                        >Explore Architecture</a
+                    >
+                {:else}
+                    <Link href={toUrl(login())} class="btn btn-outline"
+                        >Operator Sign In</Link
+                    >
+                {/if}
+            </div>
+        </div>
+
+        <div class="logos" data-reveal style="--rd:420ms">
+            <div class="logos-label">
+                Monitored across five core threat domains
+            </div>
+            <div class="logos-row">
+                <span class="logo">Phishing</span>
+                <span class="logo">Malware</span>
+                <span class="logo">Brute Force</span>
+                <span class="logo">Vulnerabilities</span>
+                <span class="logo">Data Exposure</span>
+                <span class="logo">Wazuh SIEM</span>
+            </div>
+        </div>
     </header>
-    <div
-        class="flex w-full items-center justify-center opacity-100 transition-opacity duration-750 lg:grow starting:opacity-0"
-    >
-        <main
-            class="flex w-full max-w-[335px] flex-col-reverse overflow-hidden rounded-lg lg:max-w-4xl lg:flex-row"
-        >
-            <div
-                class="flex-1 rounded-br-lg rounded-bl-lg bg-white p-6 pb-12 text-[13px] leading-5 shadow-[inset_0px_0px_0px_1px_rgba(26,26,0,0.16)] lg:rounded-tl-lg lg:rounded-br-none lg:p-20 dark:bg-[#161615] dark:text-[#EDEDEC] dark:shadow-[inset_0px_0px_0px_1px_#fffaed2d]"
+
+    <!-- SECTION 2 · FEATURES -->
+    <section class="section features" id="features">
+        <div class="section-head">
+            <span class="eyebrow" data-reveal style="--rd:0ms"
+                >Everything in orbit</span
             >
-                <h1 class="mb-1 font-medium">Let's get started</h1>
-                <p class="mb-2 text-[#706f6c] dark:text-[#A1A09A]">
-                    Laravel has an incredibly rich ecosystem. <br />We suggest
-                    starting with the following.
+            <h2 data-reveal style="--rd:80ms">
+                One platform to run the entire threat defense engine
+            </h2>
+            <p data-reveal style="--rd:160ms">
+                Stop stitching isolated alerts together. ThreatRadar unifies
+                telemetry capture, event correlation, and deterministic risk
+                scoring into a single surface your SOC team actually commands.
+            </p>
+        </div>
+
+        <div class="feature-grid">
+            <!-- 1. workflow -->
+            <div class="card" data-reveal style="--rd:0ms">
+                <div class="card-icon">
+                    <svg
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="1.6"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                    >
+                        <rect x="3" y="3" width="6" height="6" rx="1.5" />
+                        <rect x="15" y="15" width="6" height="6" rx="1.5" />
+                        <path d="M6 9v3a3 3 0 0 0 3 3h3" />
+                    </svg>
+                </div>
+                <h3>Event correlation</h3>
+                <p>
+                    Group related findings across IPs, domains, file hashes, and
+                    timestamps into analytical leads with full review trails.
                 </p>
-                <ul class="mb-4 flex flex-col lg:mb-6">
-                    <li
-                        class="relative flex items-center gap-4 py-2 before:absolute before:top-1/2 before:bottom-0 before:left-[0.4rem] before:border-l before:border-[#e3e3e0] dark:before:border-[#3E3E3A]"
-                    >
-                        <span class="relative bg-white py-1 dark:bg-[#161615]">
-                            <span
-                                class="flex h-3.5 w-3.5 items-center justify-center rounded-full border border-[#e3e3e0] bg-[#FDFDFC] shadow-[0px_0px_1px_0px_rgba(0,0,0,0.03),0px_1px_2px_0px_rgba(0,0,0,0.06)] dark:border-[#3E3E3A] dark:bg-[#161615]"
-                            >
-                                <span
-                                    class="h-1.5 w-1.5 rounded-full bg-[#dbdbd7] dark:bg-[#3E3E3A]"
-                                ></span>
-                            </span>
-                        </span>
-                        <span>
-                            Read the
-                            <a
-                                href="https://laravel.com/docs"
-                                target="_blank"
-                                class="ml-1 inline-flex items-center space-x-1 font-medium text-[#f53003] underline underline-offset-4 dark:text-[#FF4433]"
-                            >
-                                <span>Documentation</span>
-                                <svg
-                                    width="10"
-                                    height="11"
-                                    viewBox="0 0 10 11"
-                                    fill="none"
-                                    xmlns="http://www.w3.org/2000/svg"
-                                    class="h-2.5 w-2.5"
-                                >
-                                    <path
-                                        d="M7.70833 6.95834V2.79167H3.54167M2.5 8L7.5 3.00001"
-                                        stroke="currentColor"
-                                        stroke-linecap="square"
-                                    />
-                                </svg>
-                            </a>
-                        </span>
-                    </li>
-                    <li
-                        class="relative flex items-center gap-4 py-2 before:absolute before:top-0 before:bottom-1/2 before:left-[0.4rem] before:border-l before:border-[#e3e3e0] dark:before:border-[#3E3E3A]"
-                    >
-                        <span class="relative bg-white py-1 dark:bg-[#161615]">
-                            <span
-                                class="flex h-3.5 w-3.5 items-center justify-center rounded-full border border-[#e3e3e0] bg-[#FDFDFC] shadow-[0px_0px_1px_0px_rgba(0,0,0,0.03),0px_1px_2px_0px_rgba(0,0,0,0.06)] dark:border-[#3E3E3A] dark:bg-[#161615]"
-                            >
-                                <span
-                                    class="h-1.5 w-1.5 rounded-full bg-[#dbdbd7] dark:bg-[#3E3E3A]"
-                                ></span>
-                            </span>
-                        </span>
-                        <span>
-                            Watch video tutorials at
-                            <a
-                                href="https://laracasts.com"
-                                target="_blank"
-                                class="ml-1 inline-flex items-center space-x-1 font-medium text-[#f53003] underline underline-offset-4 dark:text-[#FF4433]"
-                            >
-                                <span>Laracasts</span>
-                                <svg
-                                    width="10"
-                                    height="11"
-                                    viewBox="0 0 10 11"
-                                    fill="none"
-                                    xmlns="http://www.w3.org/2000/svg"
-                                    class="h-2.5 w-2.5"
-                                >
-                                    <path
-                                        d="M7.70833 6.95834V2.79167H3.54167M2.5 8L7.5 3.00001"
-                                        stroke="currentColor"
-                                        stroke-linecap="square"
-                                    />
-                                </svg>
-                            </a>
-                        </span>
-                    </li>
-                </ul>
-                <ul class="flex gap-3 text-sm leading-normal">
-                    <li>
-                        <a
-                            href="https://cloud.laravel.com"
-                            target="_blank"
-                            class="inline-block rounded-sm border border-black bg-[#1b1b18] px-5 py-1.5 text-sm leading-normal text-white hover:border-black hover:bg-black dark:border-[#eeeeec] dark:bg-[#eeeeec] dark:text-[#1C1C1A] dark:hover:border-white dark:hover:bg-white"
-                        >
-                            Deploy now
-                        </a>
-                    </li>
-                </ul>
             </div>
-            <div
-                class="bg-[#fff2f2] dark:bg-[#1D0002] relative lg:-ml-px -mb-px lg:mb-0 rounded-t-lg lg:rounded-t-none lg:rounded-r-lg aspect-[335/364] lg:aspect-auto w-full lg:w-[438px] shrink-0 overflow-hidden"
+
+            <!-- 2. analytics -->
+            <div class="card" data-reveal style="--rd:90ms">
+                <div class="card-icon">
+                    <svg
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="1.6"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                    >
+                        <path d="M4 19V5" />
+                        <path d="M4 19h16" />
+                        <path d="M8 16v-4" />
+                        <path d="M13 16V8" />
+                        <path d="M18 16v-7" />
+                    </svg>
+                </div>
+                <h3>Mathematical risk</h3>
+                <p>
+                    Real-time risk calculation via R = (0.40L + 0.40I + 0.20A) ×
+                    20 turns raw findings into objective remediation priority.
+                </p>
+            </div>
+
+            <!-- 3. leads -->
+            <div class="card" data-reveal style="--rd:180ms">
+                <div class="card-icon">
+                    <svg
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="1.6"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                    >
+                        <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+                        <circle cx="9" cy="7" r="4" />
+                        <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
+                        <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+                    </svg>
+                </div>
+                <h3>Incident response</h3>
+                <p>
+                    Assign responders, log containment actions, and track every
+                    incident from initial detection through verified closure.
+                </p>
+            </div>
+
+            <!-- 4. bolt -->
+            <div class="card" data-reveal style="--rd:270ms">
+                <div class="card-icon">
+                    <svg
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="1.6"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                    >
+                        <path d="M13 2 3 14h9l-1 8 10-12h-9l1-8Z" />
+                    </svg>
+                </div>
+                <h3>Multi-source ingestion</h3>
+                <p>
+                    Ingest security events from manual submissions and external
+                    Wazuh connectors with immutable JSONB raw payloads.
+                </p>
+            </div>
+
+            <!-- 5. shield -->
+            <div class="card" data-reveal style="--rd:360ms">
+                <div class="card-icon">
+                    <svg
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="1.6"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                    >
+                        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z" />
+                        <path d="m9 12 2 2 4-4" />
+                    </svg>
+                </div>
+                <h3>Enterprise RBAC</h3>
+                <p>
+                    Granular module permissions across Administrator, Security
+                    Analyst, Incident Responder, and Manager roles with
+                    append-only audit logs.
+                </p>
+            </div>
+
+            <!-- 6. globe -->
+            <div class="card" data-reveal style="--rd:450ms">
+                <div class="card-icon">
+                    <svg
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="1.6"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                    >
+                        <circle cx="12" cy="12" r="10" />
+                        <path d="M2 12h20" />
+                        <path d="M12 2a15 15 0 0 1 0 20 15 15 0 0 1 0-20Z" />
+                    </svg>
+                </div>
+                <h3>Asset intelligence</h3>
+                <p>
+                    Track organizational servers, endpoints, and INET addresses
+                    with criticality ratings linked directly to threat findings.
+                </p>
+            </div>
+        </div>
+    </section>
+
+    <!-- SECTION 3 · SHOWCASE + STATS -->
+    <section class="section showcase" id="solutions">
+        <div class="showcase-grid">
+            <div class="showcase-copy">
+                <span class="eyebrow" data-reveal style="--rd:0ms"
+                    >Built for situational awareness</span
+                >
+                <h2 data-reveal style="--rd:90ms">
+                    See the whole threat landscape in real time
+                </h2>
+                <p data-reveal style="--rd:180ms">
+                    Every category, every indicator, every risk score — rendered
+                    live. ThreatRadar gives operators the altitude to spot
+                    critical exposures and the controls to contain them
+                    immediately.
+                </p>
+                <div data-reveal style="--rd:270ms">
+                    <Link href={toUrl(dashboard())} class="btn btn-primary">
+                        <span>Explore the platform</span>
+                        <svg
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="2"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                        >
+                            <path d="M5 12h14" />
+                            <path d="m12 5 7 7-7 7" />
+                        </svg>
+                    </Link>
+                </div>
+            </div>
+
+            <div class="dashboard" data-reveal style="--rd:160ms">
+                <div class="dash-top">
+                    <span class="dash-title"
+                        >Threat Telemetry · R = (0.4L + 0.4I + 0.2A) × 20</span
+                    >
+                    <span class="dash-live">
+                        <span class="dash-dot"></span>
+                        Live
+                    </span>
+                </div>
+
+                <div class="dash-bars">
+                    {#each barHeights as h, idx (idx)}
+                        <div
+                            class="dash-bar"
+                            style="height:{h}%; animation-delay:{idx * 90}ms"
+                        ></div>
+                    {/each}
+                </div>
+
+                <div class="dash-rows">
+                    {#each dashRows as row (row.label)}
+                        <div class="dash-row">
+                            <span class="dash-label">{row.label}</span>
+                            <div class="dash-track">
+                                <div
+                                    class="dash-fill"
+                                    style="--w:{row.pct}"
+                                ></div>
+                            </div>
+                        </div>
+                    {/each}
+                </div>
+            </div>
+        </div>
+
+        <div class="stats">
+            {#each statsList as st, i (st.label)}
+                <div class="stat" data-reveal style="--rd:{i * 80}ms">
+                    <div class="stat-value">{st.value}</div>
+                    <div class="stat-label">{st.label}</div>
+                </div>
+            {/each}
+        </div>
+    </section>
+
+    <!-- SECTION 4 · CTA + FOOTER -->
+    <section class="section cta" id="cta">
+        <div class="cta-card">
+            <span class="eyebrow" data-reveal style="--rd:60ms"
+                >Ready when you are</span
             >
-                <!-- Laravel Logo -->
-                <svg
-                    class="w-full text-[#F53003] dark:text-[#F61500] transition-all translate-y-0 opacity-100 max-w-none duration-750 starting:opacity-0 motion-safe:starting:translate-y-6"
-                    viewBox="0 0 438 104"
-                    fill="none"
-                    xmlns="http://www.w3.org/2000/svg"
-                >
-                    <path
-                        d="M17.2036 -3H0V102.197H49.5189V86.7187H17.2036V-3Z"
-                        fill="currentColor"
-                    />
-                    <path
-                        d="M110.256 41.6337C108.061 38.1275 104.945 35.3731 100.905 33.3681C96.8667 31.3647 92.8016 30.3618 88.7131 30.3618C83.4247 30.3618 78.5885 31.3389 74.201 33.2923C69.8111 35.2456 66.0474 37.928 62.9059 41.3333C59.7643 44.7401 57.3198 48.6726 55.5754 53.1293C53.8287 57.589 52.9572 62.274 52.9572 67.1813C52.9572 72.1925 53.8287 76.8995 55.5754 81.3069C57.3191 85.7173 59.7636 89.6241 62.9059 93.0293C66.0474 96.4361 69.8119 99.1155 74.201 101.069C78.5885 103.022 83.4247 103.999 88.7131 103.999C92.8016 103.999 96.8667 102.997 100.905 100.994C104.945 98.9911 108.061 96.2359 110.256 92.7282V102.195H126.563V32.1642H110.256V41.6337ZM108.76 75.7472C107.762 78.4531 106.366 80.8078 104.572 82.8112C102.776 84.8161 100.606 86.4183 98.0637 87.6206C95.5202 88.823 92.7004 89.4238 89.6103 89.4238C86.5178 89.4238 83.7252 88.823 81.2324 87.6206C78.7388 86.4183 76.5949 84.8161 74.7998 82.8112C73.004 80.8078 71.6319 78.4531 70.6856 75.7472C69.7356 73.0421 69.2644 70.1868 69.2644 67.1821C69.2644 64.1758 69.7356 61.3205 70.6856 58.6154C71.6319 55.9102 73.004 53.5571 74.7998 51.5522C76.5949 49.5495 78.738 47.9451 81.2324 46.7427C83.7252 45.5404 86.5178 44.9396 89.6103 44.9396C92.7012 44.9396 95.5202 45.5404 98.0637 46.7427C100.606 47.9451 102.776 49.5487 104.572 51.5522C106.367 53.5571 107.762 55.9102 108.76 58.6154C109.756 61.3205 110.256 64.1758 110.256 67.1821C110.256 70.1868 109.756 73.0421 108.76 75.7472Z"
-                        fill="currentColor"
-                    />
-                    <path
-                        d="M242.805 41.6337C240.611 38.1275 237.494 35.3731 233.455 33.3681C229.416 31.3647 225.351 30.3618 221.262 30.3618C215.974 30.3618 211.138 31.3389 206.75 33.2923C202.36 35.2456 198.597 37.928 195.455 41.3333C192.314 44.7401 189.869 48.6726 188.125 53.1293C186.378 57.589 185.507 62.274 185.507 67.1813C185.507 72.1925 186.378 76.8995 188.125 81.3069C189.868 85.7173 192.313 89.6241 195.455 93.0293C198.597 96.4361 202.361 99.1155 206.75 101.069C211.138 103.022 215.974 103.999 221.262 103.999C225.351 103.999 229.416 102.997 233.455 100.994C237.494 98.9911 240.611 96.2359 242.805 92.7282V102.195H259.112V32.1642H242.805V41.6337ZM241.31 75.7472C240.312 78.4531 238.916 80.8078 237.122 82.8112C235.326 84.8161 233.156 86.4183 230.614 87.6206C228.07 88.823 225.251 89.4238 222.16 89.4238C219.068 89.4238 216.275 88.823 213.782 87.6206C211.289 86.4183 209.145 84.8161 207.35 82.8112C205.554 80.8078 204.182 78.4531 203.236 75.7472C202.286 73.0421 201.814 70.1868 201.814 67.1821C201.814 64.1758 202.286 61.3205 203.236 58.6154C204.182 55.9102 205.554 53.5571 207.35 51.5522C209.145 49.5495 211.288 47.9451 213.782 46.7427C216.275 45.5404 219.068 44.9396 222.16 44.9396C225.251 44.9396 228.07 45.5404 230.614 46.7427C233.156 47.9451 235.326 49.5487 237.122 51.5522C238.917 53.5571 240.312 55.9102 241.31 58.6154C242.306 61.3205 242.806 64.1758 242.806 67.1821C242.805 70.1868 242.305 73.0421 241.31 75.7472Z"
-                        fill="currentColor"
-                    />
-                    <path
-                        d="M438 -3H421.694V102.197H438V-3Z"
-                        fill="currentColor"
-                    />
-                    <path
-                        d="M139.43 102.197H155.735V48.2834H183.712V32.1665H139.43V102.197Z"
-                        fill="currentColor"
-                    />
-                    <path
-                        d="M324.49 32.1665L303.995 85.794L283.498 32.1665H266.983L293.748 102.197H314.242L341.006 32.1665H324.49Z"
-                        fill="currentColor"
-                    />
-                    <path
-                        d="M376.571 30.3656C356.603 30.3656 340.797 46.8497 340.797 67.1828C340.797 89.6597 356.094 104 378.661 104C391.29 104 399.354 99.1488 409.206 88.5848L398.189 80.0226C398.183 80.031 389.874 90.9895 377.468 90.9895C363.048 90.9895 356.977 79.3111 356.977 73.269H411.075C413.917 50.1328 398.775 30.3656 376.571 30.3656ZM357.02 61.0967C357.145 59.7487 359.023 43.3761 376.442 43.3761C393.861 43.3761 395.978 59.7464 396.099 61.0967H357.02Z"
-                        fill="currentColor"
-                    />
-                </svg>
-
-                <!-- 13 -->
-                <svg
-                    class="w-[438px] max-w-none relative -mt-[6.6rem] -ml-8 lg:ml-0 [--stroke-color:#1B1B18] dark:[--stroke-color:#FF750F]"
-                    viewBox="0 0 440 392"
-                    fill="none"
-                    xmlns="http://www.w3.org/2000/svg"
-                >
-                    <g
-                        class="mix-blend-darken dark:mix-blend-normal transition-all delay-300 opacity-100 duration-750 starting:opacity-0 text-[#1B1B18] dark:text-black"
+            <h2 data-reveal style="--rd:140ms">
+                Put your threat defense on a new trajectory
+            </h2>
+            <p data-reveal style="--rd:220ms">
+                PostgreSQL 18.7 schema deployed. Five core threat categories and
+                19 RBAC permissions seeded. Enter the ThreatRadar command center
+                now.
+            </p>
+            <div
+                class="hero-actions cta-actions"
+                data-reveal
+                style="--rd:300ms"
+            >
+                <Link href={toUrl(dashboard())} class="btn btn-primary">
+                    <span>Access SOC Dashboard</span>
+                    <svg
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
                     >
-                        <mask
-                            id="path-1-mask"
-                            maskUnits="userSpaceOnUse"
-                            x="-0.328613"
-                            y="103"
-                            width="338"
-                            height="299"
-                            fill="black"
-                        >
-                            <rect
-                                fill="white"
-                                x="-0.328613"
-                                y="103"
-                                width="338"
-                                height="299"
-                            />
-                            <path
-                                d="M234.936 400.8C204.136 400.8 178.936 392.4 159.336 375.6C140.136 358.8 130.536 337 130.536 310.2H200.736C200.736 318.2 203.736 324.8 209.736 330C215.736 335.2 223.736 337.8 233.736 337.8C243.336 337.8 251.136 335 257.136 329.4C263.536 323.8 266.736 316.6 266.736 307.8C266.736 299.8 263.936 293.2 258.336 288C252.736 282.8 245.536 280.2 236.736 280.2H199.536V218.4H236.736C243.536 218.4 249.336 216 254.136 211.2C258.936 206.4 261.336 200.4 261.336 193.2C261.336 184.8 258.736 178.2 253.536 173.4C248.336 168.6 241.736 166.2 233.736 166.2C226.536 166.2 220.336 168.4 215.136 172.8C210.336 177.2 207.936 182.8 207.936 189.6H141.336C141.336 164.8 150.136 144.6 167.736 129C185.336 113 207.936 105 235.536 105C263.136 105 285.536 112.2 302.736 126.6C320.336 141 329.136 160 329.136 183.6C329.136 200.8 324.536 214.8 315.336 225.6C306.136 236 294.336 243.2 279.936 247.2C297.136 252 310.736 260.2 320.736 271.8C331.136 283.4 336.336 298 336.336 315.6C336.336 340.4 326.936 360.8 308.136 376.8C289.336 392.8 264.936 400.8 234.936 400.8Z"
-                            />
-                            <path
-                                d="M26.8714 167.6H1.67139V105.2H94.6714V400.2H26.8714V167.6Z"
-                            />
-                        </mask>
-                        <path
-                            d="M234.936 400.8C204.136 400.8 178.936 392.4 159.336 375.6C140.136 358.8 130.536 337 130.536 310.2H200.736C200.736 318.2 203.736 324.8 209.736 330C215.736 335.2 223.736 337.8 233.736 337.8C243.336 337.8 251.136 335 257.136 329.4C263.536 323.8 266.736 316.6 266.736 307.8C266.736 299.8 263.936 293.2 258.336 288C252.736 282.8 245.536 280.2 236.736 280.2H199.536V218.4H236.736C243.536 218.4 249.336 216 254.136 211.2C258.936 206.4 261.336 200.4 261.336 193.2C261.336 184.8 258.736 178.2 253.536 173.4C248.336 168.6 241.736 166.2 233.736 166.2C226.536 166.2 220.336 168.4 215.136 172.8C210.336 177.2 207.936 182.8 207.936 189.6H141.336C141.336 164.8 150.136 144.6 167.736 129C185.336 113 207.936 105 235.536 105C263.136 105 285.536 112.2 302.736 126.6C320.336 141 329.136 160 329.136 183.6C329.136 200.8 324.536 214.8 315.336 225.6C306.136 236 294.336 243.2 279.936 247.2C297.136 252 310.736 260.2 320.736 271.8C331.136 283.4 336.336 298 336.336 315.6C336.336 340.4 326.936 360.8 308.136 376.8C289.336 392.8 264.936 400.8 234.936 400.8Z"
-                            fill="currentColor"
-                        />
-                        <path
-                            d="M26.8714 167.6H1.67139V105.2H94.6714V400.2H26.8714V167.6Z"
-                            fill="currentColor"
-                        />
-                        <path
-                            d="M234.936 400.8C204.136 400.8 178.936 392.4 159.336 375.6C140.136 358.8 130.536 337 130.536 310.2H200.736C200.736 318.2 203.736 324.8 209.736 330C215.736 335.2 223.736 337.8 233.736 337.8C243.336 337.8 251.136 335 257.136 329.4C263.536 323.8 266.736 316.6 266.736 307.8C266.736 299.8 263.936 293.2 258.336 288C252.736 282.8 245.536 280.2 236.736 280.2H199.536V218.4H236.736C243.536 218.4 249.336 216 254.136 211.2C258.936 206.4 261.336 200.4 261.336 193.2C261.336 184.8 258.736 178.2 253.536 173.4C248.336 168.6 241.736 166.2 233.736 166.2C226.536 166.2 220.336 168.4 215.136 172.8C210.336 177.2 207.936 182.8 207.936 189.6H141.336C141.336 164.8 150.136 144.6 167.736 129C185.336 113 207.936 105 235.536 105C263.136 105 285.536 112.2 302.736 126.6C320.336 141 329.136 160 329.136 183.6C329.136 200.8 324.536 214.8 315.336 225.6C306.136 236 294.336 243.2 279.936 247.2C297.136 252 310.736 260.2 320.736 271.8C331.136 283.4 336.336 298 336.336 315.6C336.336 340.4 326.936 360.8 308.136 376.8C289.336 392.8 264.936 400.8 234.936 400.8Z"
-                            stroke="var(--stroke-color)"
-                            stroke-width="2.4"
-                            mask="url(#path-1-mask)"
-                        />
-                        <path
-                            d="M26.8714 167.6H1.67139V105.2H94.6714V400.2H26.8714V167.6Z"
-                            stroke="var(--stroke-color)"
-                            stroke-width="2.4"
-                            mask="url(#path-1-mask)"
-                        />
-                    </g>
-
-                    <g
-                        class="transition-all delay-400 opacity-100 duration-750 starting:opacity-0 motion-safe:starting:-translate-x-[26px] text-[#F3BEC7] dark:text-[#4B0600]"
+                        <path d="M5 12h14" />
+                        <path d="m12 5 7 7-7 7" />
+                    </svg>
+                </Link>
+                {#if !auth?.user}
+                    <Link href={toUrl(register())} class="btn btn-outline"
+                        >Request Operator Account</Link
                     >
-                        <mask
-                            id="path-2-mask"
-                            maskUnits="userSpaceOnUse"
-                            x="25.3357"
-                            y="103"
-                            width="338"
-                            height="299"
-                            fill="black"
-                        >
-                            <rect
-                                fill="white"
-                                x="25.3357"
-                                y="103"
-                                width="338"
-                                height="299"
-                            />
-                            <path
-                                d="M260.6 400.8C229.8 400.8 204.6 392.4 185 375.6C165.8 358.8 156.2 337 156.2 310.2H226.4C226.4 318.2 229.4 324.8 235.4 330C241.4 335.2 249.4 337.8 259.4 337.8C269 337.8 276.8 335 282.8 329.4C289.2 323.8 292.4 316.6 292.4 307.8C292.4 299.8 289.6 293.2 284 288C278.4 282.8 271.2 280.2 262.4 280.2H225.2V218.4H262.4C269.2 218.4 275 216 279.8 211.2C284.6 206.4 287 200.4 287 193.2C287 184.8 284.4 178.2 279.2 173.4C274 168.6 267.4 166.2 259.4 166.2C252.2 166.2 246 168.4 240.8 172.8C236 177.2 233.6 182.8 233.6 189.6H167C167 164.8 175.8 144.6 193.4 129C211 113 233.6 105 261.2 105C288.8 105 311.2 112.2 328.4 126.6C346 141 354.8 160 354.8 183.6C354.8 200.8 350.2 214.8 341 225.6C331.8 236 320 243.2 305.6 247.2C322.8 252 336.4 260.2 346.4 271.8C356.8 283.4 362 298 362 315.6C362 340.4 352.6 360.8 333.8 376.8C315 392.8 290.6 400.8 260.6 400.8Z"
-                            />
-                            <path
-                                d="M52.5357 167.6H27.3357V105.2H120.336V400.2H52.5357V167.6Z"
-                            />
-                        </mask>
-                        <path
-                            d="M260.6 400.8C229.8 400.8 204.6 392.4 185 375.6C165.8 358.8 156.2 337 156.2 310.2H226.4C226.4 318.2 229.4 324.8 235.4 330C241.4 335.2 249.4 337.8 259.4 337.8C269 337.8 276.8 335 282.8 329.4C289.2 323.8 292.4 316.6 292.4 307.8C292.4 299.8 289.6 293.2 284 288C278.4 282.8 271.2 280.2 262.4 280.2H225.2V218.4H262.4C269.2 218.4 275 216 279.8 211.2C284.6 206.4 287 200.4 287 193.2C287 184.8 284.4 178.2 279.2 173.4C274 168.6 267.4 166.2 259.4 166.2C252.2 166.2 246 168.4 240.8 172.8C236 177.2 233.6 182.8 233.6 189.6H167C167 164.8 175.8 144.6 193.4 129C211 113 233.6 105 261.2 105C288.8 105 311.2 112.2 328.4 126.6C346 141 354.8 160 354.8 183.6C354.8 200.8 350.2 214.8 341 225.6C331.8 236 320 243.2 305.6 247.2C322.8 252 336.4 260.2 346.4 271.8C356.8 283.4 362 298 362 315.6C362 340.4 352.6 360.8 333.8 376.8C315 392.8 290.6 400.8 260.6 400.8Z"
-                            fill="currentColor"
-                        />
-                        <path
-                            d="M52.5357 167.6H27.3357V105.2H120.336V400.2H52.5357V167.6Z"
-                            fill="currentColor"
-                        />
-                        <path
-                            d="M260.6 400.8C229.8 400.8 204.6 392.4 185 375.6C165.8 358.8 156.2 337 156.2 310.2H226.4C226.4 318.2 229.4 324.8 235.4 330C241.4 335.2 249.4 337.8 259.4 337.8C269 337.8 276.8 335 282.8 329.4C289.2 323.8 292.4 316.6 292.4 307.8C292.4 299.8 289.6 293.2 284 288C278.4 282.8 271.2 280.2 262.4 280.2H225.2V218.4H262.4C269.2 218.4 275 216 279.8 211.2C284.6 206.4 287 200.4 287 193.2C287 184.8 284.4 178.2 279.2 173.4C274 168.6 267.4 166.2 259.4 166.2C252.2 166.2 246 168.4 240.8 172.8C236 177.2 233.6 182.8 233.6 189.6H167C167 164.8 175.8 144.6 193.4 129C211 113 233.6 105 261.2 105C288.8 105 311.2 112.2 328.4 126.6C346 141 354.8 160 354.8 183.6C354.8 200.8 350.2 214.8 341 225.6C331.8 236 320 243.2 305.6 247.2C322.8 252 336.4 260.2 346.4 271.8C356.8 283.4 362 298 362 315.6C362 340.4 352.6 360.8 333.8 376.8C315 392.8 290.6 400.8 260.6 400.8Z"
-                            stroke="var(--stroke-color)"
-                            stroke-width="2.4"
-                            mask="url(#path-2-mask)"
-                        />
-                        <path
-                            d="M52.5357 167.6H27.3357V105.2H120.336V400.2H52.5357V167.6Z"
-                            stroke="var(--stroke-color)"
-                            stroke-width="2.4"
-                            mask="url(#path-2-mask)"
-                        />
-                    </g>
-
-                    <g
-                        class="mix-blend-color dark:mix-blend-hard-light transition-all delay-400 opacity-100 duration-750 starting:opacity-0 motion-safe:starting:-translate-x-[51px] text-[#F8B803] dark:text-[#391800]"
-                    >
-                        <mask
-                            id="path-3-mask"
-                            maskUnits="userSpaceOnUse"
-                            x="51"
-                            y="103"
-                            width="338"
-                            height="299"
-                            fill="black"
-                        >
-                            <rect
-                                fill="white"
-                                x="51"
-                                y="103"
-                                width="338"
-                                height="299"
-                            />
-                            <path
-                                d="M286.264 400.8C255.464 400.8 230.264 392.4 210.664 375.6C191.464 358.8 181.864 337 181.864 310.2H252.064C252.064 318.2 255.064 324.8 261.064 330C267.064 335.2 275.064 337.8 285.064 337.8C294.664 337.8 302.464 335 308.464 329.4C314.864 323.8 318.064 316.6 318.064 307.8C318.064 299.8 315.264 293.2 309.664 288C304.064 282.8 296.864 280.2 288.064 280.2H250.864V218.4H288.064C294.864 218.4 300.664 216 305.464 211.2C310.264 206.4 312.664 200.4 312.664 193.2C312.664 184.8 310.064 178.2 304.864 173.4C299.664 168.6 293.064 166.2 285.064 166.2C277.864 166.2 271.664 168.4 266.464 172.8C261.664 177.2 259.264 182.8 259.264 189.6H192.664C192.664 164.8 201.464 144.6 219.064 129C236.664 113 259.264 105 286.864 105C314.464 105 336.864 112.2 354.064 126.6C371.664 141 380.464 160 380.464 183.6C380.464 200.8 375.864 214.8 366.664 225.6C357.464 236 345.664 243.2 331.264 247.2C348.464 252 362.064 260.2 372.064 271.8C382.464 283.4 387.664 298 387.664 315.6C387.664 340.4 378.264 360.8 359.464 376.8C340.664 392.8 316.264 400.8 286.264 400.8Z"
-                            />
-                            <path
-                                d="M78.2 167.6H53V105.2H146V400.2H78.2V167.6Z"
-                            />
-                        </mask>
-                        <path
-                            d="M286.264 400.8C255.464 400.8 230.264 392.4 210.664 375.6C191.464 358.8 181.864 337 181.864 310.2H252.064C252.064 318.2 255.064 324.8 261.064 330C267.064 335.2 275.064 337.8 285.064 337.8C294.664 337.8 302.464 335 308.464 329.4C314.864 323.8 318.064 316.6 318.064 307.8C318.064 299.8 315.264 293.2 309.664 288C304.064 282.8 296.864 280.2 288.064 280.2H250.864V218.4H288.064C294.864 218.4 300.664 216 305.464 211.2C310.264 206.4 312.664 200.4 312.664 193.2C312.664 184.8 310.064 178.2 304.864 173.4C299.664 168.6 293.064 166.2 285.064 166.2C277.864 166.2 271.664 168.4 266.464 172.8C261.664 177.2 259.264 182.8 259.264 189.6H192.664C192.664 164.8 201.464 144.6 219.064 129C236.664 113 259.264 105 286.864 105C314.464 105 336.864 112.2 354.064 126.6C371.664 141 380.464 160 380.464 183.6C380.464 200.8 375.864 214.8 366.664 225.6C357.464 236 345.664 243.2 331.264 247.2C348.464 252 362.064 260.2 372.064 271.8C382.464 283.4 387.664 298 387.664 315.6C387.664 340.4 378.264 360.8 359.464 376.8C340.664 392.8 316.264 400.8 286.264 400.8Z"
-                            fill="currentColor"
-                        />
-                        <path
-                            d="M78.2 167.6H53V105.2H146V400.2H78.2V167.6Z"
-                            fill="currentColor"
-                        />
-                        <path
-                            d="M286.264 400.8C255.464 400.8 230.264 392.4 210.664 375.6C191.464 358.8 181.864 337 181.864 310.2H252.064C252.064 318.2 255.064 324.8 261.064 330C267.064 335.2 275.064 337.8 285.064 337.8C294.664 337.8 302.464 335 308.464 329.4C314.864 323.8 318.064 316.6 318.064 307.8C318.064 299.8 315.264 293.2 309.664 288C304.064 282.8 296.864 280.2 288.064 280.2H250.864V218.4H288.064C294.864 218.4 300.664 216 305.464 211.2C310.264 206.4 312.664 200.4 312.664 193.2C312.664 184.8 310.064 178.2 304.864 173.4C299.664 168.6 293.064 166.2 285.064 166.2C277.864 166.2 271.664 168.4 266.464 172.8C261.664 177.2 259.264 182.8 259.264 189.6H192.664C192.664 164.8 201.464 144.6 219.064 129C236.664 113 259.264 105 286.864 105C314.464 105 336.864 112.2 354.064 126.6C371.664 141 380.464 160 380.464 183.6C380.464 200.8 375.864 214.8 366.664 225.6C357.464 236 345.664 243.2 331.264 247.2C348.464 252 362.064 260.2 372.064 271.8C382.464 283.4 387.664 298 387.664 315.6C387.664 340.4 378.264 360.8 359.464 376.8C340.664 392.8 316.264 400.8 286.264 400.8Z"
-                            stroke="var(--stroke-color)"
-                            stroke-width="2.4"
-                            mask="url(#path-3-mask)"
-                        />
-                        <path
-                            d="M78.2 167.6H53V105.2H146V400.2H78.2V167.6Z"
-                            stroke="var(--stroke-color)"
-                            stroke-width="2.4"
-                            mask="url(#path-3-mask)"
-                        />
-                    </g>
-
-                    <g
-                        class="mix-blend-multiply dark:mix-blend-normal transition-all delay-400 opacity-100 duration-750 starting:opacity-0 motion-safe:starting:-translate-x-[78px] text-[#F3BEC7] dark:text-[#733000]"
-                    >
-                        <mask
-                            id="path-4-mask"
-                            maskUnits="userSpaceOnUse"
-                            x="76.6643"
-                            y="103"
-                            width="338"
-                            height="299"
-                            fill="black"
-                        >
-                            <rect
-                                fill="white"
-                                x="76.6643"
-                                y="103"
-                                width="338"
-                                height="299"
-                            />
-                            <path
-                                d="M311.929 400.8C281.129 400.8 255.929 392.4 236.329 375.6C217.129 358.8 207.529 337 207.529 310.2H277.729C277.729 318.2 280.729 324.8 286.729 330C292.729 335.2 300.729 337.8 310.729 337.8C320.329 337.8 328.129 335 334.129 329.4C340.529 323.8 343.729 316.6 343.729 307.8C343.729 299.8 340.929 293.2 335.329 288C329.729 282.8 322.529 280.2 313.729 280.2H276.529V218.4H313.729C320.529 218.4 326.329 216 331.129 211.2C335.929 206.4 338.329 200.4 338.329 193.2C338.329 184.8 335.729 178.2 330.529 173.4C325.329 168.6 318.729 166.2 310.729 166.2C303.529 166.2 297.329 168.4 292.129 172.8C287.329 177.2 284.929 182.8 284.929 189.6H218.329C218.329 164.8 227.129 144.6 244.729 129C262.329 113 284.929 105 312.529 105C340.129 105 362.529 112.2 379.729 126.6C397.329 141 406.129 160 406.129 183.6C406.129 200.8 401.529 214.8 392.329 225.6C383.129 236 371.329 243.2 356.929 247.2C374.129 252 387.729 260.2 397.729 271.8C408.129 283.4 413.329 298 413.329 315.6C413.329 340.4 403.929 360.8 385.129 376.8C366.329 392.8 341.929 400.8 311.929 400.8Z"
-                            />
-                            <path
-                                d="M103.864 167.6H78.6643V105.2H171.664V400.2H103.864V167.6Z"
-                            />
-                        </mask>
-                        <path
-                            d="M311.929 400.8C281.129 400.8 255.929 392.4 236.329 375.6C217.129 358.8 207.529 337 207.529 310.2H277.729C277.729 318.2 280.729 324.8 286.729 330C292.729 335.2 300.729 337.8 310.729 337.8C320.329 337.8 328.129 335 334.129 329.4C340.529 323.8 343.729 316.6 343.729 307.8C343.729 299.8 340.929 293.2 335.329 288C329.729 282.8 322.529 280.2 313.729 280.2H276.529V218.4H313.729C320.529 218.4 326.329 216 331.129 211.2C335.929 206.4 338.329 200.4 338.329 193.2C338.329 184.8 335.729 178.2 330.529 173.4C325.329 168.6 318.729 166.2 310.729 166.2C303.529 166.2 297.329 168.4 292.129 172.8C287.329 177.2 284.929 182.8 284.929 189.6H218.329C218.329 164.8 227.129 144.6 244.729 129C262.329 113 284.929 105 312.529 105C340.129 105 362.529 112.2 379.729 126.6C397.329 141 406.129 160 406.129 183.6C406.129 200.8 401.529 214.8 392.329 225.6C383.129 236 371.329 243.2 356.929 247.2C374.129 252 387.729 260.2 397.729 271.8C408.129 283.4 413.329 298 413.329 315.6C413.329 340.4 403.929 360.8 385.129 376.8C366.329 392.8 341.929 400.8 311.929 400.8Z"
-                            fill="currentColor"
-                        />
-                        <path
-                            d="M103.864 167.6H78.6643V105.2H171.664V400.2H103.864V167.6Z"
-                            fill="currentColor"
-                        />
-                        <path
-                            d="M311.929 400.8C281.129 400.8 255.929 392.4 236.329 375.6C217.129 358.8 207.529 337 207.529 310.2H277.729C277.729 318.2 280.729 324.8 286.729 330C292.729 335.2 300.729 337.8 310.729 337.8C320.329 337.8 328.129 335 334.129 329.4C340.529 323.8 343.729 316.6 343.729 307.8C343.729 299.8 340.929 293.2 335.329 288C329.729 282.8 322.529 280.2 313.729 280.2H276.529V218.4H313.729C320.529 218.4 326.329 216 331.129 211.2C335.929 206.4 338.329 200.4 338.329 193.2C338.329 184.8 335.729 178.2 330.529 173.4C325.329 168.6 318.729 166.2 310.729 166.2C303.529 166.2 297.329 168.4 292.129 172.8C287.329 177.2 284.929 182.8 284.929 189.6H218.329C218.329 164.8 227.129 144.6 244.729 129C262.329 113 284.929 105 312.529 105C340.129 105 362.529 112.2 379.729 126.6C397.329 141 406.129 160 406.129 183.6C406.129 200.8 401.529 214.8 392.329 225.6C383.129 236 371.329 243.2 356.929 247.2C374.129 252 387.729 260.2 397.729 271.8C408.129 283.4 413.329 298 413.329 315.6C413.329 340.4 403.929 360.8 385.129 376.8C366.329 392.8 341.929 400.8 311.929 400.8Z"
-                            stroke="var(--stroke-color)"
-                            stroke-width="2.4"
-                            mask="url(#path-4-mask)"
-                        />
-                        <path
-                            d="M103.864 167.6H78.6643V105.2H171.664V400.2H103.864V167.6Z"
-                            stroke="var(--stroke-color)"
-                            stroke-width="2.4"
-                            mask="url(#path-4-mask)"
-                        />
-                    </g>
-
-                    <g
-                        class="mix-blend-hard-light transition-all delay-400 opacity-100 duration-750 starting:opacity-0 motion-safe:starting:-translate-x-[102px] text-[#F3BEC7] dark:text-[#4B0600]"
-                    >
-                        <mask
-                            id="path-5-mask"
-                            maskUnits="userSpaceOnUse"
-                            x="102.329"
-                            y="103"
-                            width="338"
-                            height="299"
-                            fill="black"
-                        >
-                            <rect
-                                fill="white"
-                                x="102.329"
-                                y="103"
-                                width="338"
-                                height="299"
-                            />
-                            <path
-                                d="M337.593 400.8C306.793 400.8 281.593 392.4 261.993 375.6C242.793 358.8 233.193 337 233.193 310.2H303.393C303.393 318.2 306.393 324.8 312.393 330C318.393 335.2 326.393 337.8 336.393 337.8C345.993 337.8 353.793 335 359.793 329.4C366.193 323.8 369.393 316.6 369.393 307.8C369.393 299.8 366.593 293.2 360.993 288C355.393 282.8 348.193 280.2 339.393 280.2H302.193V218.4H339.393C346.193 218.4 351.993 216 356.793 211.2C361.593 206.4 363.993 200.4 363.993 193.2C363.993 184.8 361.393 178.2 356.193 173.4C350.993 168.6 344.393 166.2 336.393 166.2C329.193 166.2 322.993 168.4 317.793 172.8C312.993 177.2 310.593 182.8 310.593 189.6H243.993C243.993 164.8 252.793 144.6 270.393 129C287.993 113 310.593 105 338.193 105C365.793 105 388.193 112.2 405.393 126.6C422.993 141 431.793 160 431.793 183.6C431.793 200.8 427.193 214.8 417.993 225.6C408.793 236 396.993 243.2 382.593 247.2C399.793 252 413.393 260.2 423.393 271.8C433.793 283.4 438.993 298 438.993 315.6C438.993 340.4 429.593 360.8 410.793 376.8C391.993 392.8 367.593 400.8 337.593 400.8Z"
-                            />
-                            <path
-                                d="M129.529 167.6H104.329V105.2H197.329V400.2H129.529V167.6Z"
-                            />
-                        </mask>
-                        <path
-                            d="M337.593 400.8C306.793 400.8 281.593 392.4 261.993 375.6C242.793 358.8 233.193 337 233.193 310.2H303.393C303.393 318.2 306.393 324.8 312.393 330C318.393 335.2 326.393 337.8 336.393 337.8C345.993 337.8 353.793 335 359.793 329.4C366.193 323.8 369.393 316.6 369.393 307.8C369.393 299.8 366.593 293.2 360.993 288C355.393 282.8 348.193 280.2 339.393 280.2H302.193V218.4H339.393C346.193 218.4 351.993 216 356.793 211.2C361.593 206.4 363.993 200.4 363.993 193.2C363.993 184.8 361.393 178.2 356.193 173.4C350.993 168.6 344.393 166.2 336.393 166.2C329.193 166.2 322.993 168.4 317.793 172.8C312.993 177.2 310.593 182.8 310.593 189.6H243.993C243.993 164.8 252.793 144.6 270.393 129C287.993 113 310.593 105 338.193 105C365.793 105 388.193 112.2 405.393 126.6C422.993 141 431.793 160 431.793 183.6C431.793 200.8 427.193 214.8 417.993 225.6C408.793 236 396.993 243.2 382.593 247.2C399.793 252 413.393 260.2 423.393 271.8C433.793 283.4 438.993 298 438.993 315.6C438.993 340.4 429.593 360.8 410.793 376.8C391.993 392.8 367.593 400.8 337.593 400.8Z"
-                            fill="currentColor"
-                        />
-                        <path
-                            d="M129.529 167.6H104.329V105.2H197.329V400.2H129.529V167.6Z"
-                            fill="currentColor"
-                        />
-                        <path
-                            d="M337.593 400.8C306.793 400.8 281.593 392.4 261.993 375.6C242.793 358.8 233.193 337 233.193 310.2H303.393C303.393 318.2 306.393 324.8 312.393 330C318.393 335.2 326.393 337.8 336.393 337.8C345.993 337.8 353.793 335 359.793 329.4C366.193 323.8 369.393 316.6 369.393 307.8C369.393 299.8 366.593 293.2 360.993 288C355.393 282.8 348.193 280.2 339.393 280.2H302.193V218.4H339.393C346.193 218.4 351.993 216 356.793 211.2C361.593 206.4 363.993 200.4 363.993 193.2C363.993 184.8 361.393 178.2 356.193 173.4C350.993 168.6 344.393 166.2 336.393 166.2C329.193 166.2 322.993 168.4 317.793 172.8C312.993 177.2 310.593 182.8 310.593 189.6H243.993C243.993 164.8 252.793 144.6 270.393 129C287.993 113 310.593 105 338.193 105C365.793 105 388.193 112.2 405.393 126.6C422.993 141 431.793 160 431.793 183.6C431.793 200.8 427.193 214.8 417.993 225.6C408.793 236 396.993 243.2 382.593 247.2C399.793 252 413.393 260.2 423.393 271.8C433.793 283.4 438.993 298 438.993 315.6C438.993 340.4 429.593 360.8 410.793 376.8C391.993 392.8 367.593 400.8 337.593 400.8Z"
-                            stroke="var(--stroke-color)"
-                            stroke-width="2.4"
-                            mask="url(#path-5-mask)"
-                        />
-                        <path
-                            d="M129.529 167.6H104.329V105.2H197.329V400.2H129.529V167.6Z"
-                            stroke="var(--stroke-color)"
-                            stroke-width="2.4"
-                            mask="url(#path-5-mask)"
-                        />
-                    </g>
-                </svg>
-                <div
-                    class="absolute inset-0 rounded-t-lg lg:rounded-t-none lg:rounded-r-lg shadow-[inset_0px_0px_0px_1px_rgba(26,26,0,0.16)] dark:shadow-[inset_0px_0px_0px_1px_#fffaed2d]"
-                ></div>
+                {/if}
             </div>
-        </main>
-    </div>
-    <div class="hidden h-14.5 lg:block"></div>
+        </div>
+
+        <footer class="footer">
+            <div class="footer-brand">
+                <a href="#top" class="brand">
+                    <span class="brand-mark">▲</span>
+                    <span>ThreatRadar</span>
+                </a>
+                <p>
+                    The cross-category cyber threat detection and tracking
+                    command center.
+                </p>
+            </div>
+
+            <div class="footer-cols">
+                <div class="footer-col">
+                    <h4>Platform</h4>
+                    <Link href={toUrl(dashboard())}>SOC Dashboard</Link>
+                    <a href="#features">Threat Categories</a>
+                    <a href="#solutions">Risk Scoring</a>
+                </div>
+                <div class="footer-col">
+                    <h4>Operations</h4>
+                    <Link href={toUrl(dashboard())}>Incident Triage</Link>
+                    <Link href={toUrl(dashboard())}>Asset Inventory</Link>
+                    <Link href={toUrl(dashboard())}>Event Correlation</Link>
+                </div>
+                <div class="footer-col">
+                    <h4>Security</h4>
+                    <Link href={toUrl(login())}>Operator Sign In</Link>
+                    <Link href={toUrl(register())}>Registration</Link>
+                    <Link href={toUrl(dashboard())}>RBAC & Audit</Link>
+                </div>
+            </div>
+        </footer>
+
+        <div class="copyright">
+            © {currentYear} ThreatRadar — Built among the stars on PostgreSQL 18.7.
+        </div>
+    </section>
 </div>
+
+<style>
+    :global(:root) {
+        --bg: #04060f;
+        --bg-2: #060a18;
+        --ink: #f3f6ff;
+        --muted: #9aa6c4;
+        --muted-2: #6b7796;
+        --line: rgba(150, 175, 230, 0.12);
+        --line-strong: rgba(150, 175, 230, 0.22);
+        --accent: #5df0a8;
+        --accent-2: #2fd38a;
+        --accent-ink: #032018;
+        --glass: rgba(12, 18, 38, 0.55);
+        --glass-2: rgba(16, 24, 48, 0.65);
+        --radius: 18px;
+        --radius-lg: 26px;
+        --maxw: 1180px;
+        --shadow: 0 30px 80px -30px rgba(0, 0, 0, 0.75);
+        --font: "Inter", -apple-system, BlinkMacSystemFont, system-ui,
+            sans-serif;
+    }
+
+    .ascend-root {
+        position: relative;
+        z-index: 1;
+        font-family: var(--font);
+        color: var(--ink);
+        -webkit-font-smoothing: antialiased;
+        text-rendering: optimizeLegibility;
+        overflow-x: hidden;
+    }
+
+    .ascend-root :global(a) {
+        color: inherit;
+        text-decoration: none;
+    }
+
+    :global([data-reveal]) {
+        opacity: 0;
+        transform: translateY(26px);
+        transition:
+            opacity 0.7s cubic-bezier(0.22, 0.7, 0.2, 1),
+            transform 0.7s cubic-bezier(0.22, 0.7, 0.2, 1);
+        transition-delay: var(--rd, 0ms);
+        will-change: opacity, transform;
+    }
+
+    :global([data-reveal].in) {
+        opacity: 1;
+        transform: none;
+    }
+
+    .section {
+        position: relative;
+        z-index: 1;
+        max-width: var(--maxw);
+        margin: 0 auto;
+        padding: clamp(80px, 12vw, 160px) 24px;
+    }
+
+    .eyebrow {
+        display: inline-block;
+        font-size: 12px;
+        font-weight: 600;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: var(--accent);
+        margin-bottom: 18px;
+    }
+
+    .section-head {
+        max-width: 680px;
+        margin: 0 auto clamp(48px, 6vw, 80px);
+        text-align: center;
+    }
+
+    .section-head h2,
+    .showcase-copy h2,
+    .cta-card h2 {
+        font-size: clamp(30px, 4.4vw, 50px);
+        font-weight: 800;
+        line-height: 1.05;
+        letter-spacing: -0.02em;
+        text-shadow: 0 2px 40px rgba(0, 0, 0, 0.6);
+        color: var(--ink);
+    }
+
+    .section-head p {
+        margin-top: 18px;
+        color: var(--muted);
+        font-size: 18px;
+        line-height: 1.65;
+        text-shadow: 0 1px 24px rgba(0, 0, 0, 0.55);
+    }
+
+    /* Buttons */
+    .ascend-root :global(.btn) {
+        display: inline-flex;
+        align-items: center;
+        gap: 9px;
+        font-size: 15px;
+        font-weight: 600;
+        padding: 13px 22px;
+        border-radius: 999px;
+        border: 1px solid transparent;
+        cursor: pointer;
+        transition:
+            transform 0.18s ease,
+            box-shadow 0.25s ease,
+            background 0.2s ease,
+            border-color 0.2s ease;
+        white-space: nowrap;
+    }
+
+    .ascend-root :global(.btn svg) {
+        width: 17px;
+        height: 17px;
+    }
+
+    .ascend-root :global(.btn-primary) {
+        color: var(--accent-ink);
+        background: linear-gradient(180deg, var(--accent), var(--accent-2));
+        box-shadow:
+            0 10px 30px -8px rgba(93, 240, 168, 0.55),
+            inset 0 1px 0 rgba(255, 255, 255, 0.4);
+    }
+
+    .ascend-root :global(.btn-primary:hover) {
+        transform: translateY(-2px);
+        box-shadow: 0 16px 38px -8px rgba(93, 240, 168, 0.7);
+    }
+
+    .ascend-root :global(.btn-outline) {
+        color: var(--ink);
+        background: rgba(255, 255, 255, 0.04);
+        border-color: var(--line-strong);
+        backdrop-filter: blur(10px);
+    }
+
+    .ascend-root :global(.btn-outline:hover) {
+        background: rgba(255, 255, 255, 0.09);
+        transform: translateY(-2px);
+    }
+
+    .ascend-root :global(.btn-ghost) {
+        color: var(--ink);
+        background: rgba(255, 255, 255, 0.05);
+        border-color: var(--line-strong);
+        padding: 9px 18px;
+    }
+
+    .ascend-root :global(.btn-ghost:hover) {
+        background: rgba(255, 255, 255, 0.1);
+    }
+
+    /* Hero */
+    .hero {
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+        background: radial-gradient(
+            125% 62% at 50% -10%,
+            rgba(4, 6, 15, 0.82) 0%,
+            rgba(4, 6, 15, 0.28) 44%,
+            transparent 68%
+        );
+    }
+
+    .nav {
+        position: relative;
+        z-index: 20;
+        width: 100%;
+        max-width: var(--maxw);
+        margin: 0 auto;
+        padding: 22px 24px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+    }
+
+    .brand {
+        display: inline-flex;
+        align-items: center;
+        gap: 9px;
+        font-weight: 800;
+        font-size: 19px;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+    }
+
+    .brand-mark {
+        color: var(--accent);
+        font-size: 14px;
+        transform: translateY(-1px);
+    }
+
+    .nav-links {
+        display: flex;
+        align-items: center;
+        gap: 30px;
+        font-size: 14.5px;
+        color: var(--muted);
+    }
+
+    .nav-links :global(a) {
+        transition: color 0.2s ease;
+    }
+
+    .nav-links :global(a:hover) {
+        color: var(--ink);
+    }
+
+    .nav-actions {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+
+    .hero-inner {
+        position: relative;
+        z-index: 10;
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+        padding: 0 24px;
+        transform: translateY(-10vh);
+    }
+
+    .hero-title {
+        font-size: clamp(34px, 5.2vw, 62px);
+        font-weight: 800;
+        line-height: 1.04;
+        letter-spacing: -0.03em;
+        max-width: 15ch;
+        text-shadow: 0 2px 50px rgba(0, 0, 0, 0.55);
+    }
+
+    .hero-title em {
+        font-style: normal;
+        background: linear-gradient(180deg, var(--accent), var(--accent-2));
+        -webkit-background-clip: text;
+        background-clip: text;
+        color: transparent;
+    }
+
+    .hero-sub {
+        margin-top: 24px;
+        max-width: 560px;
+        font-size: clamp(16px, 2vw, 19px);
+        line-height: 1.6;
+        color: var(--muted);
+        text-shadow: 0 1px 24px rgba(0, 0, 0, 0.55);
+    }
+
+    .hero-actions {
+        margin-top: 38px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 14px;
+        flex-wrap: wrap;
+    }
+
+    .logos {
+        text-align: center;
+        padding: 0 24px clamp(36px, 6vw, 64px);
+    }
+
+    .logos-label {
+        font-size: 12px;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: var(--muted-2);
+        margin-bottom: 18px;
+    }
+
+    .logos-row {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-wrap: wrap;
+        gap: clamp(24px, 5vw, 56px);
+    }
+
+    .logo {
+        font-size: 17px;
+        font-weight: 700;
+        color: var(--muted-2);
+        opacity: 0.8;
+        transition:
+            color 0.2s ease,
+            opacity 0.2s ease;
+    }
+
+    .logo:hover {
+        color: var(--ink);
+        opacity: 1;
+    }
+
+    /* Features */
+    .feature-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 18px;
+    }
+
+    .card {
+        position: relative;
+        overflow: hidden;
+        padding: 30px;
+        border-radius: var(--radius);
+        background: var(--glass);
+        border: 1px solid var(--line);
+        backdrop-filter: blur(14px);
+        transition:
+            transform 0.25s ease,
+            border-color 0.25s ease,
+            background 0.25s ease;
+    }
+
+    .card::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background: radial-gradient(
+            120% 120% at 0% 0%,
+            rgba(93, 240, 168, 0.08),
+            transparent 45%
+        );
+        opacity: 0;
+        transition: opacity 0.3s ease;
+        pointer-events: none;
+    }
+
+    .card:hover {
+        transform: translateY(-4px);
+        border-color: var(--line-strong);
+        background: var(--glass-2);
+    }
+
+    .card:hover::before {
+        opacity: 1;
+    }
+
+    .card-icon {
+        width: 46px;
+        height: 46px;
+        border-radius: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: var(--accent);
+        background: rgba(93, 240, 168, 0.1);
+        border: 1px solid rgba(93, 240, 168, 0.18);
+        margin-bottom: 20px;
+    }
+
+    .card-icon svg {
+        width: 24px;
+        height: 24px;
+    }
+
+    .card h3 {
+        font-size: 19px;
+        font-weight: 700;
+        margin-bottom: 10px;
+        color: var(--ink);
+    }
+
+    .card p {
+        font-size: 15px;
+        line-height: 1.6;
+        color: var(--muted);
+    }
+
+    /* Showcase */
+    .showcase-grid {
+        display: grid;
+        grid-template-columns: 1fr 1.05fr;
+        gap: clamp(36px, 6vw, 72px);
+        align-items: center;
+    }
+
+    .showcase-copy p {
+        margin: 18px 0 32px;
+        color: var(--muted);
+        font-size: 17px;
+        line-height: 1.65;
+        text-shadow: 0 1px 24px rgba(0, 0, 0, 0.55);
+    }
+
+    .dashboard {
+        position: relative;
+        padding: 24px;
+        border-radius: var(--radius-lg);
+        background: var(--glass-2);
+        border: 1px solid var(--line-strong);
+        box-shadow: var(--shadow);
+        backdrop-filter: blur(18px);
+    }
+
+    .dashboard::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        border-radius: inherit;
+        padding: 1px;
+        background: linear-gradient(
+            160deg,
+            rgba(93, 240, 168, 0.35),
+            transparent 40%
+        );
+        -webkit-mask:
+            linear-gradient(#fff 0 0) content-box,
+            linear-gradient(#fff 0 0);
+        mask:
+            linear-gradient(#fff 0 0) content-box,
+            linear-gradient(#fff 0 0);
+        -webkit-mask-composite: xor;
+        mask-composite: exclude;
+        pointer-events: none;
+    }
+
+    .dash-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 18px;
+    }
+
+    .dash-title {
+        font-weight: 700;
+        font-size: 15px;
+        color: var(--ink);
+    }
+
+    .dash-live {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        font-size: 12.5px;
+        font-weight: 600;
+        color: var(--accent);
+        background: rgba(93, 240, 168, 0.1);
+        border: 1px solid rgba(93, 240, 168, 0.24);
+        padding: 4px 11px;
+        border-radius: 999px;
+    }
+
+    .dash-dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: var(--accent);
+        box-shadow: 0 0 10px var(--accent);
+    }
+
+    .dash-bars {
+        display: flex;
+        align-items: flex-end;
+        gap: 10px;
+        height: 150px;
+        padding: 16px;
+        background: rgba(0, 0, 0, 0.25);
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        margin-bottom: 20px;
+    }
+
+    .dash-bar {
+        flex: 1;
+        background: linear-gradient(
+            180deg,
+            var(--accent),
+            rgba(47, 211, 138, 0.25)
+        );
+        border-radius: 6px 6px 3px 3px;
+        transform-origin: bottom;
+        animation: grow 0.9s cubic-bezier(0.22, 0.7, 0.2, 1) backwards;
+    }
+
+    @keyframes grow {
+        from {
+            transform: scaleY(0);
+        }
+        to {
+            transform: scaleY(1);
+        }
+    }
+
+    .dash-rows {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+    }
+
+    .dash-row {
+        display: grid;
+        grid-template-columns: 140px 1fr;
+        align-items: center;
+        gap: 14px;
+        font-size: 13.5px;
+        color: var(--muted);
+    }
+
+    .dash-track {
+        height: 8px;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.06);
+        overflow: hidden;
+    }
+
+    .dash-fill {
+        height: 100%;
+        width: var(--w, 50%);
+        border-radius: 999px;
+        background: linear-gradient(90deg, var(--accent-2), var(--accent));
+        animation: fill 1.1s cubic-bezier(0.22, 0.7, 0.2, 1) 0.3s backwards;
+    }
+
+    @keyframes fill {
+        from {
+            width: 0;
+        }
+    }
+
+    .stats {
+        margin-top: clamp(56px, 8vw, 96px);
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 18px;
+    }
+
+    .stat {
+        text-align: center;
+        padding: 30px 18px;
+        border-radius: var(--radius);
+        background: var(--glass);
+        border: 1px solid var(--line);
+        backdrop-filter: blur(12px);
+    }
+
+    .stat-value {
+        font-size: clamp(30px, 4vw, 44px);
+        font-weight: 800;
+        line-height: 1.05;
+        background: linear-gradient(180deg, #fff, var(--accent));
+        -webkit-background-clip: text;
+        background-clip: text;
+        color: transparent;
+    }
+
+    .stat-label {
+        font-size: 14px;
+        color: var(--muted);
+        margin-top: 8px;
+    }
+
+    /* CTA + Footer */
+    .cta-card {
+        text-align: center;
+        max-width: 760px;
+        margin: 0 auto;
+        padding: clamp(48px, 7vw, 80px) clamp(28px, 5vw, 64px);
+        border-radius: var(--radius-lg);
+        background: radial-gradient(
+                120% 140% at 50% 0%,
+                rgba(93, 240, 168, 0.12),
+                transparent 55%
+            ),
+            var(--glass-2);
+        border: 1px solid var(--line-strong);
+        box-shadow: var(--shadow);
+        backdrop-filter: blur(18px);
+    }
+
+    .cta-card p {
+        margin: 18px auto 32px;
+        max-width: 520px;
+        color: var(--muted);
+        font-size: 17px;
+        line-height: 1.65;
+    }
+
+    .cta-actions {
+        margin-top: 0;
+    }
+
+    .footer {
+        display: flex;
+        justify-content: space-between;
+        gap: 48px;
+        flex-wrap: wrap;
+        margin-top: clamp(64px, 9vw, 110px);
+        padding-top: 48px;
+        border-top: 1px solid var(--line);
+    }
+
+    .footer-brand {
+        max-width: 300px;
+    }
+
+    .footer-brand p {
+        margin-top: 12px;
+        font-size: 14px;
+        line-height: 1.6;
+        color: var(--muted);
+    }
+
+    .footer-cols {
+        display: flex;
+        gap: 56px;
+        flex-wrap: wrap;
+    }
+
+    .footer-col {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        font-size: 14px;
+        color: var(--muted);
+    }
+
+    .footer-col h4 {
+        font-size: 12px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.14em;
+        color: var(--muted-2);
+        margin-bottom: 4px;
+    }
+
+    .footer-col :global(a:hover) {
+        color: var(--ink);
+    }
+
+    .copyright {
+        text-align: center;
+        margin-top: 56px;
+        font-size: 13px;
+        color: var(--muted-2);
+    }
+
+    @media (max-width: 980px) {
+        .feature-grid {
+            grid-template-columns: repeat(2, 1fr);
+        }
+        .showcase-grid {
+            grid-template-columns: 1fr;
+            text-align: center;
+        }
+        .stats {
+            grid-template-columns: repeat(2, 1fr);
+        }
+    }
+
+    @media (max-width: 720px) {
+        .nav-links {
+            display: none;
+        }
+        .nav {
+            padding: 18px 20px;
+        }
+        .section {
+            padding: clamp(64px, 16vw, 110px) 20px;
+        }
+    }
+
+    @media (max-width: 560px) {
+        .feature-grid {
+            grid-template-columns: 1fr;
+        }
+        .dash-row {
+            grid-template-columns: 90px 1fr;
+        }
+        .hero-actions :global(.btn) {
+            width: 100%;
+            justify-content: center;
+            flex: 1;
+        }
+        .cta-card {
+            padding: 40px 22px;
+        }
+        .footer {
+            flex-direction: column;
+        }
+    }
+
+    @media (max-width: 380px) {
+        .stats {
+            grid-template-columns: 1fr;
+        }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        :global([data-reveal]) {
+            opacity: 1 !important;
+            transform: none !important;
+            transition: none !important;
+        }
+        .dash-bar,
+        .dash-fill {
+            animation: none !important;
+        }
+    }
+</style>
