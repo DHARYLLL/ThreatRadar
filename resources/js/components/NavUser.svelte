@@ -15,7 +15,7 @@
     import UserInfo from '@/components/UserInfo.svelte';
     import UserMenuContent from '@/components/UserMenuContent.svelte';
 
-    const user = $derived(page.props.auth.user);
+    const user = $derived(page.props.auth?.user);
     const { isMobile, state: sidebarState } = useSidebar();
 </script>
 
@@ -51,4 +51,14 @@
             </DropdownMenu>
         </SidebarMenuItem>
     </SidebarMenu>
+{:else}
+    <div class="px-2.5 py-1.5 rounded-lg bg-[rgba(16,24,48,0.5)] border border-[rgba(150,175,230,0.12)] flex items-center justify-between text-xs font-mono text-[#9AA6C4]">
+        <span class="flex items-center gap-1.5">
+            <span class="size-1.5 rounded-full bg-[#5DF0A8]"></span>
+            <span class="text-[11px]">Guest / Preview</span>
+        </span>
+        <a href="/login" class="text-[11px] text-[#5DF0A8] hover:underline font-medium">
+            Sign In
+        </a>
+    </div>
 {/if}
