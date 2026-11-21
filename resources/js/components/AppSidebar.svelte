@@ -6,8 +6,8 @@
     import Flame from '@lucide/svelte/icons/flame';
     import Gauge from '@lucide/svelte/icons/gauge';
     import GitMerge from '@lucide/svelte/icons/git-merge';
+    import Globe from '@lucide/svelte/icons/globe';
     import KeyRound from '@lucide/svelte/icons/key-round';
-    import Layers from '@lucide/svelte/icons/layers';
     import LayoutDashboard from '@lucide/svelte/icons/layout-dashboard';
     import Radio from '@lucide/svelte/icons/radio';
     import ScrollText from '@lucide/svelte/icons/scroll-text';
@@ -45,6 +45,11 @@
                     title: 'Dashboard',
                     href: dashboard(),
                     icon: LayoutDashboard,
+                },
+                {
+                    title: 'Link Scanner',
+                    href: '/scans',
+                    icon: Globe,
                 },
             ],
         },
@@ -100,11 +105,6 @@
                     title: 'Event Sources',
                     href: '/integrations/sources',
                     icon: Radio,
-                },
-                {
-                    title: 'Wazuh Agents',
-                    href: '/integrations/wazuh',
-                    icon: Layers,
                 },
             ],
         },

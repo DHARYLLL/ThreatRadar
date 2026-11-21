@@ -45,12 +45,6 @@
     --color-input: var(--input);
     --color-ring: var(--ring);
 
-    --color-chart-1: var(--chart-1);
-    --color-chart-2: var(--chart-2);
-    --color-chart-3: var(--chart-3);
-    --color-chart-4: var(--chart-4);
-    --color-chart-5: var(--chart-5);
-
     --color-sidebar: var(--sidebar);
     --color-sidebar-foreground: var(--sidebar-foreground);
     --color-sidebar-primary: var(--sidebar-primary);
@@ -59,77 +53,86 @@
     --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
     --color-sidebar-border: var(--sidebar-border);
     --color-sidebar-ring: var(--sidebar-ring);
+
+    /* ThreatRadar Ascend-Inspired SOC Palette Tokens */
+    --color-radar-bg: #04060f;
+    --color-radar-bg-secondary: #060a18;
+    --color-radar-text: #f3f6ff;
+    --color-radar-text-secondary: #9aa6c4;
+    --color-radar-text-muted: #6b7796;
+    --color-radar-accent: #5df0a8;
+    --color-radar-accent-secondary: #2fd38a;
+    --color-radar-accent-text: #032018;
+    --color-radar-surface-glass: rgba(12, 18, 38, 0.55);
+    --color-radar-surface-elevated: rgba(16, 24, 48, 0.65);
+    --color-radar-border: rgba(150, 175, 230, 0.12);
+
+    /* Semantic Threat Severity Colors */
+    --color-severity-critical: #ef4444;
+    --color-severity-high: #f97316;
+    --color-severity-medium: #f59e0b;
+    --color-severity-low: #38bdf8;
 }
 
 :root {
-    --background: oklch(1 0 0);
-    --foreground: oklch(0.145 0 0);
-    --card: oklch(1 0 0);
-    --card-foreground: oklch(0.145 0 0);
-    --popover: oklch(1 0 0);
-    --popover-foreground: oklch(0.145 0 0);
-    --primary: oklch(0.205 0 0);
-    --primary-foreground: oklch(0.985 0 0);
-    --secondary: oklch(0.97 0 0);
-    --secondary-foreground: oklch(0.205 0 0);
-    --muted: oklch(0.97 0 0);
-    --muted-foreground: oklch(0.556 0 0);
-    --accent: oklch(0.97 0 0);
-    --accent-foreground: oklch(0.205 0 0);
-    --destructive: oklch(0.577 0.245 27.325);
-    --destructive-foreground: oklch(0.577 0.245 27.325);
-    --border: oklch(0.922 0 0);
-    --input: oklch(0.922 0 0);
-    --ring: oklch(0.87 0 0);
-    --chart-1: oklch(0.646 0.222 41.116);
-    --chart-2: oklch(0.6 0.118 184.704);
-    --chart-3: oklch(0.398 0.07 227.392);
-    --chart-4: oklch(0.828 0.189 84.429);
-    --chart-5: oklch(0.769 0.188 70.08);
+    --background: #04060f;
+    --foreground: #f3f6ff;
+    --card: rgba(12, 18, 38, 0.55);
+    --card-foreground: #f3f6ff;
+    --popover: #060a18;
+    --popover-foreground: #f3f6ff;
+    --primary: #5df0a8;
+    --primary-foreground: #032018;
+    --secondary: #060a18;
+    --secondary-foreground: #9aa6c4;
+    --muted: rgba(16, 24, 48, 0.65);
+    --muted-foreground: #6b7796;
+    --accent: rgba(93, 240, 168, 0.12);
+    --accent-foreground: #5df0a8;
+    --destructive: #ef4444;
+    --destructive-foreground: #04060f;
+    --border: rgba(150, 175, 230, 0.12);
+    --input: rgba(16, 24, 48, 0.65);
+    --ring: #5df0a8;
     --radius: 0.625rem;
-    --sidebar: oklch(0.985 0 0);
-    --sidebar-foreground: oklch(0.145 0 0);
-    --sidebar-primary: oklch(0.205 0 0);
-    --sidebar-primary-foreground: oklch(0.985 0 0);
-    --sidebar-accent: oklch(0.97 0 0);
-    --sidebar-accent-foreground: oklch(0.205 0 0);
-    --sidebar-border: oklch(0.922 0 0);
-    --sidebar-ring: oklch(0.87 0 0);
+    --sidebar: #04060f;
+    --sidebar-foreground: #f3f6ff;
+    --sidebar-primary: #5df0a8;
+    --sidebar-primary-foreground: #032018;
+    --sidebar-accent: rgba(93, 240, 168, 0.08);
+    --sidebar-accent-foreground: #5df0a8;
+    --sidebar-border: rgba(150, 175, 230, 0.12);
+    --sidebar-ring: #5df0a8;
 }
 
 .dark {
-    --background: oklch(0.145 0 0);
-    --foreground: oklch(0.985 0 0);
-    --card: oklch(0.145 0 0);
-    --card-foreground: oklch(0.985 0 0);
-    --popover: oklch(0.145 0 0);
-    --popover-foreground: oklch(0.985 0 0);
-    --primary: oklch(0.985 0 0);
-    --primary-foreground: oklch(0.205 0 0);
-    --secondary: oklch(0.269 0 0);
-    --secondary-foreground: oklch(0.985 0 0);
-    --muted: oklch(0.269 0 0);
-    --muted-foreground: oklch(0.708 0 0);
-    --accent: oklch(0.269 0 0);
-    --accent-foreground: oklch(0.985 0 0);
-    --destructive: oklch(0.396 0.141 25.723);
-    --destructive-foreground: oklch(0.637 0.237 25.331);
-    --border: oklch(0.269 0 0);
-    --input: oklch(0.269 0 0);
-    --ring: oklch(0.439 0 0);
-    --chart-1: oklch(0.488 0.243 264.376);
-    --chart-2: oklch(0.696 0.17 162.48);
-    --chart-3: oklch(0.769 0.188 70.08);
-    --chart-4: oklch(0.627 0.265 303.9);
-    --chart-5: oklch(0.645 0.246 16.439);
-    --sidebar: oklch(0.205 0 0);
-    --sidebar-foreground: oklch(0.985 0 0);
-    --sidebar-primary: oklch(0.985 0 0);
-    --sidebar-primary-foreground: oklch(0.985 0 0);
-    --sidebar-accent: oklch(0.269 0 0);
-    --sidebar-accent-foreground: oklch(0.985 0 0);
-    --sidebar-border: oklch(0.269 0 0);
-    --sidebar-ring: oklch(0.439 0 0);
+    --background: #04060f;
+    --foreground: #f3f6ff;
+    --card: rgba(12, 18, 38, 0.55);
+    --card-foreground: #f3f6ff;
+    --popover: #060a18;
+    --popover-foreground: #f3f6ff;
+    --primary: #5df0a8;
+    --primary-foreground: #032018;
+    --secondary: #060a18;
+    --secondary-foreground: #9aa6c4;
+    --muted: rgba(16, 24, 48, 0.65);
+    --muted-foreground: #6b7796;
+    --accent: rgba(93, 240, 168, 0.12);
+    --accent-foreground: #5df0a8;
+    --destructive: #ef4444;
+    --destructive-foreground: #04060f;
+    --border: rgba(150, 175, 230, 0.12);
+    --input: rgba(16, 24, 48, 0.65);
+    --ring: #5df0a8;
+    --sidebar: #04060f;
+    --sidebar-foreground: #f3f6ff;
+    --sidebar-primary: #5df0a8;
+    --sidebar-primary-foreground: #032018;
+    --sidebar-accent: rgba(93, 240, 168, 0.08);
+    --sidebar-accent-foreground: #5df0a8;
+    --sidebar-border: rgba(150, 175, 230, 0.12);
+    --sidebar-ring: #5df0a8;
 }
 
 @layer base {
@@ -138,6 +141,18 @@
     }
 
     body {
-        @apply bg-background text-foreground;
+        @apply bg-[#04060F] text-[#F3F6FF];
+        background-image:
+            radial-gradient(
+                at 50% 0%,
+                rgba(18, 28, 64, 0.28) 0px,
+                transparent 60%
+            ),
+            radial-gradient(
+                at 100% 100%,
+                rgba(10, 16, 38, 0.2) 0px,
+                transparent 50%
+            );
+        background-attachment: fixed;
     }
 }

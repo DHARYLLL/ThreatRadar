@@ -27,6 +27,7 @@
     import { Button } from '@/components/ui/button';
     import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
     import { create as createFinding, show as showFinding } from '@/routes/threats/findings';
+    import { show as showScan } from '@/routes/scans';
 
     interface EventSource {
         id: number;
@@ -46,6 +47,13 @@
 
     interface SecurityEventDetail {
         id: number;
+        url_scan_id?: number | null;
+        url_scan?: {
+            id: number;
+            scan_number: string;
+            normalized_url: string;
+            verdict: string;
+        } | null;
         event_source_id: number | null;
         external_event_id: string | null;
         event_type: string;
@@ -148,6 +156,13 @@
                     <ThreatBadge variant="default" size="sm">
                         Unreviewed Raw Event
                     </ThreatBadge>
+                {/if}
+                {#if event.url_scan}
+                    <Link href={showScan({ scan: event.url_scan.id })} style="text-decoration: none;">
+                        <ThreatBadge variant="active" size="sm">
+                            Scan: {event.url_scan.scan_number}
+                        </ThreatBadge>
+                    </Link>
                 {/if}
             </div>
             <h1 class="details-title">{formatLabel(event.event_type)}</h1>

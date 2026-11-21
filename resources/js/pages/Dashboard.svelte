@@ -16,12 +16,31 @@
 </script>
 
 <script lang="ts">
-    import { Link } from '@inertiajs/svelte';
+    import { Link, router } from '@inertiajs/svelte';
     import AppHead from '@/components/AppHead.svelte';
     import PlanetCanvas from '@/components/threatradar/PlanetCanvas.svelte';
     import ThreatBadge from '@/components/threatradar/ThreatBadge.svelte';
     import { toUrl } from '@/lib/utils';
     import { home } from '@/routes';
+    import { index as scansIndex, store as storeScan } from '@/routes/scans';
+
+    let quickScanUrl = $state('');
+    let isQuickScanning = $state(false);
+
+    function handleDashboardQuickScan(e: SubmitEvent) {
+        e.preventDefault();
+        if (!quickScanUrl.trim() || isQuickScanning) return;
+        isQuickScanning = true;
+        router.post(
+            storeScan.url(),
+            { url: quickScanUrl, criticality: 'medium' },
+            {
+                onFinish: () => {
+                    isQuickScanning = false;
+                },
+            },
+        );
+    }
 
     interface CategoryCount {
         id: number;
@@ -232,15 +251,37 @@
                     <strong>R = (0.40L + 0.40I + 0.20A) × 20</strong> across five core categories.
                 </p>
                 <div class="hero-actions">
-                    <a href="#activity" class="btn btn-primary">
-                        <span>Inspect Live Activity</span>
+                    <Link href={toUrl(scansIndex())} class="btn btn-primary">
+                        <span>Open Link Scanner</span>
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                             <path d="M5 12h14" />
                             <path d="m12 5 7 7-7 7" />
                         </svg>
-                    </a>
+                    </Link>
+                    <a href="#activity" class="btn btn-outline">Inspect Live Activity</a>
                     <Link href={toUrl(home())} class="btn btn-outline">Public Portal</Link>
                 </div>
+
+                <form
+                    onsubmit={handleDashboardQuickScan}
+                    style="margin-top: 1.25rem; display: flex; gap: 0.6rem; flex-wrap: wrap; max-width: 560px;"
+                >
+                    <input
+                        type="text"
+                        bind:value={quickScanUrl}
+                        placeholder="Quick scan a website URL (e.g. https://example.com)..."
+                        required
+                        style="flex: 1; min-width: 220px; height: 2.65rem; padding: 0 1rem; border-radius: 999px; background: rgba(4, 6, 15, 0.72); border: 1px solid rgba(93, 240, 168, 0.35); color: #f3f6ff; font-size: 0.875rem; outline: none;"
+                    />
+                    <button
+                        type="submit"
+                        class="btn btn-primary"
+                        disabled={isQuickScanning}
+                        style="height: 2.65rem; cursor: pointer;"
+                    >
+                        <span>{isQuickScanning ? 'Scanning...' : 'Scan Now'}</span>
+                    </button>
+                </form>
             </div>
 
             <!-- Glassmorphic Telemetry Panel: 7-Day Event Trend + Findings by Severity -->

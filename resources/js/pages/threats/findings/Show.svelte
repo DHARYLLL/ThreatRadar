@@ -31,10 +31,19 @@
         CardTitle,
     } from "@/components/ui/card";
     import { edit } from "@/routes/threats/findings";
+    import { show as showScan } from "@/routes/scans";
 
     interface Finding {
         id: number;
         finding_number: string;
+        url_scan_id?: number | null;
+        url_scan?: {
+            id: number;
+            scan_number: string;
+            normalized_url: string;
+            verdict: string;
+            risk_score: number | null;
+        } | null;
         title: string;
         description: string;
         severity: "critical" | "high" | "medium" | "low";
@@ -146,6 +155,11 @@
                     <span class="status-badge"
                         >{formatStatus(finding.status)}</span
                     >
+                    {#if finding.url_scan}
+                        <Link href={showScan({ scan: finding.url_scan.id })} class="status-badge" style="color: #5df0a8; border-color: rgba(93, 240, 168, 0.35); text-decoration: none;">
+                            Source Scan: {finding.url_scan.scan_number}
+                        </Link>
+                    {/if}
                 </div>
             </div>
             <h1 class="finding-title">{finding.title}</h1>

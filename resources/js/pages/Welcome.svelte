@@ -1,13 +1,35 @@
 <script lang="ts">
-    import { Link, page } from "@inertiajs/svelte";
+    import { Link, page, router } from "@inertiajs/svelte";
     import { onMount } from "svelte";
     import AppHead from "@/components/AppHead.svelte";
     import PlanetCanvas from "@/components/threatradar/PlanetCanvas.svelte";
     import { toUrl } from "@/lib/utils";
     import { dashboard, login, register } from "@/routes";
+    import { index as scansIndex, quick as quickScanRoute } from "@/routes/scans";
 
     const auth = $derived(page.props.auth);
+    const quickScanResult = $derived((page.props as Record<string, any>).flash?.quick_scan_result ?? null);
+    const pageErrors = $derived((page.props as Record<string, any>).errors ?? {});
     const currentYear = new Date().getFullYear();
+
+    let quickUrl = $state("");
+    let isQuickScanning = $state(false);
+
+    function handleQuickScan(e: SubmitEvent) {
+        e.preventDefault();
+        if (!quickUrl.trim() || isQuickScanning) return;
+        isQuickScanning = true;
+        router.post(
+            quickScanRoute.url(),
+            { url: quickUrl },
+            {
+                preserveScroll: true,
+                onFinish: () => {
+                    isQuickScanning = false;
+                },
+            },
+        );
+    }
 
     const barHeights = [62, 88, 47, 95, 71, 80, 58];
     const dashRows = [
@@ -84,13 +106,70 @@
                 Detect Earlier,<br />Not <em>Harder</em>
             </h1>
             <p class="hero-sub" data-reveal style="--rd:180ms">
-                Drive your security operations forward with event correlation,
-                mathematical risk scoring, and seamless incident response — all
-                in one immersive SOC command center.
+                Paste any website URL to automatically inspect phishing heuristics,
+                SSL/TLS certificates, HTTP security headers, DNS posture, and
+                VirusTotal threat intelligence — with deterministic risk scoring
+                and SOC incident escalation.
             </p>
+
+            <!-- Public / Authenticated Quick Website Scan Bar -->
+            <form
+                onsubmit={handleQuickScan}
+                class="quick-scan-form"
+                data-reveal
+                style="--rd:240ms; max-width: 720px; width: 100%; margin: 1.5rem auto 0.75rem; display: flex; flex-direction: column; gap: 0.65rem;"
+            >
+                <div style="display: flex; gap: 0.65rem; flex-wrap: wrap;">
+                    <input
+                        type="text"
+                        bind:value={quickUrl}
+                        placeholder="Paste a website URL to scan (e.g. https://example.com)..."
+                        required
+                        style="flex: 1; min-width: 240px; height: 3rem; padding: 0 1.1rem; border-radius: 999px; background: rgba(12, 18, 38, 0.75); border: 1px solid rgba(93, 240, 168, 0.35); color: #f3f6ff; font-size: 0.95rem; outline: none;"
+                    />
+                    <button
+                        type="submit"
+                        class="btn btn-primary"
+                        disabled={isQuickScanning}
+                        style="height: 3rem; cursor: pointer;"
+                    >
+                        <span>{isQuickScanning ? "Scanning URL..." : "Scan Website"}</span>
+                    </button>
+                </div>
+
+                {#if pageErrors?.url}
+                    <div
+                        style="padding: 0.65rem 1rem; border-radius: 0.75rem; background: rgba(239, 68, 68, 0.16); border: 1px solid rgba(239, 68, 68, 0.4); color: #fca5a5; font-size: 0.85rem; text-align: left;"
+                    >
+                        {pageErrors.url}
+                    </div>
+                {/if}
+
+                {#if quickScanResult}
+                    <div
+                        style="padding: 1rem 1.25rem; border-radius: 0.875rem; background: rgba(12, 18, 38, 0.82); border: 1px solid rgba(93, 240, 168, 0.35); text-align: left; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 1rem;"
+                    >
+                        <div>
+                            <div style="font-size: 0.75rem; font-family: monospace; color: #5df0a8;">
+                                {quickScanResult.scan_number} · VERDICT: {String(quickScanResult.verdict).toUpperCase()}
+                            </div>
+                            <div style="font-size: 1rem; font-weight: 700; color: #f3f6ff; margin-top: 0.2rem;">
+                                {quickScanResult.normalized_url}
+                            </div>
+                            <div style="font-size: 0.82rem; color: #9aa6c4; margin-top: 0.2rem;">
+                                Risk Score: {quickScanResult.risk_score ?? 0} / 100 · Auto-Detected Findings: {quickScanResult.findings_count} · Domain: {quickScanResult.domain}
+                            </div>
+                        </div>
+                        <Link href={toUrl(login())} class="btn btn-outline">
+                            Sign In for Full SOC Report
+                        </Link>
+                    </div>
+                {/if}
+            </form>
+
             <div class="hero-actions" data-reveal style="--rd:300ms">
-                <Link href={toUrl(dashboard())} class="btn btn-primary">
-                    <span>Access SOC Dashboard</span>
+                <Link href={toUrl(scansIndex())} class="btn btn-primary">
+                    <span>Open Link Scanner Console</span>
                     <svg
                         viewBox="0 0 24 24"
                         fill="none"
@@ -125,7 +204,7 @@
                 <span class="logo">Brute Force</span>
                 <span class="logo">Vulnerabilities</span>
                 <span class="logo">Data Exposure</span>
-                <span class="logo">Wazuh SIEM</span>
+                <span class="logo">VirusTotal Intel</span>
             </div>
         </div>
     </header>

@@ -15,4 +15,19 @@ export type NavItem = {
     href: NonNullable<LinkComponentBaseProps['href']>;
     icon?: NavIcon;
     isActive?: boolean;
+    badge?: string;
+    badgeVariant?:
+        | 'default'
+        | 'critical'
+        | 'high'
+        | 'medium'
+        | 'low'
+        | 'planned';
+    isPlanned?: boolean;
+    phase?: string;
+};
+
+export type NavGroup = {
+    title: string;
+    items: NavItem[];
 };
