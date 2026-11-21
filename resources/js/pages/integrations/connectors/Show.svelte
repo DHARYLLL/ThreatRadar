@@ -28,7 +28,6 @@
     import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
     import { edit } from '@/routes/integrations';
     import { show as showSource } from '@/routes/integrations/sources';
-    import { show as showAgent } from '@/routes/integrations/wazuh';
 
     interface IntegrationDetail {
         id: number;
@@ -49,22 +48,12 @@
         created_at: string;
     }
 
-    interface AgentSummary {
-        id: number;
-        external_agent_id: string;
-        name: string;
-        status: string;
-        last_keep_alive: string | null;
-    }
-
     let {
         integration,
         sources = [],
-        agents = [],
     }: {
         integration: IntegrationDetail;
         sources: SourceSummary[];
-        agents: AgentSummary[];
     } = $props();
 
     function formatDate(iso: string | null): string {
@@ -189,28 +178,6 @@
                                     {source.name}
                                 </Link>
                                 <span class="relation-meta">{source.source_type}</span>
-                            </li>
-                        {/each}
-                    </ul>
-                {/if}
-            </CardContent>
-        </Card>
-
-        <Card class="glass-card">
-            <CardHeader>
-                <CardTitle>Registered Wazuh Agents ({agents.length})</CardTitle>
-            </CardHeader>
-            <CardContent>
-                {#if agents.length === 0}
-                    <p class="empty-note">No Wazuh agents registered under this integration.</p>
-                {:else}
-                    <ul class="relation-list">
-                        {#each agents as agent (agent.id)}
-                            <li class="relation-item">
-                                <Link href={showAgent({ agent: agent.id })} class="relation-link">
-                                    {agent.name} ({agent.external_agent_id})
-                                </Link>
-                                <ThreatBadge variant={getStatusVariant(agent.status)}>{agent.status}</ThreatBadge>
                             </li>
                         {/each}
                     </ul>

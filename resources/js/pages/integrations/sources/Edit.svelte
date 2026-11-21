@@ -59,9 +59,8 @@
     let description = $state(source.description ?? '');
 
     const sourceTypeOptions = [
-        { value: 'wazuh', label: 'Wazuh' },
-        { value: 'syslog', label: 'Syslog' },
-        { value: 'webhook', label: 'Webhook' },
+        { value: 'url_scanner', label: 'Built-In URL Scanner' },
+        { value: 'virustotal', label: 'VirusTotal' },
         { value: 'manual', label: 'Manual' },
     ];
 

@@ -43,14 +43,13 @@
     } = $props();
 
     let name = $state('');
-    let sourceType = $state('wazuh');
+    let sourceType = $state('url_scanner');
     let integrationId = $state('');
     let description = $state('');
 
     const sourceTypeOptions = [
-        { value: 'wazuh', label: 'Wazuh' },
-        { value: 'syslog', label: 'Syslog' },
-        { value: 'webhook', label: 'Webhook' },
+        { value: 'url_scanner', label: 'Built-In URL Scanner' },
+        { value: 'virustotal', label: 'VirusTotal' },
         { value: 'manual', label: 'Manual' },
     ];
 

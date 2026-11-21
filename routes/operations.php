@@ -281,15 +281,17 @@ Route::middleware(['auth', 'verified'])->prefix('operations')->name('operations.
                 ->orderByDesc('threat_findings.detected_at')
                 ->get();
 
-            $wazuhAgents = DB::table('wazuh_agents')
+            $urlScans = DB::table('url_scans')
                 ->where('asset_id', $asset)
-                ->select('id', 'external_agent_id', 'name', 'status', 'last_keep_alive')
+                ->select('id', 'scan_number', 'normalized_url', 'verdict', 'risk_score', 'findings_count', 'completed_at')
+                ->orderByDesc('created_at')
+                ->limit(15)
                 ->get();
 
             return Inertia::render('operations/assets/Show', [
                 'asset' => $record,
                 'findings' => $findings,
-                'wazuhAgents' => $wazuhAgents,
+                'urlScans' => $urlScans,
             ]);
         })->name('show');
 

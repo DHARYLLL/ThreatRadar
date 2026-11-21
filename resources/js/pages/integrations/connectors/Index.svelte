@@ -34,7 +34,6 @@
         last_connected_at: string | null;
         created_at: string;
         sources_count: number;
-        agents_count: number;
     }
 
     interface PaginationLink {
@@ -67,10 +66,7 @@
 
     const providerOptions = [
         { value: '', label: 'All Providers' },
-        { value: 'wazuh', label: 'Wazuh' },
-        { value: 'custom_siem', label: 'Custom SIEM' },
-        { value: 'webhook', label: 'Webhook' },
-        { value: 'syslog', label: 'Syslog' },
+        { value: 'virustotal', label: 'VirusTotal' },
     ];
 
     const statusOptions = [
@@ -213,7 +209,6 @@
                             <th>Provider</th>
                             <th>Status</th>
                             <th>Sources</th>
-                            <th>Agents</th>
                             <th>Last Connected</th>
                             <th class="text-right">Actions</th>
                         </tr>
@@ -233,7 +228,6 @@
                                     <ThreatBadge variant={getStatusVariant(item.status)}>{item.status}</ThreatBadge>
                                 </td>
                                 <td class="num-cell">{item.sources_count}</td>
-                                <td class="num-cell">{item.agents_count}</td>
                                 <td class="date-cell">{formatDate(item.last_connected_at)}</td>
                                 <td class="actions-cell">
                                     <Link href={show({ integration: item.id })} class="action-link">View</Link>

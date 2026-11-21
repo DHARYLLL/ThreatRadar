@@ -64,10 +64,7 @@
     let credentials = $state('');
 
     const providerOptions = [
-        { value: 'wazuh', label: 'Wazuh' },
-        { value: 'custom_siem', label: 'Custom SIEM' },
-        { value: 'webhook', label: 'Webhook' },
-        { value: 'syslog', label: 'Syslog' },
+        { value: 'virustotal', label: 'VirusTotal' },
     ];
 
     const statusOptions = [

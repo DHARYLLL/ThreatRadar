@@ -6,7 +6,7 @@ use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
 Route::middleware(['auth', 'verified'])->prefix('integrations')->name('integrations.')->group(function () {
-    // 1. Integrations (connectors)
+    // 1. Integrations (Threat Intelligence connectors - VirusTotal)
     Route::get('/', function (Request $request) {
         $search = $request->input('search');
         $provider = $request->input('provider');
@@ -14,7 +14,6 @@ Route::middleware(['auth', 'verified'])->prefix('integrations')->name('integrati
 
         $integrations = DB::table('integrations')
             ->leftJoin('event_sources', 'integrations.id', '=', 'event_sources.integration_id')
-            ->leftJoin('wazuh_agents', 'integrations.id', '=', 'wazuh_agents.integration_id')
             ->select(
                 'integrations.id',
                 'integrations.name',
@@ -22,8 +21,7 @@ Route::middleware(['auth', 'verified'])->prefix('integrations')->name('integrati
                 'integrations.status',
                 'integrations.last_connected_at',
                 'integrations.created_at',
-                DB::raw('count(distinct event_sources.id) as sources_count'),
-                DB::raw('count(distinct wazuh_agents.id) as agents_count')
+                DB::raw('count(distinct event_sources.id) as sources_count')
             )
             ->when($search, fn ($q) => $q->where('integrations.name', 'ilike', "%{$search}%"))
             ->when($provider, fn ($q) => $q->where('integrations.provider', $provider))
@@ -54,7 +52,7 @@ Route::middleware(['auth', 'verified'])->prefix('integrations')->name('integrati
         return Inertia::render('integrations/connectors/Create');
     })->name('create');
 
-    // 2. Event Sources (placed before /{integration} numeric/wildcard route)
+    // 2. Event Sources (placed before /{integration} numeric route)
     Route::prefix('sources')->name('sources.')->group(function () {
         Route::get('/', function (Request $request) {
             $search = $request->input('search');
@@ -147,80 +145,7 @@ Route::middleware(['auth', 'verified'])->prefix('integrations')->name('integrati
         })->name('edit');
     });
 
-    // 3. Wazuh Agents
-    Route::prefix('wazuh')->name('wazuh.')->group(function () {
-        Route::get('/', function (Request $request) {
-            $search = $request->input('search');
-            $status = $request->input('status');
-            $integrationId = $request->input('integration');
-
-            $agents = DB::table('wazuh_agents')
-                ->join('integrations', 'wazuh_agents.integration_id', '=', 'integrations.id')
-                ->leftJoin('assets', 'wazuh_agents.asset_id', '=', 'assets.id')
-                ->select(
-                    'wazuh_agents.id',
-                    'wazuh_agents.external_agent_id',
-                    'wazuh_agents.name',
-                    'wazuh_agents.status',
-                    'wazuh_agents.last_keep_alive',
-                    'integrations.name as integration_name',
-                    'assets.id as asset_id',
-                    'assets.name as asset_name',
-                    'assets.asset_tag'
-                )
-                ->when($search, fn ($q) => $q->where(function ($sub) use ($search) {
-                    $sub->where('wazuh_agents.name', 'ilike', "%{$search}%")
-                        ->orWhere('wazuh_agents.external_agent_id', 'ilike', "%{$search}%")
-                        ->orWhere('assets.name', 'ilike', "%{$search}%");
-                }))
-                ->when($status, fn ($q) => $q->where('wazuh_agents.status', $status))
-                ->when($integrationId, fn ($q) => $q->where('wazuh_agents.integration_id', $integrationId))
-                ->orderBy('wazuh_agents.name')
-                ->paginate(20)
-                ->withQueryString();
-
-            $integrations = DB::table('integrations')->select('id', 'name')->orderBy('name')->get();
-
-            return Inertia::render('integrations/wazuh/Index', [
-                'agents' => $agents,
-                'integrations' => $integrations,
-                'filters' => [
-                    'search' => $search,
-                    'status' => $status,
-                    'integration' => $integrationId,
-                ],
-            ]);
-        })->name('index');
-
-        Route::get('/{agent}', function (int $agent) {
-            $record = DB::table('wazuh_agents')
-                ->join('integrations', 'wazuh_agents.integration_id', '=', 'integrations.id')
-                ->leftJoin('assets', 'wazuh_agents.asset_id', '=', 'assets.id')
-                ->select(
-                    'wazuh_agents.*',
-                    'integrations.name as integration_name',
-                    'assets.name as asset_name',
-                    'assets.asset_tag',
-                    'assets.ip_address as asset_ip'
-                )
-                ->where('wazuh_agents.id', $agent)
-                ->first();
-
-            abort_if(! $record, 404);
-
-            $assets = DB::table('assets')
-                ->select('id', 'asset_tag', 'name', 'hostname')
-                ->orderBy('name')
-                ->get();
-
-            return Inertia::render('integrations/wazuh/Show', [
-                'agent' => $record,
-                'assets' => $assets,
-            ]);
-        })->name('show');
-    });
-
-    // Integration details & edit (numeric constraint so /sources and /wazuh never collide)
+    // Integration details & edit (numeric constraint so /sources never collides)
     Route::get('/{integration}', function (int $integration) {
         $record = DB::table('integrations')
             ->select(
@@ -244,15 +169,9 @@ Route::middleware(['auth', 'verified'])->prefix('integrations')->name('integrati
             ->select('id', 'name', 'source_type', 'created_at')
             ->get();
 
-        $agents = DB::table('wazuh_agents')
-            ->where('integration_id', $integration)
-            ->select('id', 'external_agent_id', 'name', 'status', 'last_keep_alive')
-            ->get();
-
         return Inertia::render('integrations/connectors/Show', [
             'integration' => $record,
             'sources' => $sources,
-            'agents' => $agents,
         ]);
     })->whereNumber('integration')->name('show');
 

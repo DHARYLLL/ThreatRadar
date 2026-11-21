@@ -26,12 +26,14 @@
     import { Button } from '@/components/ui/button';
     import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
     import { edit } from '@/routes/operations/assets';
+    import { show as showScan } from '@/routes/scans';
     import { show as showFinding } from '@/routes/threats/findings';
 
     interface AssetDetail {
         id: number;
         asset_tag: string | null;
         name: string;
+        url?: string | null;
         hostname: string | null;
         ip_address: string | null;
         operating_system: string | null;
@@ -55,22 +57,24 @@
         relationship_type: string;
     }
 
-    interface WazuhAgentItem {
+    interface UrlScanItem {
         id: number;
-        external_agent_id: string;
-        name: string;
-        status: string;
-        last_keep_alive: string | null;
+        scan_number: string;
+        normalized_url: string;
+        verdict: string;
+        risk_score: number | null;
+        findings_count: number;
+        completed_at: string | null;
     }
 
     let {
         asset,
         findings = [],
-        wazuhAgents = [],
+        urlScans = [],
     }: {
         asset: AssetDetail;
         findings: RelatedFinding[];
-        wazuhAgents: WazuhAgentItem[];
+        urlScans?: UrlScanItem[];
     } = $props();
 
     function formatStatus(val: string): string {
@@ -156,23 +160,32 @@
 
             <Card class="detail-card">
                 <CardHeader>
-                    <CardTitle>Linked Wazuh Agents ({wazuhAgents.length})</CardTitle>
+                    <CardTitle>Recent Website Scans ({urlScans.length})</CardTitle>
                 </CardHeader>
                 <CardContent>
-                    {#if wazuhAgents.length > 0}
+                    {#if urlScans.length > 0}
                         <div class="list-stack">
-                            {#each wazuhAgents as ag (ag.id)}
+                            {#each urlScans as sc (sc.id)}
                                 <div class="list-item">
-                                                                    <div>
-                                        <div class="item-title">{ag.name}</div>
-                                        <div class="item-meta">ID: {ag.external_agent_id} · Last keep-alive: {formatDate(ag.last_keep_alive)}</div>
+                                    <div>
+                                        <div class="item-title">{sc.scan_number} · {sc.normalized_url}</div>
+                                        <div class="item-meta">
+                                            Risk Score: {sc.risk_score ?? 0} / 100 · Findings: {sc.findings_count} · Completed: {formatDate(sc.completed_at)}
+                                        </div>
                                     </div>
-                                    <ThreatBadge variant="system" size="sm">{formatStatus(ag.status)}</ThreatBadge>
+                                    <div class="item-right">
+                                        <ThreatBadge variant={sc.verdict === 'safe' ? 'active' : 'medium'} size="sm">
+                                            {formatStatus(sc.verdict)}
+                                        </ThreatBadge>
+                                        <Link href={showScan(sc.id)}>
+                                            <Button variant="ghost" size="sm" class="btn-view">Report</Button>
+                                        </Link>
+                                    </div>
                                 </div>
                             {/each}
                         </div>
                     {:else}
-                        <p class="empty-note">No Wazuh agents mapped to this asset yet.</p>
+                        <p class="empty-note">No automated website scans linked to this asset yet.</p>
                     {/if}
                 </CardContent>
             </Card>

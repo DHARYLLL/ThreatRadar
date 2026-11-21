@@ -30,17 +30,14 @@
     import { Textarea } from '@/components/ui/textarea';
 
     let name = $state('');
-    let provider = $state('wazuh');
+    let provider = $state('virustotal');
     let status = $state('active');
-    let baseUrl = $state('');
-    let configurationJson = $state('{\n  "verify_tls": true,\n  "timeout_seconds": 30\n}');
+    let baseUrl = $state('https://www.virustotal.com/api/v3');
+    let configurationJson = $state('{\n  "verify_tls": true,\n  "timeout_seconds": 8\n}');
     let credentials = $state('');
 
     const providerOptions = [
-        { value: 'wazuh', label: 'Wazuh' },
-        { value: 'custom_siem', label: 'Custom SIEM' },
-        { value: 'webhook', label: 'Webhook' },
-        { value: 'syslog', label: 'Syslog' },
+        { value: 'virustotal', label: 'VirusTotal' },
     ];
 
     const statusOptions = [

@@ -67,9 +67,8 @@
 
     const typeOptions = [
         { value: '', label: 'All Source Types' },
-        { value: 'wazuh', label: 'Wazuh' },
-        { value: 'syslog', label: 'Syslog' },
-        { value: 'webhook', label: 'Webhook' },
+        { value: 'url_scanner', label: 'Built-In URL Scanner' },
+        { value: 'virustotal', label: 'VirusTotal' },
         { value: 'manual', label: 'Manual' },
     ];
 
