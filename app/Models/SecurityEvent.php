@@ -12,6 +12,7 @@ class SecurityEvent extends Model
     use HasFactory;
 
     protected $fillable = [
+        'url_scan_id',
         'event_source_id',
         'created_by',
         'external_event_id',
@@ -26,6 +27,11 @@ class SecurityEvent extends Model
         'received_at' => 'datetime',
         'raw_payload' => 'array',
     ];
+
+    public function urlScan(): BelongsTo
+    {
+        return $this->belongsTo(UrlScan::class, 'url_scan_id');
+    }
 
     public function eventSource(): BelongsTo
     {

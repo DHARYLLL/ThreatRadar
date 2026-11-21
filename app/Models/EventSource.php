@@ -11,19 +11,14 @@ class EventSource extends Model
 {
     use HasFactory;
 
+    /**
+     * @var list<string>
+     */
     protected $fillable = [
         'integration_id',
         'name',
         'source_type',
-        'is_active',
-        'configuration',
-        'last_event_at',
-    ];
-
-    protected $casts = [
-        'is_active' => 'boolean',
-        'configuration' => 'array',
-        'last_event_at' => 'datetime',
+        'description',
     ];
 
     public function integration(): BelongsTo

@@ -14,6 +14,7 @@ class ThreatFinding extends Model
 
     protected $fillable = [
         'finding_number',
+        'url_scan_id',
         'threat_category_id',
         'security_event_id',
         'created_by',
@@ -27,6 +28,11 @@ class ThreatFinding extends Model
     protected $casts = [
         'detected_at' => 'datetime',
     ];
+
+    public function urlScan(): BelongsTo
+    {
+        return $this->belongsTo(UrlScan::class, 'url_scan_id');
+    }
 
     public function category(): BelongsTo
     {
