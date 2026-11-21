@@ -90,6 +90,7 @@ class FindingsController extends Controller
     public function show(ThreatFinding $finding): Response
     {
         $finding->load([
+            'urlScan:id,scan_number,normalized_url,verdict,risk_score',
             'category',
             'securityEvent.eventSource',
             'creator',

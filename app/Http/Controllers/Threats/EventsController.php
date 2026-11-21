@@ -58,7 +58,7 @@ class EventsController extends Controller
 
     public function show(SecurityEvent $event): Response
     {
-        $event->load(['eventSource', 'creator', 'findings.category']);
+        $event->load(['urlScan:id,scan_number,normalized_url,verdict', 'eventSource', 'creator', 'findings.category']);
 
         return Inertia::render('threats/events/Show', [
             'event' => $event,

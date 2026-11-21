@@ -93,8 +93,24 @@ Route::get('dashboard', function () {
         ->limit(5)
         ->get();
 
+    $recentScans = DB::table('url_scans')
+        ->select(
+            'id',
+            'scan_number',
+            'normalized_url',
+            'domain',
+            'verdict',
+            'risk_score',
+            'findings_count',
+            'completed_at'
+        )
+        ->orderByDesc('created_at')
+        ->limit(5)
+        ->get();
+
     return Inertia::render('Dashboard', [
         'stats' => [
+            'total_scans' => DB::table('url_scans')->count(),
             'total_events' => DB::table('security_events')->count(),
             'total_findings' => DB::table('threat_findings')->count(),
             'critical_findings' => (int) ($severityCounts['critical'] ?? 0),
@@ -121,6 +137,7 @@ Route::get('dashboard', function () {
                 'closed' => (int) ($incidentStatusCounts['closed'] ?? 0),
             ],
             'event_trend' => $eventTrend,
+            'recent_scans' => $recentScans,
             'recent_events' => $recentEvents,
             'recent_findings' => $recentFindings,
             'recent_incidents' => $recentIncidents,
