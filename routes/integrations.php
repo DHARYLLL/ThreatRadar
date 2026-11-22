@@ -1,5 +1,7 @@
 <?php
 
+use App\Http\Controllers\Integrations\ConnectorsController;
+use App\Http\Controllers\Integrations\EventSourcesController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
@@ -51,6 +53,8 @@ Route::middleware(['auth', 'verified'])->prefix('integrations')->name('integrati
     Route::get('/create', function () {
         return Inertia::render('integrations/connectors/Create');
     })->name('create');
+
+    Route::post('/', [ConnectorsController::class, 'store'])->name('store');
 
     // 2. Event Sources (placed before /{integration} numeric route)
     Route::prefix('sources')->name('sources.')->group(function () {
@@ -106,6 +110,8 @@ Route::middleware(['auth', 'verified'])->prefix('integrations')->name('integrati
             ]);
         })->name('create');
 
+        Route::post('/', [EventSourcesController::class, 'store'])->name('store');
+
         Route::get('/{source}', function (int $source) {
             $record = DB::table('event_sources')
                 ->leftJoin('integrations', 'event_sources.integration_id', '=', 'integrations.id')
@@ -143,6 +149,8 @@ Route::middleware(['auth', 'verified'])->prefix('integrations')->name('integrati
                 'integrations' => $integrations,
             ]);
         })->name('edit');
+
+        Route::put('/{source}', [EventSourcesController::class, 'update'])->name('update');
     });
 
     // Integration details & edit (numeric constraint so /sources never collides)
@@ -194,4 +202,7 @@ Route::middleware(['auth', 'verified'])->prefix('integrations')->name('integrati
             'integration' => $record,
         ]);
     })->whereNumber('integration')->name('edit');
+
+    Route::put('/{integration}', [ConnectorsController::class, 'update'])->whereNumber('integration')->name('update');
+    Route::post('/{integration}/test', [ConnectorsController::class, 'testConnection'])->whereNumber('integration')->name('test');
 });

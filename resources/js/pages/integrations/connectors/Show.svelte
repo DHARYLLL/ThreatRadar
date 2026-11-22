@@ -20,13 +20,12 @@
 </script>
 
 <script lang="ts">
-    import { Link } from '@inertiajs/svelte';
-    import { toast } from 'svelte-sonner';
+    import { Link, router } from '@inertiajs/svelte';
     import AppHead from '@/components/AppHead.svelte';
     import ThreatBadge from '@/components/threatradar/ThreatBadge.svelte';
     import { Button } from '@/components/ui/button';
     import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-    import { edit } from '@/routes/integrations';
+    import { edit, test } from '@/routes/integrations';
     import { show as showSource } from '@/routes/integrations/sources';
 
     interface IntegrationDetail {
@@ -79,10 +78,21 @@
         return 'default';
     }
 
-    function handleTestConnectionPreview() {
-        toast.info('UI Preview Mode', {
-            description: 'Live connector handshake testing is disabled in UI preview mode so no simulated connection result is reported.',
-        });
+    let testing = $state(false);
+
+    function handleTestConnection() {
+        if (testing) return;
+        testing = true;
+        router.post(
+            test.url(integration.id),
+            {},
+            {
+                preserveScroll: true,
+                onFinish: () => {
+                    testing = false;
+                },
+            }
+        );
     }
 </script>
 
@@ -101,8 +111,8 @@
         </div>
 
         <div class="header-actions">
-            <Button variant="outline" class="btn-outline" onclick={handleTestConnectionPreview}>
-                Test Connection (Preview)
+            <Button variant="outline" class="btn-outline" onclick={handleTestConnection} disabled={testing}>
+                {testing ? 'Testing API...' : 'Test Connection'}
             </Button>
             <Link href={edit({ integration: integration.id })}>
                 <Button class="btn-primary">Edit Connector</Button>

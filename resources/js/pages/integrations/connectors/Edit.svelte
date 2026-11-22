@@ -20,15 +20,14 @@
 </script>
 
 <script lang="ts">
-    import { Link } from '@inertiajs/svelte';
-    import { toast } from 'svelte-sonner';
+    import { Link, router } from '@inertiajs/svelte';
     import AppHead from '@/components/AppHead.svelte';
     import { Button } from '@/components/ui/button';
     import { Input } from '@/components/ui/input';
     import { Label } from '@/components/ui/label';
     import { Select, SelectContent, SelectItem, SelectTrigger } from '@/components/ui/select';
     import { Textarea } from '@/components/ui/textarea';
-    import { show } from '@/routes/integrations';
+    import { show, update } from '@/routes/integrations';
 
     interface IntegrationEdit {
         id: number;
@@ -41,8 +40,10 @@
 
     let {
         integration,
+        errors = {},
     }: {
         integration: IntegrationEdit;
+        errors?: Record<string, string>;
     } = $props();
 
     function initialConfigString(config: unknown): string {
@@ -62,6 +63,7 @@
     let status = $state(integration.status);
     let configurationJson = $state(initialConfigString(integration.configuration));
     let credentials = $state('');
+    let processing = $state(false);
 
     const providerOptions = [
         { value: 'virustotal', label: 'VirusTotal' },
@@ -73,11 +75,25 @@
         { value: 'error', label: 'Error' },
     ];
 
-    function handlePreviewSubmit(e: SubmitEvent) {
+    function handleSubmit(e: SubmitEvent) {
         e.preventDefault();
-        toast.info('UI Preview Only', {
-            description: 'Connector updates and credential rotation will be enabled in the backend integration phase.',
-        });
+        if (processing) return;
+        processing = true;
+        router.put(
+            update.url(integration.id),
+            {
+                name,
+                provider,
+                status,
+                configuration_json: configurationJson,
+                credentials: credentials || undefined,
+            },
+            {
+                onFinish: () => {
+                    processing = false;
+                },
+            }
+        );
     }
 </script>
 
@@ -97,10 +113,16 @@
     </div>
 
     <div class="notice-banner">
-        <strong>UI Preview Mode:</strong> Leave the credentials field blank to keep existing encrypted credentials untouched.
+        <strong>Security Policy:</strong> Leave the credentials field blank to keep existing encrypted credentials untouched.
     </div>
 
-    <form onsubmit={handlePreviewSubmit} class="form-panel">
+    {#if Object.keys(errors).length > 0}
+        <div class="notice-banner" style="border-color: rgba(239,68,68,0.45); background: rgba(239,68,68,0.12); color: #fca5a5;">
+            {Object.values(errors)[0]}
+        </div>
+    {/if}
+
+    <form onsubmit={handleSubmit} class="form-panel">
         <div class="form-grid">
             <div class="field">
                 <Label for="name">Connector Name</Label>
@@ -165,7 +187,9 @@
             <Link href={show({ integration: integration.id })}>
                 <Button type="button" variant="outline" class="btn-back">Cancel</Button>
             </Link>
-            <Button type="submit" class="btn-primary">Update Connector (Preview)</Button>
+            <Button type="submit" class="btn-primary" disabled={processing}>
+                {processing ? 'Updating...' : 'Update Connector'}
+            </Button>
         </div>
     </form>
 </div>
