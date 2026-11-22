@@ -20,8 +20,7 @@
 </script>
 
 <script lang="ts">
-    import { Link } from '@inertiajs/svelte';
-    import { toast } from 'svelte-sonner';
+    import { Link, router } from '@inertiajs/svelte';
     import AppHead from '@/components/AppHead.svelte';
     import ThreatBadge from '@/components/threatradar/ThreatBadge.svelte';
     import { Button } from '@/components/ui/button';
@@ -29,6 +28,7 @@
     import { Label } from '@/components/ui/label';
     import { Select, SelectContent, SelectItem, SelectTrigger } from '@/components/ui/select';
     import { Textarea } from '@/components/ui/textarea';
+    import { store } from '@/routes/threats/correlation';
 
     interface FindingOption {
         id: number;
@@ -39,13 +39,20 @@
         category_name: string | null;
     }
 
-    let { findings = [] }: { findings: FindingOption[] } = $props();
+    let {
+        findings = [],
+        errors = {},
+    }: {
+        findings: FindingOption[];
+        errors?: Record<string, string>;
+    } = $props();
 
     let name = $state('');
     let description = $state('');
     let status = $state('proposed');
     let correlationReason = $state('');
     let selectedFindingIds = $state<number[]>([]);
+    let processing = $state(false);
 
     const statusOptions = [
         { value: 'proposed', label: 'Proposed' },
@@ -63,11 +70,25 @@
         }
     }
 
-    function handlePreviewSubmit(e: SubmitEvent) {
+    function handleSubmit(e: SubmitEvent) {
         e.preventDefault();
-        toast.info('UI Preview Only', {
-            description: 'Correlation group persistence will be enabled when the Phase 7 backend controller is wired.',
-        });
+        if (processing) return;
+        processing = true;
+        router.post(
+            store.url(),
+            {
+                name,
+                status,
+                description: description || null,
+                correlation_reason: correlationReason || null,
+                finding_ids: selectedFindingIds,
+            },
+            {
+                onFinish: () => {
+                    processing = false;
+                },
+            }
+        );
     }
 </script>
 
@@ -86,11 +107,13 @@
         </Link>
     </div>
 
-    <div class="notice-banner">
-        <strong>UI Preview Mode:</strong> This form reflects all ERD fields (`correlation_groups` &amp; `correlation_findings`). Backend persistence is staged for Phase 7.
-    </div>
+    {#if Object.keys(errors).length > 0}
+        <div class="notice-banner" style="border-color: rgba(239,68,68,0.45); background: rgba(239,68,68,0.12); color: #fca5a5;">
+            {Object.values(errors)[0]}
+        </div>
+    {/if}
 
-    <form onsubmit={handlePreviewSubmit} class="form-card">
+    <form onsubmit={handleSubmit} class="form-card">
         <div class="form-grid">
             <div class="field">
                 <Label for="name">Group Name *</Label>
@@ -169,8 +192,8 @@
             <Link href={index()}>
                 <Button type="button" variant="outline" class="btn-back">Cancel</Button>
             </Link>
-            <Button type="submit" class="btn-submit">
-                Save Correlation Group (UI Preview)
+            <Button type="submit" class="btn-submit" disabled={processing || selectedFindingIds.length === 0}>
+                {processing ? 'Saving...' : 'Save Correlation Group'}
             </Button>
         </div>
     </form>

@@ -20,11 +20,16 @@
 </script>
 
 <script lang="ts">
-    import { Link } from '@inertiajs/svelte';
+    import { Link, router } from '@inertiajs/svelte';
     import AppHead from '@/components/AppHead.svelte';
     import ThreatBadge from '@/components/threatradar/ThreatBadge.svelte';
     import { Button } from '@/components/ui/button';
     import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+    import { Label } from '@/components/ui/label';
+    import { Select, SelectContent, SelectItem, SelectTrigger } from '@/components/ui/select';
+    import { Textarea } from '@/components/ui/textarea';
+    import { review } from '@/routes/threats/correlation';
+    import { attach, detach } from '@/routes/threats/correlation/findings';
     import { show as showFinding } from '@/routes/threats/findings';
 
     interface GroupDetail {
@@ -52,13 +57,86 @@
         added_at: string | null;
     }
 
+    interface AvailableFinding {
+        id: number;
+        finding_number: string;
+        title: string;
+        severity: string;
+    }
+
     let {
         group,
         findings = [],
+        availableFindings = [],
     }: {
         group: GroupDetail;
         findings: CorrelatedFinding[];
+        availableFindings?: AvailableFinding[];
     } = $props();
+
+    let reviewStatus = $state(group.status);
+    let reviewDescription = $state(group.description ?? '');
+    let reviewProcessing = $state(false);
+
+    let attachFindingId = $state('');
+    let attachReason = $state('');
+    let attachProcessing = $state(false);
+
+    const statusOptions = [
+        { value: 'proposed', label: 'Proposed' },
+        { value: 'under_review', label: 'Under Review' },
+        { value: 'confirmed', label: 'Confirmed' },
+        { value: 'rejected', label: 'Rejected' },
+        { value: 'closed', label: 'Closed' },
+    ];
+
+    function handleReviewSubmit(e: SubmitEvent) {
+        e.preventDefault();
+        if (reviewProcessing) return;
+        reviewProcessing = true;
+        router.patch(
+            review.url(group.id),
+            {
+                status: reviewStatus,
+                description: reviewDescription || null,
+            },
+            {
+                preserveScroll: true,
+                onFinish: () => {
+                    reviewProcessing = false;
+                },
+            }
+        );
+    }
+
+    function handleAttachFinding(e: SubmitEvent) {
+        e.preventDefault();
+        if (!attachFindingId || attachProcessing) return;
+        attachProcessing = true;
+        router.post(
+            attach.url(group.id),
+            {
+                finding_id: Number(attachFindingId),
+                correlation_reason: attachReason || null,
+            },
+            {
+                preserveScroll: true,
+                onSuccess: () => {
+                    attachFindingId = '';
+                    attachReason = '';
+                },
+                onFinish: () => {
+                    attachProcessing = false;
+                },
+            }
+        );
+    }
+
+    function handleDetachFinding(findingId: number) {
+        router.delete(detach.url({ group: group.id, finding: findingId }), {
+            preserveScroll: true,
+        });
+    }
 
     function formatStatus(val: string): string {
         return val.replace(/_/g, ' ').replace(/\b\w/g, (l) => l.toUpperCase());
@@ -119,6 +197,15 @@
                                             <Link href={showFinding(f.id)}>
                                                 <Button variant="ghost" size="sm" class="btn-view">Open</Button>
                                             </Link>
+                                            <Button
+                                                variant="ghost"
+                                                size="sm"
+                                                class="btn-view"
+                                                style="color: #fca5a5;"
+                                                onclick={() => handleDetachFinding(f.id)}
+                                            >
+                                                Remove
+                                            </Button>
                                         </div>
                                     </div>
                                     {#if f.correlation_reason}
@@ -136,9 +223,93 @@
                     {/if}
                 </CardContent>
             </Card>
+            {#if availableFindings.length > 0}
+                <div style="margin-top: 20px;">
+                <Card class="detail-card">
+                    <CardHeader>
+                        <CardTitle>Link Additional Threat Finding</CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                        <form onsubmit={handleAttachFinding} style="display: flex; flex-direction: column; gap: 12px;">
+                            <div style="display: flex; flex-direction: column; gap: 6px;">
+                                <Label>Threat Finding</Label>
+                                <Select type="single" bind:value={attachFindingId}>
+                                    <SelectTrigger style="background: rgba(4, 6, 15, 0.72); border-color: rgba(150, 175, 230, 0.22); color: #f3f6ff;">
+                                        <span>
+                                            {#if attachFindingId}
+                                                {availableFindings.find((af) => String(af.id) === attachFindingId)?.finding_number} · {availableFindings.find((af) => String(af.id) === attachFindingId)?.title}
+                                            {:else}
+                                                Select finding to correlate...
+                                            {/if}
+                                        </span>
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        {#each availableFindings as af (af.id)}
+                                            <SelectItem value={String(af.id)}>{af.finding_number} — {af.title}</SelectItem>
+                                        {/each}
+                                    </SelectContent>
+                                </Select>
+                            </div>
+                            <div style="display: flex; flex-direction: column; gap: 6px;">
+                                <Label>Correlation Reason</Label>
+                                <Textarea
+                                    rows={2}
+                                    placeholder="Shared domain, IP, redirect target, or indicator..."
+                                    value={attachReason}
+                                    oninput={(e: Event) => (attachReason = (e.currentTarget as HTMLTextAreaElement).value)}
+                                    style="background: rgba(4, 6, 15, 0.72); border-color: rgba(150, 175, 230, 0.22); color: #f3f6ff;"
+                                />
+                            </div>
+                            <div>
+                                <Button type="submit" disabled={attachProcessing || !attachFindingId} style="background: #5df0a8; color: #04060f; font-weight: 600;">
+                                    {attachProcessing ? 'Linking...' : 'Link Finding to Group'}
+                                </Button>
+                            </div>
+                        </form>
+                    </CardContent>
+                </Card>
+                </div>
+            {/if}
         </div>
 
         <div class="side-col">
+            <div style="margin-bottom: 18px;">
+            <Card class="detail-card">
+                <CardHeader>
+                    <CardTitle>Analyst Review Decision</CardTitle>
+                </CardHeader>
+                <CardContent>
+                    <form onsubmit={handleReviewSubmit} style="display: flex; flex-direction: column; gap: 12px;">
+                        <div style="display: flex; flex-direction: column; gap: 6px;">
+                            <Label>Decision / Status</Label>
+                            <Select type="single" bind:value={reviewStatus}>
+                                <SelectTrigger style="background: rgba(4, 6, 15, 0.72); border-color: rgba(150, 175, 230, 0.22); color: #f3f6ff;">
+                                    <span>{statusOptions.find((o) => o.value === reviewStatus)?.label ?? reviewStatus}</span>
+                                </SelectTrigger>
+                                <SelectContent>
+                                    {#each statusOptions as opt (opt.value)}
+                                        <SelectItem value={opt.value}>{opt.label}</SelectItem>
+                                    {/each}
+                                </SelectContent>
+                            </Select>
+                        </div>
+                        <div style="display: flex; flex-direction: column; gap: 6px;">
+                            <Label>Analysis / Summary Notes</Label>
+                            <Textarea
+                                rows={3}
+                                value={reviewDescription}
+                                oninput={(e: Event) => (reviewDescription = (e.currentTarget as HTMLTextAreaElement).value)}
+                                style="background: rgba(4, 6, 15, 0.72); border-color: rgba(150, 175, 230, 0.22); color: #f3f6ff;"
+                            />
+                        </div>
+                        <Button type="submit" disabled={reviewProcessing} style="background: #5df0a8; color: #04060f; font-weight: 600;">
+                            {reviewProcessing ? 'Recording Review...' : 'Save Review Decision'}
+                        </Button>
+                    </form>
+                </CardContent>
+            </Card>
+            </div>
+
             <Card class="detail-card">
                 <CardHeader>
                     <CardTitle>Review &amp; Provenance</CardTitle>

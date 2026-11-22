@@ -20,14 +20,14 @@
 </script>
 
 <script lang="ts">
-    import { Link } from '@inertiajs/svelte';
-    import { toast } from 'svelte-sonner';
+    import { Link, router } from '@inertiajs/svelte';
     import AppHead from '@/components/AppHead.svelte';
     import ThreatBadge from '@/components/threatradar/ThreatBadge.svelte';
     import { Button } from '@/components/ui/button';
     import { Label } from '@/components/ui/label';
     import { Select, SelectContent, SelectItem, SelectTrigger } from '@/components/ui/select';
     import { Textarea } from '@/components/ui/textarea';
+    import { store } from '@/routes/threats/risk';
 
     interface FindingOption {
         id: number;
@@ -49,10 +49,12 @@
         findings = [],
         findingAssets = [],
         initialFindingId = null,
+        errors = {},
     }: {
         findings: FindingOption[];
         findingAssets: FindingAssetOption[];
         initialFindingId?: string | number | null;
+        errors?: Record<string, string>;
     } = $props();
 
     let findingId = $state(initialFindingId ? String(initialFindingId) : '');
@@ -61,6 +63,7 @@
     let impact = $state('3');
     let assetCriticality = $state('3');
     let justification = $state('');
+    let processing = $state(false);
 
     const filteredAssets = $derived(
         findingId
@@ -102,11 +105,26 @@
         }
     });
 
-    function handlePreviewSubmit(e: SubmitEvent) {
+    function handleSubmit(e: SubmitEvent) {
         e.preventDefault();
-        toast.info('UI Preview Only', {
-            description: `Calculated score ${calculatedScore} (${derivedLevel.toUpperCase()}). Backend persistence will be enabled in Phase 7.`,
-        });
+        if (!findingId || processing) return;
+        processing = true;
+        router.post(
+            store.url(),
+            {
+                finding_id: Number(findingId),
+                finding_asset_id: findingAssetId ? Number(findingAssetId) : null,
+                likelihood: Number(likelihood),
+                impact: Number(impact),
+                asset_criticality: Number(assetCriticality),
+                justification: justification || null,
+            },
+            {
+                onFinish: () => {
+                    processing = false;
+                },
+            }
+        );
     }
 </script>
 
@@ -125,12 +143,14 @@
         </Link>
     </div>
 
-    <div class="notice-banner">
-        <strong>UI Preview Mode:</strong> Score and risk level are derived automatically via <code>R = (0.40L + 0.40I + 0.20A) × 20</code>. Backend persistence is staged for Phase 7.
-    </div>
+    {#if Object.keys(errors).length > 0}
+        <div class="notice-banner" style="border-color: rgba(239,68,68,0.45); background: rgba(239,68,68,0.12); color: #fca5a5;">
+            {Object.values(errors)[0]}
+        </div>
+    {/if}
 
     <div class="layout-grid">
-        <form onsubmit={handlePreviewSubmit} class="form-card">
+        <form onsubmit={handleSubmit} class="form-card">
             <div class="field">
                 <Label for="finding">Threat Finding *</Label>
                 <Select bind:value={findingId}>
@@ -240,8 +260,8 @@
                 <Link href={index()}>
                     <Button type="button" variant="outline" class="btn-back">Cancel</Button>
                 </Link>
-                <Button type="submit" class="btn-submit">
-                    Record Assessment (UI Preview)
+                <Button type="submit" class="btn-submit" disabled={processing || !findingId}>
+                    {processing ? 'Recording...' : 'Record Risk Assessment'}
                 </Button>
             </div>
         </form>

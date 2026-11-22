@@ -1,7 +1,9 @@
 <?php
 
+use App\Http\Controllers\Threats\CorrelationController;
 use App\Http\Controllers\Threats\EventsController;
 use App\Http\Controllers\Threats\FindingsController;
+use App\Http\Controllers\Threats\RiskAssessmentsController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
@@ -93,6 +95,8 @@ Route::middleware(['auth', 'verified'])->prefix('threats')->name('threats.')->gr
             ]);
         })->name('create');
 
+        Route::post('/', [CorrelationController::class, 'store'])->name('store');
+
         Route::get('/{group}', function (int $group) {
             $record = DB::table('correlation_groups')
                 ->leftJoin('users as creator', 'correlation_groups.created_by', '=', 'creator.id')
@@ -125,11 +129,23 @@ Route::middleware(['auth', 'verified'])->prefix('threats')->name('threats.')->gr
                 ->orderByDesc('correlation_findings.added_at')
                 ->get();
 
+            $availableFindings = DB::table('threat_findings')
+                ->whereNotIn('id', $findings->pluck('id'))
+                ->select('id', 'finding_number', 'title', 'severity')
+                ->orderByDesc('detected_at')
+                ->limit(50)
+                ->get();
+
             return Inertia::render('threats/correlation/Show', [
                 'group' => $record,
                 'findings' => $findings,
+                'availableFindings' => $availableFindings,
             ]);
-        })->name('show');
+        })->whereNumber('group')->name('show');
+
+        Route::patch('/{group}/review', [CorrelationController::class, 'updateReview'])->whereNumber('group')->name('review');
+        Route::post('/{group}/findings', [CorrelationController::class, 'attachFinding'])->whereNumber('group')->name('findings.attach');
+        Route::delete('/{group}/findings/{finding}', [CorrelationController::class, 'detachFinding'])->whereNumber(['group', 'finding'])->name('findings.detach');
     });
 
     Route::prefix('risk')->name('risk.')->group(function () {
@@ -204,6 +220,8 @@ Route::middleware(['auth', 'verified'])->prefix('threats')->name('threats.')->gr
                 'initialFindingId' => $request->input('finding_id'),
             ]);
         })->name('create');
+
+        Route::post('/', [RiskAssessmentsController::class, 'store'])->name('store');
 
         Route::get('/{assessment}', function (int $assessment) {
             $record = DB::table('risk_assessments')
