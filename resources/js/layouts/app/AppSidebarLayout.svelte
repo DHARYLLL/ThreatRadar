@@ -1,5 +1,7 @@
 <script lang="ts">
+    import { page } from '@inertiajs/svelte';
     import type { Snippet } from 'svelte';
+    import { toast } from 'svelte-sonner';
     import AppContent from '@/components/AppContent.svelte';
     import AppShell from '@/components/AppShell.svelte';
     import AppSidebar from '@/components/AppSidebar.svelte';
@@ -14,6 +16,17 @@
         breadcrumbs?: BreadcrumbItem[];
         children?: Snippet;
     } = $props();
+
+    const flash = $derived((page.props as Record<string, any>).flash ?? {});
+
+    $effect(() => {
+        if (flash?.success) {
+            toast.success(String(flash.success));
+        }
+        if (flash?.error) {
+            toast.error(String(flash.error));
+        }
+    });
 </script>
 
 <AppShell variant="sidebar">
