@@ -20,14 +20,14 @@
 </script>
 
 <script lang="ts">
-    import { Link } from '@inertiajs/svelte';
-    import { toast } from 'svelte-sonner';
+    import { Link, router } from '@inertiajs/svelte';
     import AppHead from '@/components/AppHead.svelte';
     import { Button } from '@/components/ui/button';
     import { Input } from '@/components/ui/input';
     import { Label } from '@/components/ui/label';
     import { Select, SelectContent, SelectItem, SelectTrigger } from '@/components/ui/select';
     import { Textarea } from '@/components/ui/textarea';
+    import { store } from '@/routes/operations/assets';
 
     interface AssetType {
         id: number;
@@ -43,14 +43,17 @@
     let {
         assetTypes = [],
         users = [],
+        errors = {},
     }: {
         assetTypes: AssetType[];
         users: UserOption[];
+        errors?: Record<string, string>;
     } = $props();
 
-    let assetTypeId = $state('');
+    let assetTypeId = $state(assetTypes.length > 0 ? String(assetTypes[0].id) : '');
     let assetTag = $state('');
     let name = $state('');
+    let url = $state('');
     let hostname = $state('');
     let ipAddress = $state('');
     let operatingSystem = $state('');
@@ -59,6 +62,7 @@
     let criticality = $state('medium');
     let status = $state('active');
     let description = $state('');
+    let processing = $state(false);
 
     const criticalityOptions = [
         { value: 'critical', label: 'Critical' },
@@ -73,11 +77,32 @@
         { value: 'decommissioned', label: 'Decommissioned' },
     ];
 
-    function handlePreviewSubmit(e: SubmitEvent) {
+    function handleSubmit(e: SubmitEvent) {
         e.preventDefault();
-        toast.info('UI Preview Only', {
-            description: 'Asset registration & INET validation persistence will be enabled in Phase 4.',
-        });
+        if (!assetTypeId || processing) return;
+        processing = true;
+        router.post(
+            store.url(),
+            {
+                asset_type_id: Number(assetTypeId),
+                asset_tag: assetTag || null,
+                name,
+                url: url || null,
+                hostname: hostname || null,
+                ip_address: ipAddress || null,
+                operating_system: operatingSystem || null,
+                location: location || null,
+                owner_user_id: ownerUserId ? Number(ownerUserId) : null,
+                criticality,
+                status,
+                description: description || null,
+            },
+            {
+                onFinish: () => {
+                    processing = false;
+                },
+            }
+        );
     }
 </script>
 
@@ -96,11 +121,13 @@
         </Link>
     </div>
 
-    <div class="notice-banner">
-        <strong>UI Preview Mode:</strong> Reflects all ERD fields (`assets`). Backend persistence is staged for Phase 4.
-    </div>
+    {#if Object.keys(errors).length > 0}
+        <div class="notice-banner" style="border-color: rgba(239,68,68,0.45); background: rgba(239,68,68,0.12); color: #fca5a5;">
+            {Object.values(errors)[0]}
+        </div>
+    {/if}
 
-    <form onsubmit={handlePreviewSubmit} class="form-card">
+    <form onsubmit={handleSubmit} class="form-card">
         <div class="form-grid-2">
             <div class="field">
                 <Label>Asset Type *</Label>
@@ -132,6 +159,11 @@
                 <Label for="hostname">Hostname</Label>
                 <Input id="hostname" type="text" placeholder="e.g. idp-gw-01.internal" bind:value={hostname} class="field-input" />
             </div>
+        </div>
+
+        <div class="field">
+            <Label for="url">Website URL (Optional)</Label>
+            <Input id="url" type="url" placeholder="https://example.com" bind:value={url} class="field-input" />
         </div>
 
         <div class="form-grid-3">
@@ -212,7 +244,9 @@
             <Link href={index()}>
                 <Button type="button" variant="outline" class="btn-back">Cancel</Button>
             </Link>
-            <Button type="submit" class="btn-submit">Register Asset (UI Preview)</Button>
+            <Button type="submit" class="btn-submit" disabled={processing || !assetTypeId}>
+                {processing ? 'Registering...' : 'Register Asset'}
+            </Button>
         </div>
     </form>
 </div>

@@ -20,14 +20,14 @@
 </script>
 
 <script lang="ts">
-    import { Link } from '@inertiajs/svelte';
-    import { toast } from 'svelte-sonner';
+    import { Link, router } from '@inertiajs/svelte';
     import AppHead from '@/components/AppHead.svelte';
     import { Button } from '@/components/ui/button';
     import { Input } from '@/components/ui/input';
     import { Label } from '@/components/ui/label';
     import { Select, SelectContent, SelectItem, SelectTrigger } from '@/components/ui/select';
     import { Textarea } from '@/components/ui/textarea';
+    import { update } from '@/routes/operations/incidents';
 
     interface IncidentRecord {
         id: number;
@@ -39,12 +39,19 @@
         detected_at: string | null;
     }
 
-    let { incident }: { incident: IncidentRecord } = $props();
+    let {
+        incident,
+        errors = {},
+    }: {
+        incident: IncidentRecord;
+        errors?: Record<string, string>;
+    } = $props();
 
     let title = $state(incident.title);
     let description = $state(incident.description);
     let severity = $state(incident.severity);
     let status = $state(incident.status);
+    let processing = $state(false);
 
     const severityOptions = [
         { value: 'critical', label: 'Critical' },
@@ -62,11 +69,24 @@
         { value: 'closed', label: 'Closed' },
     ];
 
-    function handlePreviewSubmit(e: SubmitEvent) {
+    function handleSubmit(e: SubmitEvent) {
         e.preventDefault();
-        toast.info('UI Preview Only', {
-            description: 'Incident workflow updates will be persisted in Phase 8.',
-        });
+        if (processing) return;
+        processing = true;
+        router.put(
+            update.url(incident.id),
+            {
+                title,
+                description,
+                severity,
+                status,
+            },
+            {
+                onFinish: () => {
+                    processing = false;
+                },
+            }
+        );
     }
 </script>
 
@@ -83,11 +103,13 @@
         </Link>
     </div>
 
-    <div class="notice-banner">
-        <strong>UI Preview Mode:</strong> Backend update endpoint will be wired in Phase 8.
-    </div>
+    {#if Object.keys(errors).length > 0}
+        <div class="notice-banner" style="border-color: rgba(239,68,68,0.45); background: rgba(239,68,68,0.12); color: #fca5a5;">
+            {Object.values(errors)[0]}
+        </div>
+    {/if}
 
-    <form onsubmit={handlePreviewSubmit} class="form-card">
+    <form onsubmit={handleSubmit} class="form-card">
         <div class="field">
             <Label for="title">Incident Title *</Label>
             <Input id="title" type="text" bind:value={title} required class="field-input" />
@@ -138,7 +160,9 @@
             <Link href={show(incident.id)}>
                 <Button type="button" variant="outline" class="btn-back">Cancel</Button>
             </Link>
-            <Button type="submit" class="btn-submit">Update Incident (UI Preview)</Button>
+            <Button type="submit" class="btn-submit" disabled={processing}>
+                {processing ? 'Updating...' : 'Update Incident'}
+            </Button>
         </div>
     </form>
 </div>

@@ -20,8 +20,7 @@
 </script>
 
 <script lang="ts">
-    import { Link } from '@inertiajs/svelte';
-    import { toast } from 'svelte-sonner';
+    import { Link, router } from '@inertiajs/svelte';
     import AppHead from '@/components/AppHead.svelte';
     import ThreatBadge from '@/components/threatradar/ThreatBadge.svelte';
     import { Button } from '@/components/ui/button';
@@ -29,6 +28,7 @@
     import { Label } from '@/components/ui/label';
     import { Select, SelectContent, SelectItem, SelectTrigger } from '@/components/ui/select';
     import { Textarea } from '@/components/ui/textarea';
+    import { store } from '@/routes/operations/incidents';
 
     interface FindingOption {
         id: number;
@@ -38,7 +38,13 @@
         status: string;
     }
 
-    let { findings = [] }: { findings: FindingOption[] } = $props();
+    let {
+        findings = [],
+        errors = {},
+    }: {
+        findings: FindingOption[];
+        errors?: Record<string, string>;
+    } = $props();
 
     let title = $state('');
     let description = $state('');
@@ -46,6 +52,7 @@
     let status = $state('open');
     let detectedAt = $state('');
     let selectedFindingIds = $state<number[]>([]);
+    let processing = $state(false);
 
     const severityOptions = [
         { value: 'critical', label: 'Critical' },
@@ -71,11 +78,26 @@
         }
     }
 
-    function handlePreviewSubmit(e: SubmitEvent) {
+    function handleSubmit(e: SubmitEvent) {
         e.preventDefault();
-        toast.info('UI Preview Only', {
-            description: 'Incident declaration & responder persistence will be enabled in Phase 8.',
-        });
+        if (processing) return;
+        processing = true;
+        router.post(
+            store.url(),
+            {
+                title,
+                description,
+                severity,
+                status,
+                detected_at: detectedAt || null,
+                finding_ids: selectedFindingIds,
+            },
+            {
+                onFinish: () => {
+                    processing = false;
+                },
+            }
+        );
     }
 </script>
 
@@ -94,11 +116,13 @@
         </Link>
     </div>
 
-    <div class="notice-banner">
-        <strong>UI Preview Mode:</strong> Reflects all ERD fields (`incidents` &amp; `incident_findings`). Backend persistence is staged for Phase 8.
-    </div>
+    {#if Object.keys(errors).length > 0}
+        <div class="notice-banner" style="border-color: rgba(239,68,68,0.45); background: rgba(239,68,68,0.12); color: #fca5a5;">
+            {Object.values(errors)[0]}
+        </div>
+    {/if}
 
-    <form onsubmit={handlePreviewSubmit} class="form-card">
+    <form onsubmit={handleSubmit} class="form-card">
         <div class="field">
             <Label for="title">Incident Title *</Label>
             <Input
@@ -189,8 +213,8 @@
             <Link href={index()}>
                 <Button type="button" variant="outline" class="btn-back">Cancel</Button>
             </Link>
-            <Button type="submit" class="btn-submit">
-                Declare Incident (UI Preview)
+            <Button type="submit" class="btn-submit" disabled={processing}>
+                {processing ? 'Declaring...' : 'Declare Incident'}
             </Button>
         </div>
     </form>

@@ -1,5 +1,7 @@
 <?php
 
+use App\Http\Controllers\Operations\AssetsController;
+use App\Http\Controllers\Operations\IncidentsController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
@@ -85,6 +87,8 @@ Route::middleware(['auth', 'verified'])->prefix('operations')->name('operations.
             ]);
         })->name('create');
 
+        Route::post('/', [IncidentsController::class, 'store'])->name('store');
+
         Route::get('/{incident}', function (int $incident) {
             $record = DB::table('incidents')
                 ->leftJoin('users as creator', 'incidents.created_by', '=', 'creator.id')
@@ -137,11 +141,18 @@ Route::middleware(['auth', 'verified'])->prefix('operations')->name('operations.
                 ->orderByDesc('incident_actions.created_at')
                 ->get();
 
+            $users = DB::table('users')
+                ->where('is_active', true)
+                ->select('id', 'name', 'email')
+                ->orderBy('name')
+                ->get();
+
             return Inertia::render('operations/incidents/Show', [
                 'incident' => $record,
                 'findings' => $findings,
                 'assignments' => $assignments,
                 'actions' => $actions,
+                'users' => $users,
             ]);
         })->name('show');
 
@@ -153,6 +164,11 @@ Route::middleware(['auth', 'verified'])->prefix('operations')->name('operations.
                 'incident' => $record,
             ]);
         })->name('edit');
+
+        Route::put('/{incident}', [IncidentsController::class, 'update'])->whereNumber('incident')->name('update');
+        Route::post('/{incident}/actions', [IncidentsController::class, 'storeAction'])->whereNumber('incident')->name('actions.store');
+        Route::post('/{incident}/assignments', [IncidentsController::class, 'assignResponder'])->whereNumber('incident')->name('assignments.store');
+        Route::post('/{incident}/assignments/{assignment}/unassign', [IncidentsController::class, 'unassignResponder'])->whereNumber(['incident', 'assignment'])->name('assignments.unassign');
     });
 
     Route::prefix('assets')->name('assets.')->group(function () {
@@ -239,6 +255,8 @@ Route::middleware(['auth', 'verified'])->prefix('operations')->name('operations.
             ]);
         })->name('types');
 
+        Route::post('/types', [AssetsController::class, 'storeType'])->name('types.store');
+
         Route::get('/create', function () {
             $assetTypes = DB::table('asset_types')->orderBy('name')->get();
             $users = DB::table('users')->select('id', 'name', 'email')->orderBy('name')->get();
@@ -248,6 +266,8 @@ Route::middleware(['auth', 'verified'])->prefix('operations')->name('operations.
                 'users' => $users,
             ]);
         })->name('create');
+
+        Route::post('/', [AssetsController::class, 'store'])->name('store');
 
         Route::get('/{asset}', function (int $asset) {
             $record = DB::table('assets')
@@ -308,5 +328,7 @@ Route::middleware(['auth', 'verified'])->prefix('operations')->name('operations.
                 'users' => $users,
             ]);
         })->name('edit');
+
+        Route::put('/{asset}', [AssetsController::class, 'update'])->whereNumber('asset')->name('update');
     });
 });

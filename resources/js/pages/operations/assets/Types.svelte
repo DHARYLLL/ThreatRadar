@@ -20,14 +20,14 @@
 </script>
 
 <script lang="ts">
-    import { Link } from '@inertiajs/svelte';
-    import { toast } from 'svelte-sonner';
+    import { Link, router } from '@inertiajs/svelte';
     import AppHead from '@/components/AppHead.svelte';
     import ThreatBadge from '@/components/threatradar/ThreatBadge.svelte';
     import { Button } from '@/components/ui/button';
     import { Input } from '@/components/ui/input';
     import { Label } from '@/components/ui/label';
     import { Textarea } from '@/components/ui/textarea';
+    import { store as storeType } from '@/routes/operations/assets/types';
 
     interface AssetTypeRow {
         id: number;
@@ -37,16 +37,39 @@
         assets_count: number;
     }
 
-    let { types: assetTypes = [] }: { types: AssetTypeRow[] } = $props();
+    let {
+        types: assetTypes = [],
+        errors = {},
+    }: {
+        types: AssetTypeRow[];
+        errors?: Record<string, string>;
+    } = $props();
 
     let newName = $state('');
     let newDescription = $state('');
+    let processing = $state(false);
 
-    function handlePreviewSubmit(e: SubmitEvent) {
+    function handleSubmit(e: SubmitEvent) {
         e.preventDefault();
-        toast.info('UI Preview Only', {
-            description: 'Asset type creation/editing will be persisted in Phase 4.',
-        });
+        if (!newName.trim() || processing) return;
+        processing = true;
+        router.post(
+            storeType.url(),
+            {
+                name: newName,
+                description: newDescription || null,
+            },
+            {
+                preserveScroll: true,
+                onSuccess: () => {
+                    newName = '';
+                    newDescription = '';
+                },
+                onFinish: () => {
+                    processing = false;
+                },
+            }
+        );
     }
 </script>
 
@@ -87,8 +110,11 @@
             </table>
         </div>
 
-        <form onsubmit={handlePreviewSubmit} class="form-card">
-            <h2 class="form-title">Add Asset Type (UI Preview)</h2>
+        <form onsubmit={handleSubmit} class="form-card">
+            <h2 class="form-title">Add Asset Type</h2>
+            {#if errors?.name}
+                <p style="color: #fca5a5; font-size: 0.85rem; margin-bottom: 10px;">{errors.name}</p>
+            {/if}
             <div class="field">
                 <Label for="type_name">Type Name *</Label>
                 <Input id="type_name" type="text" placeholder="e.g. Container Cluster" bind:value={newName} required class="field-input" />
@@ -104,7 +130,9 @@
                     class="field-input"
                 />
             </div>
-            <Button type="submit" class="btn-submit">Add Type (UI Preview)</Button>
+            <Button type="submit" class="btn-submit" disabled={processing}>
+                {processing ? 'Adding...' : 'Add Asset Type'}
+            </Button>
         </form>
     </div>
 </div>

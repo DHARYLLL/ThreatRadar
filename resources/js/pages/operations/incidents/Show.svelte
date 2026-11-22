@@ -20,12 +20,17 @@
 </script>
 
 <script lang="ts">
-    import { Link } from '@inertiajs/svelte';
+    import { Link, router } from '@inertiajs/svelte';
     import AppHead from '@/components/AppHead.svelte';
     import ThreatBadge from '@/components/threatradar/ThreatBadge.svelte';
     import { Button } from '@/components/ui/button';
     import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+    import { Label } from '@/components/ui/label';
+    import { Select, SelectContent, SelectItem, SelectTrigger } from '@/components/ui/select';
+    import { Textarea } from '@/components/ui/textarea';
     import { edit } from '@/routes/operations/incidents';
+    import { store as storeAction } from '@/routes/operations/incidents/actions';
+    import { store as storeAssignment, unassign } from '@/routes/operations/incidents/assignments';
     import { show as showFinding } from '@/routes/threats/findings';
 
     interface IncidentDetail {
@@ -70,17 +75,90 @@
         actor_name: string | null;
     }
 
+    interface UserOption {
+        id: number;
+        name: string;
+        email: string;
+    }
+
     let {
         incident,
         findings = [],
         assignments = [],
         actions = [],
+        users = [],
     }: {
         incident: IncidentDetail;
         findings: LinkedFinding[];
         assignments: AssignmentItem[];
         actions: ActionItem[];
+        users?: UserOption[];
     } = $props();
+
+    let actionType = $state('investigation');
+    let actionDescription = $state('');
+    let actionProcessing = $state(false);
+
+    let assignUserId = $state('');
+    let assignProcessing = $state(false);
+
+    const actionTypeOptions = [
+        { value: 'investigation', label: 'Investigation' },
+        { value: 'containment', label: 'Containment' },
+        { value: 'eradication', label: 'Eradication' },
+        { value: 'recovery', label: 'Recovery' },
+        { value: 'communication', label: 'Communication' },
+        { value: 'note', label: 'Analyst Note' },
+    ];
+
+    function handleLogAction(e: SubmitEvent) {
+        e.preventDefault();
+        if (!actionDescription.trim() || actionProcessing) return;
+        actionProcessing = true;
+        router.post(
+            storeAction.url(incident.id),
+            {
+                action_type: actionType,
+                description: actionDescription,
+            },
+            {
+                preserveScroll: true,
+                onSuccess: () => {
+                    actionDescription = '';
+                },
+                onFinish: () => {
+                    actionProcessing = false;
+                },
+            }
+        );
+    }
+
+    function handleAssignResponder(e: SubmitEvent) {
+        e.preventDefault();
+        if (!assignUserId || assignProcessing) return;
+        assignProcessing = true;
+        router.post(
+            storeAssignment.url(incident.id),
+            { user_id: Number(assignUserId) },
+            {
+                preserveScroll: true,
+                onSuccess: () => {
+                    assignUserId = '';
+                },
+                onFinish: () => {
+                    assignProcessing = false;
+                },
+            }
+        );
+    }
+
+    function handleUnassign(assignmentId: number) {
+        router.post(
+            unassign.url({ incident: incident.id, assignment: assignmentId }),
+            {},
+            { preserveScroll: true }
+        );
+    }
 
     function formatStatus(val: string): string {
         return val.replace(/_/g, ' ').replace(/\b\w/g, (l) => l.toUpperCase());
@@ -175,6 +253,34 @@
                     <CardTitle>Response Action Timeline ({actions.length})</CardTitle>
                 </CardHeader>
                 <CardContent>
+                    <form onsubmit={handleLogAction} style="display: flex; flex-direction: column; gap: 10px; margin-bottom: 18px; padding: 14px; border-radius: 10px; background: rgba(4, 6, 15, 0.45); border: 1px solid rgba(150, 175, 230, 0.14);">
+                        <div style="display: flex; flex-direction: column; gap: 6px;">
+                            <Label>Log Response Action</Label>
+                            <Select type="single" bind:value={actionType}>
+                                <SelectTrigger style="background: rgba(4, 6, 15, 0.72); border-color: rgba(150, 175, 230, 0.22); color: #f3f6ff;">
+                                    <span>{actionTypeOptions.find((o) => o.value === actionType)?.label ?? actionType}</span>
+                                </SelectTrigger>
+                                <SelectContent>
+                                    {#each actionTypeOptions as opt (opt.value)}
+                                        <SelectItem value={opt.value}>{opt.label}</SelectItem>
+                                    {/each}
+                                </SelectContent>
+                            </Select>
+                        </div>
+                        <Textarea
+                            rows={2}
+                            placeholder="Document containment, eradication, or investigation step..."
+                            value={actionDescription}
+                            oninput={(e: Event) => (actionDescription = (e.currentTarget as HTMLTextAreaElement).value)}
+                            style="background: rgba(4, 6, 15, 0.72); border-color: rgba(150, 175, 230, 0.22); color: #f3f6ff;"
+                        />
+                        <div>
+                            <Button type="submit" size="sm" disabled={actionProcessing || !actionDescription.trim()} style="background: #5df0a8; color: #04060f; font-weight: 600;">
+                                {actionProcessing ? 'Logging...' : 'Log Action'}
+                            </Button>
+                        </div>
+                    </form>
+
                     {#if actions.length > 0}
                         <div class="timeline">
                             {#each actions as act (act.id)}
@@ -233,15 +339,42 @@
                     <CardTitle>Responder Assignments ({assignments.length})</CardTitle>
                 </CardHeader>
                 <CardContent>
+                    {#if users.length > 0}
+                        <form onsubmit={handleAssignResponder} style="display: flex; gap: 8px; margin-bottom: 14px;">
+                            <div style="flex: 1;">
+                                <Select type="single" bind:value={assignUserId}>
+                                    <SelectTrigger style="background: rgba(4, 6, 15, 0.72); border-color: rgba(150, 175, 230, 0.22); color: #f3f6ff;">
+                                        <span>{users.find((u) => String(u.id) === assignUserId)?.name || 'Select responder...'}</span>
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        {#each users as u (u.id)}
+                                            <SelectItem value={String(u.id)}>{u.name}</SelectItem>
+                                        {/each}
+                                    </SelectContent>
+                                </Select>
+                            </div>
+                            <Button type="submit" size="sm" disabled={assignProcessing || !assignUserId} style="background: #5df0a8; color: #04060f; font-weight: 600;">
+                                Assign
+                            </Button>
+                        </form>
+                    {/if}
+
                     {#if assignments.length > 0}
                         <div class="list-stack">
                             {#each assignments as a (a.id)}
                                 <div class="assign-item">
                                     <div class="assign-top">
                                         <span class="item-title">{a.responder_name}</span>
-                                        <ThreatBadge variant={a.unassigned_at ? 'default' : 'active'} size="sm">
-                                            {a.unassigned_at ? 'Ended' : 'Active'}
-                                        </ThreatBadge>
+                                        <div style="display: flex; align-items: center; gap: 8px;">
+                                            <ThreatBadge variant={a.unassigned_at ? 'default' : 'active'} size="sm">
+                                                {a.unassigned_at ? 'Ended' : 'Active'}
+                                            </ThreatBadge>
+                                            {#if !a.unassigned_at}
+                                                <Button variant="ghost" size="sm" style="color: #fca5a5; height: 24px; padding: 0 8px;" onclick={() => handleUnassign(a.id)}>
+                                                    End
+                                                </Button>
+                                            {/if}
+                                        </div>
                                     </div>
                                     <div class="item-meta">
                                         Assigned {formatDate(a.assigned_at)}
