@@ -12,7 +12,7 @@
 
 <textarea
     class={cn(
-        'flex min-h-[80px] w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50',
+        'flex min-h-[84px] w-full rounded-lg border border-white/14 bg-[#090D16] px-3 py-2 text-sm text-[#F4F6FB] transition-[border-color,box-shadow] duration-150 placeholder:text-[#6B7280] hover:border-white/24 focus-visible:outline-none focus-visible:border-[#38BDF8] focus-visible:ring-2 focus-visible:ring-[#38BDF8]/25 disabled:cursor-not-allowed disabled:opacity-50',
         className,
     )}
     {...restProps}

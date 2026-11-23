@@ -10,66 +10,61 @@
 
 <svg
     xmlns="http://www.w3.org/2000/svg"
-    viewBox="0 0 32 32"
+    viewBox="0 0 64 64"
     fill="none"
     class={className}
+    aria-hidden="true"
     {...rest}
 >
     <defs>
-        <linearGradient id="shieldGrad" x1="16" y1="2" x2="16" y2="30" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stop-color="#141E3C" stop-opacity="0.9" />
-            <stop offset="100%" stop-color="#060A18" stop-opacity="0.95" />
+        <linearGradient id="tr-shield-stroke" x1="12" y1="6" x2="52" y2="58" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#0A3A9C" />
+            <stop offset="50%" stop-color="#0070F3" />
+            <stop offset="100%" stop-color="#07318A" />
         </linearGradient>
-        <radialGradient id="radarGlow" cx="16" cy="16" r="10" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stop-color="#5DF0A8" stop-opacity="0.25" />
-            <stop offset="100%" stop-color="#5DF0A8" stop-opacity="0" />
+        <radialGradient id="tr-radar-fill" cx="32" cy="33" r="19" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#0C4AA8" />
+            <stop offset="100%" stop-color="#041F54" />
         </radialGradient>
+        <linearGradient id="tr-sweep-fill" x1="32" y1="33" x2="48" y2="19" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#00C4FF" stop-opacity="0.95" />
+            <stop offset="100%" stop-color="#6BF7FF" stop-opacity="0.95" />
+        </linearGradient>
     </defs>
 
-    <!-- Outer Shield Frame -->
+    <!-- Outer ThreatRadar Shield -->
     <path
-        d="M16 2.5L5 6.8V15.2C5 22.4 9.7 28.8 16 29.5C22.3 28.8 27 22.4 27 15.2V6.8L16 2.5Z"
-        fill="url(#shieldGrad)"
-        stroke="rgba(150, 175, 230, 0.35)"
-        stroke-width="1.25"
+        d="M32 4.5L10.5 12.6V29C10.5 43.3 19.9 55.4 32 59.5C44.1 55.4 53.5 43.3 53.5 29V12.6L32 4.5Z"
+        fill="#061433"
+        stroke="url(#tr-shield-stroke)"
+        stroke-width="4.2"
         stroke-linejoin="round"
     />
 
-    <!-- Ambient Radar Field -->
-    <circle cx="16" cy="16" r="8.5" fill="url(#radarGlow)" />
+    <!-- Inner Radar Dish -->
+    <circle cx="32" cy="33" r="17.5" fill="url(#tr-radar-fill)" />
 
-    <!-- Radar Range Ring 1 (Outer Range Ring) -->
-    <circle
-        cx="16"
-        cy="16"
-        r="7.5"
-        stroke="#5DF0A8"
-        stroke-width="1"
-        stroke-dasharray="2.5 2.5"
-        opacity="0.75"
+    <!-- Cyan Radar Sweep Sector -->
+    <path
+        d="M32 33L43.5 19.8A17.5 17.5 0 0 1 47.8 25.4L32 33Z"
+        fill="url(#tr-sweep-fill)"
     />
 
-    <!-- Radar Range Ring 2 (Inner Range Ring) -->
-    <circle
-        cx="16"
-        cy="16"
-        r="4.25"
-        stroke="#5DF0A8"
-        stroke-width="1"
-        opacity="0.9"
-    />
+    <!-- Concentric Radar Range Rings -->
+    <circle cx="32" cy="33" r="13.8" stroke="#00B8FF" stroke-width="1.4" opacity="0.9" />
+    <circle cx="32" cy="33" r="9.4" stroke="#00B8FF" stroke-width="1.4" opacity="0.9" />
+    <circle cx="32" cy="33" r="5" stroke="#00CCFF" stroke-width="1.4" opacity="0.95" />
 
-    <!-- Crosshair Ticks -->
-    <line x1="16" y1="5.5" x2="16" y2="7.5" stroke="#5DF0A8" stroke-width="1" stroke-linecap="round" />
-    <line x1="16" y1="24.5" x2="16" y2="26.5" stroke="#5DF0A8" stroke-width="1" stroke-linecap="round" />
-    <line x1="5.5" y1="16" x2="7.5" y2="16" stroke="#5DF0A8" stroke-width="1" stroke-linecap="round" />
-    <line x1="24.5" y1="16" x2="26.5" y2="16" stroke="#5DF0A8" stroke-width="1" stroke-linecap="round" />
+    <!-- Radar Crosshairs -->
+    <line x1="32" y1="15.5" x2="32" y2="50.5" stroke="#00B8FF" stroke-width="1.4" opacity="0.9" />
+    <line x1="14.5" y1="33" x2="49.5" y2="33" stroke="#00B8FF" stroke-width="1.4" opacity="0.9" />
 
-    <!-- Radar Center Node -->
-    <circle
-        cx="16"
-        cy="16"
-        r="1.75"
-        fill="#5DF0A8"
-    />
+    <!-- Center Node -->
+    <circle cx="32" cy="33" r="2.6" fill="#00D4FF" />
+
+    <!-- Detected Target Blips -->
+    <circle cx="24" cy="24.5" r="1.9" fill="#FFFFFF" />
+    <circle cx="42.2" cy="23.5" r="2.1" fill="#FFFFFF" />
+    <circle cx="24.5" cy="42" r="1.9" fill="#FFFFFF" />
+    <circle cx="40.5" cy="42" r="1.9" fill="#FFFFFF" />
 </svg>

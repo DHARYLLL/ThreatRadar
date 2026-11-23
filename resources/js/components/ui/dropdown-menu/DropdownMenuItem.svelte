@@ -26,7 +26,7 @@
 
     const classes = () =>
         cn(
-            'flex w-full cursor-pointer select-none items-center rounded-sm px-2 py-1.5 text-sm outline-none hover:bg-accent hover:text-accent-foreground',
+            'flex w-full cursor-pointer select-none items-center rounded-md px-2.5 py-2 text-sm text-[#F4F6FB] outline-none transition-colors duration-100 hover:bg-[rgba(56,189,248,0.14)] hover:text-[#F4F6FB] focus-visible:bg-[rgba(56,189,248,0.14)] focus-visible:text-[#F4F6FB]',
             className,
         );
 </script>
