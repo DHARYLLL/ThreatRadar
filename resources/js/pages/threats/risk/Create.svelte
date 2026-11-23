@@ -128,14 +128,14 @@
     }
 </script>
 
-<AppHead title="New Risk Assessment" />
+<AppHead title="Analyst Risk Reassessment" />
 
 <div class="create-shell">
     <div class="create-header">
         <div>
-            <h1 class="create-title">New Risk Assessment</h1>
+            <h1 class="create-title">Analyst Risk Reassessment</h1>
             <p class="create-subtitle">
-                Calculate threat risk score from Likelihood, Impact, and Asset Criticality (1–5 scale)
+                Override an existing scan finding's Likelihood, Impact, or Asset Criticality (1–5 scale) while preserving prior automated scores in history
             </p>
         </div>
         <Link href={index()}>
@@ -290,44 +290,50 @@
 
 <style>
     .create-shell {
-        max-width: 1120px;
+        width: 100%;
+        max-width: 1380px;
         margin: 0 auto;
-        padding: 24px;
+        padding: 1.5rem 1.5rem 3rem;
     }
 
     .create-header {
         display: flex;
-        align-items: center;
+        align-items: flex-end;
         justify-content: space-between;
-        gap: 16px;
-        margin-bottom: 20px;
+        gap: 1rem;
         flex-wrap: wrap;
+        padding-bottom: 1.25rem;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+        margin-bottom: 1.25rem;
     }
 
     .create-title {
-        font-size: 28px;
-        font-weight: 800;
-        color: #f3f6ff;
+        font-size: 1.5rem;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+        line-height: 1.25;
+        color: #f4f6fb;
+        margin-bottom: 0.25rem;
     }
 
     .create-subtitle {
         font-size: 14px;
-        color: #9aa6c4;
+        color: #98a2b3;
         margin-top: 4px;
     }
 
     .notice-banner {
         padding: 12px 16px;
         border-radius: 12px;
-        background: rgba(93, 240, 168, 0.08);
-        border: 1px solid rgba(93, 240, 168, 0.24);
-        color: #9aa6c4;
+        background: rgba(56, 189, 248, 0.08);
+        border: 1px solid rgba(56, 189, 248, 0.24);
+        color: #98a2b3;
         font-size: 13px;
         margin-bottom: 20px;
     }
 
     .notice-banner strong {
-        color: #5df0a8;
+        color: #38bdf8;
     }
 
     .layout-grid {
@@ -340,10 +346,9 @@
     .form-card,
     .preview-card {
         padding: 24px;
-        border-radius: 16px;
-        background: rgba(12, 18, 38, 0.55);
-        border: 1px solid rgba(150, 175, 230, 0.12);
-        backdrop-filter: blur(14px);
+        border-radius: 12px;
+        background: #0e131f;
+        border: 1px solid rgba(255, 255, 255, 0.08);
     }
 
     .form-card {
@@ -365,9 +370,9 @@
     }
 
     :global(.field-input) {
-        background: rgba(6, 10, 24, 0.65);
-        border: 1px solid rgba(150, 175, 230, 0.16);
-        color: #f3f6ff;
+        background: #090d16;
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        color: #f4f6fb;
     }
 
     .form-actions {
@@ -378,16 +383,16 @@
     }
 
     :global(.btn-back) {
-        border-color: rgba(150, 175, 230, 0.22);
-        color: #f3f6ff;
+        border-color: rgba(255, 255, 255, 0.14);
+        color: #f4f6fb;
         background: rgba(255, 255, 255, 0.04);
     }
 
     :global(.btn-submit) {
-        background: linear-gradient(180deg, #5df0a8, #2fd38a);
-        color: #032018;
+        background: #38bdf8;
+        color: #031525;
         font-weight: 600;
-        border-radius: 999px;
+        border-radius: 8px;
         padding: 10px 22px;
     }
 
@@ -402,13 +407,13 @@
         font-size: 12px;
         text-transform: uppercase;
         letter-spacing: 0.12em;
-        color: #9aa6c4;
+        color: #98a2b3;
     }
 
     .preview-score {
         font-size: 48px;
         font-weight: 800;
-        color: #f3f6ff;
+        color: #f4f6fb;
         line-height: 1;
         font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
     }
@@ -416,10 +421,10 @@
     .formula-box {
         padding: 10px 12px;
         border-radius: 10px;
-        background: rgba(6, 10, 24, 0.7);
-        border: 1px solid rgba(150, 175, 230, 0.14);
+        background: #090d16;
+        border: 1px solid rgba(255, 255, 255, 0.08);
         font-size: 12px;
-        color: #5df0a8;
+        color: #38bdf8;
     }
 
     .bands {
@@ -427,14 +432,14 @@
         flex-direction: column;
         gap: 8px;
         padding-top: 8px;
-        border-top: 1px solid rgba(150, 175, 230, 0.1);
+        border-top: 1px solid rgba(255, 255, 255, 0.08);
         font-size: 12.5px;
     }
 
     .band {
         display: flex;
         justify-content: space-between;
-        color: #9aa6c4;
+        color: #98a2b3;
     }
 
     .band .crit { color: #ef4444; font-weight: 600; }

@@ -199,11 +199,12 @@
 
 <style>
     .show-shell {
+        width: 100%;
         display: flex;
         flex-direction: column;
         gap: 1.25rem;
-        padding: 1.5rem;
-        max-width: 1280px;
+        padding: 1.5rem 1.5rem 3rem;
+        max-width: 1380px;
         margin: 0 auto;
     }
 
@@ -211,8 +212,10 @@
         display: flex;
         flex-wrap: wrap;
         justify-content: space-between;
-        align-items: center;
+        align-items: flex-end;
         gap: 1rem;
+        padding-bottom: 1.25rem;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
     }
 
     .title-row {
@@ -224,17 +227,17 @@
     .show-title {
         font-size: 1.5rem;
         font-weight: 700;
-        color: #f3f6ff;
+        color: #f4f6fb;
     }
 
     .show-subtitle {
         font-size: 0.875rem;
-        color: #9aa6c4;
+        color: #98a2b3;
         margin-top: 0.25rem;
     }
 
     .highlight {
-        color: #f3f6ff;
+        color: #f4f6fb;
         font-weight: 500;
     }
 
@@ -245,7 +248,7 @@
     }
 
     :global(.btn-primary) {
-        background: #5df0a8 !important;
+        background: #38bdf8 !important;
         color: #04060f !important;
         font-weight: 600 !important;
         border: none !important;
@@ -253,8 +256,8 @@
 
     :global(.btn-outline) {
         background: transparent !important;
-        border-color: rgba(154, 166, 196, 0.25) !important;
-        color: #f3f6ff !important;
+        border-color: rgba(255, 255, 255, 0.14) !important;
+        color: #f4f6fb !important;
     }
 
     .grid-layout {
@@ -270,11 +273,9 @@
     }
 
     :global(.glass-card) {
-        background: rgba(12, 18, 38, 0.55) !important;
-        backdrop-filter: blur(16px);
-        -webkit-backdrop-filter: blur(16px);
-        border: 1px solid rgba(154, 166, 196, 0.14) !important;
-        color: #f3f6ff !important;
+        background: #0e131f !important;
+        border: 1px solid rgba(255, 255, 255, 0.08) !important;
+        color: #f4f6fb !important;
     }
 
     .meta-list {
@@ -288,32 +289,32 @@
         justify-content: space-between;
         gap: 1rem;
         padding-bottom: 0.6rem;
-        border-bottom: 1px solid rgba(154, 166, 196, 0.08);
+        border-bottom: 1px solid rgba(255, 255, 255, 0.06);
         font-size: 0.875rem;
     }
 
     .meta-row dt {
-        color: #9aa6c4;
+        color: #98a2b3;
     }
 
     .meta-row dd {
-        color: #f3f6ff;
+        color: #f4f6fb;
         font-weight: 500;
         text-align: right;
     }
 
     .masked-secret {
-        color: #5df0a8;
+        color: #38bdf8;
         font-family: monospace;
     }
 
     .muted {
-        color: #9aa6c4;
+        color: #98a2b3;
     }
 
     .json-block {
-        background: rgba(4, 6, 15, 0.75);
-        border: 1px solid rgba(154, 166, 196, 0.15);
+        background: #090d16;
+        border: 1px solid rgba(255, 255, 255, 0.14);
         border-radius: 0.5rem;
         padding: 0.9rem;
         font-size: 0.8rem;
@@ -324,7 +325,7 @@
 
     .empty-note {
         font-size: 0.875rem;
-        color: #9aa6c4;
+        color: #98a2b3;
     }
 
     .relation-list {
@@ -342,12 +343,12 @@
         align-items: center;
         padding: 0.6rem 0.75rem;
         border-radius: 0.5rem;
-        background: rgba(4, 6, 15, 0.45);
-        border: 1px solid rgba(154, 166, 196, 0.1);
+        background: #090d16;
+        border: 1px solid rgba(255, 255, 255, 0.08);
     }
 
     :global(.relation-link) {
-        color: #5df0a8;
+        color: #38bdf8;
         font-weight: 500;
         font-size: 0.875rem;
         text-decoration: none;
@@ -359,6 +360,6 @@
 
     .relation-meta {
         font-size: 0.75rem;
-        color: #9aa6c4;
+        color: #98a2b3;
     }
 </style>

@@ -237,7 +237,7 @@ class WebsiteScannerService
                 ]);
             }
 
-            if (count($createdFindingIds) > 0 && $userId !== null) {
+            if (count($createdFindingIds) > 0) {
                 $this->autoProposeCorrelation($scan, $asset, $createdFindingIds, $userId);
             }
 
@@ -949,23 +949,75 @@ class WebsiteScannerService
     }
 
     /**
-     * Auto-propose a correlation group when multiple scans of the same domain/IP produce findings.
+     * Auto-propose correlation groups when a scan produces multiple findings on the same
+     * domain/asset, repeats across scans of an asset, or shares a resolved IP with other domains.
      *
      * @param  list<int>  $newFindingIds
      */
-    protected function autoProposeCorrelation(UrlScan $scan, Asset $asset, array $newFindingIds, int $userId): void
+    protected function autoProposeCorrelation(UrlScan $scan, Asset $asset, array $newFindingIds, ?int $userId): void
     {
-        $priorFindingIds = DB::table('finding_assets')
-            ->where('asset_id', $asset->id)
-            ->whereNotIn('finding_id', $newFindingIds)
-            ->pluck('finding_id')
-            ->all();
-
-        if (count($priorFindingIds) === 0) {
+        $creatorId = $userId ?? DB::table('users')->orderBy('id')->value('id');
+        if ($creatorId === null) {
             return;
         }
 
-        $groupName = sprintf('Correlated Website Threats: %s', $scan->domain);
+        // 1. Same domain / asset correlation (single multi-finding scan OR repeated scans on same asset)
+        $assetFindingIds = DB::table('finding_assets')
+            ->where('asset_id', $asset->id)
+            ->pluck('finding_id')
+            ->all();
+
+        $allDomainFindingIds = array_values(array_unique(array_merge($assetFindingIds, $newFindingIds)));
+
+        if (count($allDomainFindingIds) >= 2) {
+            $this->upsertAutoCorrelationGroup(
+                groupName: sprintf('Correlated Website Threats: %s', $scan->domain),
+                description: sprintf(
+                    'Automatically correlated findings targeting domain (%s) and asset (%s).',
+                    $scan->domain,
+                    $asset->asset_tag ?? $asset->name
+                ),
+                reason: sprintf('Shared target website domain (%s) across automated URL scans.', $scan->domain),
+                findingIds: $allDomainFindingIds,
+                creatorId: (int) $creatorId
+            );
+        }
+
+        // 2. Shared resolved IP infrastructure correlation across distinct domains
+        if ($scan->resolved_ip) {
+            $sharedIpFindingIds = DB::table('threat_findings')
+                ->join('url_scans', 'threat_findings.url_scan_id', '=', 'url_scans.id')
+                ->where('url_scans.resolved_ip', $scan->resolved_ip)
+                ->where('url_scans.domain', '!=', $scan->domain)
+                ->pluck('threat_findings.id')
+                ->all();
+
+            if (count($sharedIpFindingIds) > 0) {
+                $allIpFindingIds = array_values(array_unique(array_merge($sharedIpFindingIds, $newFindingIds)));
+                $this->upsertAutoCorrelationGroup(
+                    groupName: sprintf('Shared Infrastructure Threats: %s', $scan->resolved_ip),
+                    description: sprintf(
+                        'Automatically correlated findings across multiple domains resolving to shared IP address %s.',
+                        $scan->resolved_ip
+                    ),
+                    reason: sprintf('Shared resolved infrastructure IP (%s) across distinct scanned domains.', $scan->resolved_ip),
+                    findingIds: $allIpFindingIds,
+                    creatorId: (int) $creatorId
+                );
+            }
+        }
+    }
+
+    /**
+     * @param  list<int>  $findingIds
+     */
+    protected function upsertAutoCorrelationGroup(
+        string $groupName,
+        string $description,
+        string $reason,
+        array $findingIds,
+        int $creatorId
+    ): void {
         $existingGroup = DB::table('correlation_groups')
             ->where('name', $groupName)
             ->first();
@@ -977,13 +1029,9 @@ class WebsiteScannerService
 
             $groupId = DB::table('correlation_groups')->insertGetId([
                 'group_number' => $groupNumber,
-                'created_by' => $userId,
+                'created_by' => $creatorId,
                 'name' => $groupName,
-                'description' => sprintf(
-                    'Automatically correlated findings sharing target domain (%s) and asset (%s).',
-                    $scan->domain,
-                    $asset->asset_tag ?? $asset->name
-                ),
+                'description' => $description,
                 'status' => 'proposed',
                 'created_at' => now(),
                 'updated_at' => now(),
@@ -992,15 +1040,14 @@ class WebsiteScannerService
             $groupId = $existingGroup->id;
         }
 
-        $allIds = array_unique(array_merge($priorFindingIds, $newFindingIds));
-        foreach ($allIds as $findingId) {
+        foreach ($findingIds as $findingId) {
             DB::table('correlation_findings')->updateOrInsert(
                 [
                     'correlation_group_id' => $groupId,
                     'finding_id' => $findingId,
                 ],
                 [
-                    'correlation_reason' => sprintf('Shared website domain (%s) across automated URL scans.', $scan->domain),
+                    'correlation_reason' => $reason,
                     'added_at' => now(),
                 ]
             );

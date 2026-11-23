@@ -1,18 +1,18 @@
 <script module lang="ts">
-    import { index, show } from '@/routes/threats/events';
+    import { index, show } from "@/routes/threats/events";
 
     export const layout = {
         breadcrumbs: [
             {
-                title: 'Threat Management',
+                title: "Threat Management",
                 href: index(),
             },
             {
-                title: 'Security Events',
+                title: "Security Events",
                 href: index(),
             },
             {
-                title: 'Event Details',
+                title: "Event Details",
                 href: show(0),
             },
         ],
@@ -20,14 +20,19 @@
 </script>
 
 <script lang="ts">
-    import { Link } from '@inertiajs/svelte';
-    import { toast } from 'svelte-sonner';
-    import AppHead from '@/components/AppHead.svelte';
-    import ThreatBadge from '@/components/threatradar/ThreatBadge.svelte';
-    import { Button } from '@/components/ui/button';
-    import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-    import { create as createFinding, show as showFinding } from '@/routes/threats/findings';
-    import { show as showScan } from '@/routes/scans';
+    import { Link } from "@inertiajs/svelte";
+    import { toast } from "svelte-sonner";
+    import AppHead from "@/components/AppHead.svelte";
+    import ThreatBadge from "@/components/threatradar/ThreatBadge.svelte";
+    import { Button } from "@/components/ui/button";
+    import {
+        Card,
+        CardContent,
+        CardHeader,
+        CardTitle,
+    } from "@/components/ui/card";
+    import { show as showFinding } from "@/routes/threats/findings";
+    import { show as showScan } from "@/routes/scans";
 
     interface EventSource {
         id: number;
@@ -40,7 +45,7 @@
         id: number;
         finding_number: string;
         title: string;
-        severity: 'critical' | 'high' | 'medium' | 'low';
+        severity: "critical" | "high" | "medium" | "low";
         status: string;
         category: { name: string } | null;
     }
@@ -69,12 +74,12 @@
 
     let { event }: { event: SecurityEventDetail } = $props();
 
-    let viewMode = $state<'structured' | 'json'>('structured');
+    let viewMode = $state<"structured" | "json">("structured");
 
     const parsedPayload = $derived.by(() => {
         const raw = event.raw_payload;
         if (raw === null || raw === undefined) return null;
-        if (typeof raw === 'string') {
+        if (typeof raw === "string") {
             try {
                 return JSON.parse(raw);
             } catch {
@@ -85,57 +90,66 @@
     });
 
     const payloadEntries = $derived.by(() => {
-        if (!parsedPayload || typeof parsedPayload !== 'object' || Array.isArray(parsedPayload)) {
+        if (
+            !parsedPayload ||
+            typeof parsedPayload !== "object" ||
+            Array.isArray(parsedPayload)
+        ) {
             return [];
         }
         return Object.entries(parsedPayload as Record<string, unknown>);
     });
 
     const prettyJson = $derived(
-        parsedPayload !== null ? JSON.stringify(parsedPayload, null, 2) : '{}',
+        parsedPayload !== null ? JSON.stringify(parsedPayload, null, 2) : "{}",
     );
 
     function formatDate(iso: string | null): string {
-        if (!iso) return '—';
+        if (!iso) return "—";
         const d = new Date(iso);
         return Number.isNaN(d.getTime())
             ? iso
             : d.toLocaleString(undefined, {
-                  month: 'short',
-                  day: 'numeric',
-                  year: 'numeric',
-                  hour: '2-digit',
-                  minute: '2-digit',
-                  second: '2-digit',
+                  month: "short",
+                  day: "numeric",
+                  year: "numeric",
+                  hour: "2-digit",
+                  minute: "2-digit",
+                  second: "2-digit",
               });
     }
 
     function formatLabel(val: string): string {
-        return val.replace(/_/g, ' ').replace(/\b\w/g, (l) => l.toUpperCase());
+        return val.replace(/_/g, " ").replace(/\b\w/g, (l) => l.toUpperCase());
     }
 
     function formatPayloadValue(val: unknown): string {
-        if (val === null) return 'null';
-        if (val === undefined) return '—';
-        if (typeof val === 'object') return JSON.stringify(val);
+        if (val === null) return "null";
+        if (val === undefined) return "—";
+        if (typeof val === "object") return JSON.stringify(val);
         return String(val);
     }
 
     async function copyPayload() {
         try {
             await navigator.clipboard.writeText(prettyJson);
-            toast.success('Payload Copied', {
-                description: 'Raw JSON payload copied to clipboard.',
+            toast.success("Payload Copied", {
+                description: "Raw JSON payload copied to clipboard.",
             });
         } catch {
-            toast.error('Copy Failed', {
-                description: 'Unable to access clipboard in this browser context.',
+            toast.error("Copy Failed", {
+                description:
+                    "Unable to access clipboard in this browser context.",
             });
         }
     }
 </script>
 
-<AppHead title={event.external_event_id ? `Event ${event.external_event_id}` : `Event #${event.id}`} />
+<AppHead
+    title={event.external_event_id
+        ? `Event ${event.external_event_id}`
+        : `Event #${event.id}`}
+/>
 
 <div class="details-shell">
     <!-- Top Header -->
@@ -158,7 +172,10 @@
                     </ThreatBadge>
                 {/if}
                 {#if event.url_scan}
-                    <Link href={showScan({ scan: event.url_scan.id })} style="text-decoration: none;">
+                    <Link
+                        href={showScan({ scan: event.url_scan.id })}
+                        class="scan-badge-link"
+                    >
                         <ThreatBadge variant="active" size="sm">
                             Scan: {event.url_scan.scan_number}
                         </ThreatBadge>
@@ -167,16 +184,17 @@
             </div>
             <h1 class="details-title">{formatLabel(event.event_type)}</h1>
             <p class="details-subtitle">
-                Occurred {formatDate(event.occurred_at)} · Received {formatDate(event.received_at)}
+                Occurred {formatDate(event.occurred_at)} · Received {formatDate(
+                    event.received_at,
+                )}
             </p>
         </div>
 
         <div class="header-actions">
             <Link href={index()}>
-                <Button variant="outline" class="btn-back">Back to Events</Button>
-            </Link>
-            <Link href={createFinding({ query: { security_event_id: event.id } })}>
-                <Button class="btn-create-finding">Create Finding from Event</Button>
+                <Button variant="outline" class="btn-back"
+                    >Back to Events</Button
+                >
             </Link>
         </div>
     </div>
@@ -190,7 +208,8 @@
                         <div>
                             <CardTitle>Raw Event Payload (Read-Only)</CardTitle>
                             <p class="payload-sub">
-                                Immutable JSONB telemetry preserved separately from normalized findings
+                                Immutable JSONB telemetry preserved separately
+                                from normalized findings
                             </p>
                         </div>
                         <div class="payload-controls">
@@ -198,33 +217,40 @@
                                 <button
                                     type="button"
                                     class="mode-btn"
-                                    class:active={viewMode === 'structured'}
-                                    onclick={() => (viewMode = 'structured')}
+                                    class:active={viewMode === "structured"}
+                                    onclick={() => (viewMode = "structured")}
                                 >
                                     Structured
                                 </button>
                                 <button
                                     type="button"
                                     class="mode-btn"
-                                    class:active={viewMode === 'json'}
-                                    onclick={() => (viewMode = 'json')}
+                                    class:active={viewMode === "json"}
+                                    onclick={() => (viewMode = "json")}
                                 >
                                     Raw JSON
                                 </button>
                             </div>
-                            <Button variant="outline" size="sm" onclick={copyPayload} class="btn-copy">
+                            <Button
+                                variant="outline"
+                                size="sm"
+                                onclick={copyPayload}
+                                class="btn-copy"
+                            >
                                 Copy JSON
                             </Button>
                         </div>
                     </div>
                 </CardHeader>
                 <CardContent>
-                    {#if viewMode === 'structured' && payloadEntries.length > 0}
+                    {#if viewMode === "structured" && payloadEntries.length > 0}
                         <div class="structured-grid">
                             {#each payloadEntries as [key, val] (key)}
                                 <div class="kv-row">
                                     <span class="kv-key">{key}</span>
-                                    <span class="kv-val">{formatPayloadValue(val)}</span>
+                                    <span class="kv-val"
+                                        >{formatPayloadValue(val)}</span
+                                    >
                                 </div>
                             {/each}
                         </div>
@@ -246,20 +272,37 @@
                             {#each event.findings as f (f.id)}
                                 <div class="finding-item">
                                     <div class="finding-left">
-                                        <span class="finding-num">{f.finding_number}</span>
+                                        <span class="finding-num"
+                                            >{f.finding_number}</span
+                                        >
                                         <div>
-                                            <div class="finding-title">{f.title}</div>
+                                            <div class="finding-title">
+                                                {f.title}
+                                            </div>
                                             <div class="finding-meta">
-                                                {f.category ? formatLabel(f.category.name) : 'Uncategorized'} · {formatLabel(f.status)}
+                                                {f.category
+                                                    ? formatLabel(
+                                                          f.category.name,
+                                                      )
+                                                    : "Uncategorized"} · {formatLabel(
+                                                    f.status,
+                                                )}
                                             </div>
                                         </div>
                                     </div>
                                     <div class="finding-right">
-                                        <ThreatBadge variant={f.severity} size="sm">
+                                        <ThreatBadge
+                                            variant={f.severity}
+                                            size="sm"
+                                        >
                                             {f.severity}
                                         </ThreatBadge>
                                         <Link href={showFinding(f.id)}>
-                                            <Button variant="ghost" size="sm" class="btn-view">
+                                            <Button
+                                                variant="ghost"
+                                                size="sm"
+                                                class="btn-view"
+                                            >
                                                 Open
                                             </Button>
                                         </Link>
@@ -269,12 +312,24 @@
                         </div>
                     {:else}
                         <div class="empty-inline">
-                            <p>No threat findings have been created from this security event yet.</p>
-                            <Link href={createFinding({ query: { security_event_id: event.id } })}>
-                                <Button variant="outline" size="sm" class="mt-3">
-                                    Promote Event to Threat Finding
-                                </Button>
-                            </Link>
+                            <p>
+                                No threat findings were triggered by this raw
+                                telemetry event.
+                            </p>
+                            {#if event.url_scan}
+                                <Link
+                                    href={showScan({ scan: event.url_scan.id })}
+                                >
+                                    <Button
+                                        variant="outline"
+                                        size="sm"
+                                        class="mt-3"
+                                    >
+                                        Inspect Source Scan ({event.url_scan
+                                            .scan_number})
+                                    </Button>
+                                </Link>
+                            {/if}
                         </div>
                     {/if}
                 </CardContent>
@@ -292,31 +347,36 @@
                         <div class="info-row">
                             <span class="info-label">Event Source</span>
                             <span class="info-value">
-                                {event.event_source?.name ?? 'Manual / Internal'}
+                                {event.event_source?.name ??
+                                    "Manual / Internal"}
                             </span>
                         </div>
                         {#if event.event_source}
                             <div class="info-row">
                                 <span class="info-label">Source Type</span>
                                 <span class="info-value capitalize">
-                                    {formatLabel(event.event_source.source_type)}
+                                    {formatLabel(
+                                        event.event_source.source_type,
+                                    )}
                                 </span>
                             </div>
                         {/if}
                         <div class="info-row">
                             <span class="info-label">External Event ID</span>
                             <span class="info-value mono">
-                                {event.external_event_id || '—'}
+                                {event.external_event_id || "—"}
                             </span>
                         </div>
                         <div class="info-row">
                             <span class="info-label">Event Type</span>
-                            <span class="info-value">{formatLabel(event.event_type)}</span>
+                            <span class="info-value"
+                                >{formatLabel(event.event_type)}</span
+                            >
                         </div>
                         <div class="info-row">
                             <span class="info-label">Creator</span>
                             <span class="info-value">
-                                {event.creator?.name ?? 'Automated Ingestion'}
+                                {event.creator?.name ?? "Automated Ingestion"}
                             </span>
                         </div>
                     </div>
@@ -331,19 +391,27 @@
                     <div class="info-list">
                         <div class="info-row">
                             <span class="info-label">Occurred At</span>
-                            <span class="info-value">{formatDate(event.occurred_at)}</span>
+                            <span class="info-value"
+                                >{formatDate(event.occurred_at)}</span
+                            >
                         </div>
                         <div class="info-row">
                             <span class="info-label">Received At</span>
-                            <span class="info-value">{formatDate(event.received_at)}</span>
+                            <span class="info-value"
+                                >{formatDate(event.received_at)}</span
+                            >
                         </div>
                         <div class="info-row">
                             <span class="info-label">Stored Created</span>
-                            <span class="info-value">{formatDate(event.created_at)}</span>
+                            <span class="info-value"
+                                >{formatDate(event.created_at)}</span
+                            >
                         </div>
                         <div class="info-row">
                             <span class="info-label">Stored Updated</span>
-                            <span class="info-value">{formatDate(event.updated_at)}</span>
+                            <span class="info-value"
+                                >{formatDate(event.updated_at)}</span
+                            >
                         </div>
                     </div>
                 </CardContent>
@@ -354,18 +422,21 @@
 
 <style>
     .details-shell {
-        max-width: 1280px;
+        width: 100%;
+        max-width: 1380px;
         margin: 0 auto;
-        padding: 24px;
+        padding: 1.5rem 1.5rem 3rem;
     }
 
     .details-header {
         display: flex;
-        align-items: flex-start;
+        align-items: flex-end;
         justify-content: space-between;
-        gap: 20px;
-        margin-bottom: 28px;
+        gap: 1rem;
         flex-wrap: wrap;
+        padding-bottom: 1.25rem;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+        margin-bottom: 1.25rem;
     }
 
     .event-number-row {
@@ -377,23 +448,25 @@
     }
 
     .event-id {
-        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
+            monospace;
         font-size: 14px;
         font-weight: 700;
-        color: #5df0a8;
+        color: #38bdf8;
     }
 
     .details-title {
-        font-size: 28px;
-        font-weight: 800;
-        color: #f3f6ff;
-        line-height: 1.2;
-        margin-bottom: 6px;
+        font-size: 1.5rem;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+        line-height: 1.25;
+        color: #f4f6fb;
+        margin-bottom: 0.25rem;
     }
 
     .details-subtitle {
         font-size: 13.5px;
-        color: #9aa6c4;
+        color: #98a2b3;
     }
 
     .header-actions {
@@ -404,18 +477,18 @@
     }
 
     :global(.btn-back) {
-        border-color: rgba(150, 175, 230, 0.22);
-        color: #f3f6ff;
+        border-color: rgba(255, 255, 255, 0.14);
+        color: #f4f6fb;
         background: rgba(255, 255, 255, 0.04);
     }
 
     :global(.btn-create-finding) {
-        background: linear-gradient(180deg, #5df0a8, #2fd38a);
-        color: #032018;
+        background: #38bdf8;
+        color: #031525;
         font-weight: 600;
         border-radius: 999px;
         padding: 10px 20px;
-        box-shadow: 0 10px 30px -8px rgba(93, 240, 168, 0.5);
+        box-shadow: 0 10px 30px -8px rgba(56, 189, 248, 0.5);
     }
 
     .details-grid {
@@ -433,10 +506,9 @@
     }
 
     :global(.detail-card) {
-        background: rgba(12, 18, 38, 0.55);
-        border: 1px solid rgba(150, 175, 230, 0.12);
-        border-radius: 16px;
-        backdrop-filter: blur(14px);
+        background: #0e131f;
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        border-radius: 12px;
     }
 
     .payload-header {
@@ -449,7 +521,7 @@
 
     .payload-sub {
         font-size: 12.5px;
-        color: #9aa6c4;
+        color: #98a2b3;
         margin-top: 4px;
     }
 
@@ -463,8 +535,8 @@
         display: inline-flex;
         padding: 3px;
         border-radius: 10px;
-        background: rgba(6, 10, 24, 0.7);
-        border: 1px solid rgba(150, 175, 230, 0.14);
+        background: #090d16;
+        border: 1px solid rgba(255, 255, 255, 0.08);
     }
 
     .mode-btn {
@@ -472,7 +544,7 @@
         font-size: 12px;
         font-weight: 600;
         border-radius: 7px;
-        color: #9aa6c4;
+        color: #98a2b3;
         background: transparent;
         border: none;
         cursor: pointer;
@@ -480,13 +552,13 @@
     }
 
     .mode-btn.active {
-        background: rgba(93, 240, 168, 0.14);
-        color: #5df0a8;
+        background: rgba(56, 189, 248, 0.14);
+        color: #38bdf8;
     }
 
     :global(.btn-copy) {
         border-color: rgba(150, 175, 230, 0.2);
-        color: #9aa6c4;
+        color: #98a2b3;
     }
 
     .structured-grid {
@@ -501,31 +573,34 @@
         gap: 12px;
         padding: 10px 12px;
         border-radius: 10px;
-        background: rgba(6, 10, 24, 0.55);
-        border: 1px solid rgba(150, 175, 230, 0.08);
+        background: #090d16;
+        border: 1px solid rgba(255, 255, 255, 0.06);
         font-size: 13px;
     }
 
     .kv-key {
-        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-        color: #5df0a8;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
+            monospace;
+        color: #38bdf8;
         font-weight: 600;
         word-break: break-word;
     }
 
     .kv-val {
-        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-        color: #f3f6ff;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
+            monospace;
+        color: #f4f6fb;
         word-break: break-word;
     }
 
     .json-block {
         padding: 16px;
         border-radius: 12px;
-        background: rgba(4, 6, 15, 0.85);
-        border: 1px solid rgba(150, 175, 230, 0.14);
-        color: #f3f6ff;
-        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        background: #090d16;
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        color: #f4f6fb;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
+            monospace;
         font-size: 12.5px;
         line-height: 1.6;
         overflow-x: auto;
@@ -544,8 +619,8 @@
         gap: 12px;
         padding: 12px;
         border-radius: 12px;
-        background: rgba(6, 10, 24, 0.5);
-        border: 1px solid rgba(150, 175, 230, 0.1);
+        background: #090d16;
+        border: 1px solid rgba(255, 255, 255, 0.08);
     }
 
     .finding-left {
@@ -556,22 +631,23 @@
     }
 
     .finding-num {
-        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
+            monospace;
         font-size: 12px;
         font-weight: 700;
-        color: #5df0a8;
+        color: #38bdf8;
         white-space: nowrap;
     }
 
     .finding-title {
         font-size: 13.5px;
         font-weight: 600;
-        color: #f3f6ff;
+        color: #f4f6fb;
     }
 
     .finding-meta {
         font-size: 12px;
-        color: #9aa6c4;
+        color: #98a2b3;
         margin-top: 2px;
     }
 
@@ -583,14 +659,14 @@
     }
 
     :global(.btn-view) {
-        color: #5df0a8;
+        color: #38bdf8;
     }
 
     .empty-inline {
         text-align: center;
         padding: 20px 12px;
         font-size: 13.5px;
-        color: #9aa6c4;
+        color: #98a2b3;
     }
 
     .info-list {
@@ -605,7 +681,7 @@
         justify-content: space-between;
         gap: 12px;
         padding-bottom: 10px;
-        border-bottom: 1px solid rgba(150, 175, 230, 0.08);
+        border-bottom: 1px solid rgba(255, 255, 255, 0.06);
         font-size: 13.5px;
     }
 
@@ -615,18 +691,23 @@
     }
 
     .info-label {
-        color: #9aa6c4;
+        color: #98a2b3;
     }
 
     .info-value {
-        color: #f3f6ff;
+        color: #f4f6fb;
         font-weight: 500;
         text-align: right;
     }
 
     .info-value.mono {
-        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-        color: #5df0a8;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
+            monospace;
+        color: #38bdf8;
+    }
+
+    :global(.scan-badge-link) {
+        text-decoration: none;
     }
 
     @media (max-width: 960px) {

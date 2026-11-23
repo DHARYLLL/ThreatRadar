@@ -17,7 +17,10 @@
 
 <script lang="ts">
     import { Link, router } from '@inertiajs/svelte';
+    import Server from '@lucide/svelte/icons/server';
     import AppHead from '@/components/AppHead.svelte';
+    import EmptyState from '@/components/threatradar/EmptyState.svelte';
+    import ResponsiveTable from '@/components/threatradar/ResponsiveTable.svelte';
     import ThreatBadge from '@/components/threatradar/ThreatBadge.svelte';
     import { Button } from '@/components/ui/button';
     import { Input } from '@/components/ui/input';
@@ -245,50 +248,52 @@
 
     {#if assets.data.length > 0}
         <div class="assets-table-wrapper">
-            <table class="assets-table">
-                <thead>
-                    <tr>
-                        <th>Tag</th>
-                        <th>Asset Name</th>
-                        <th>Type</th>
-                        <th>Hostname / IP</th>
-                        <th>Criticality</th>
-                        <th>Status</th>
-                        <th>Findings</th>
-                        <th class="text-right">Actions</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {#each assets.data as a (a.id)}
+            <ResponsiveTable label="Managed Assets Inventory">
+                <table class="assets-table">
+                    <thead>
                         <tr>
-                            <td class="asset-tag">{a.asset_tag || `AST-${a.id}`}</td>
-                            <td>
-                                <div class="asset-name">{a.name}</div>
-                                <div class="asset-sub">{a.operating_system ?? '—'}</div>
-                            </td>
-                            <td class="muted-cell">{a.asset_type_name ?? '—'}</td>
-                            <td>
-                                <div class="mono-cell">{a.ip_address ?? '—'}</div>
-                                <div class="asset-sub">{a.hostname ?? ''}</div>
-                            </td>
-                            <td>
-                                <ThreatBadge variant={a.criticality} size="sm">{a.criticality}</ThreatBadge>
-                            </td>
-                            <td>
-                                <ThreatBadge variant={a.status === 'active' ? 'active' : 'default'} size="sm">
-                                    {formatStatus(a.status)}
-                                </ThreatBadge>
-                            </td>
-                            <td class="muted-cell">{a.findings_count} finding(s)</td>
-                            <td class="text-right">
-                                <Link href={show(a.id)}>
-                                    <Button variant="ghost" size="sm" class="btn-view">Inspect</Button>
-                                </Link>
-                            </td>
+                            <th>Tag</th>
+                            <th>Asset Name</th>
+                            <th>Type</th>
+                            <th>Hostname / IP</th>
+                            <th>Criticality</th>
+                            <th>Status</th>
+                            <th>Findings</th>
+                            <th class="text-right">Actions</th>
                         </tr>
-                    {/each}
-                </tbody>
-            </table>
+                    </thead>
+                    <tbody>
+                        {#each assets.data as a (a.id)}
+                            <tr>
+                                <td class="asset-tag" data-label="Tag">{a.asset_tag || `AST-${a.id}`}</td>
+                                <td data-label="Asset Name">
+                                    <div class="asset-name">{a.name}</div>
+                                    <div class="asset-sub">{a.operating_system ?? '—'}</div>
+                                </td>
+                                <td class="muted-cell" data-label="Type">{a.asset_type_name ?? '—'}</td>
+                                <td data-label="Hostname / IP">
+                                    <div class="mono-cell">{a.ip_address ?? '—'}</div>
+                                    <div class="asset-sub">{a.hostname ?? ''}</div>
+                                </td>
+                                <td data-label="Criticality">
+                                    <ThreatBadge variant={a.criticality} size="sm">{a.criticality}</ThreatBadge>
+                                </td>
+                                <td data-label="Status">
+                                    <ThreatBadge variant={a.status === 'active' ? 'active' : 'default'} size="sm">
+                                        {formatStatus(a.status)}
+                                    </ThreatBadge>
+                                </td>
+                                <td class="muted-cell tr-tabular" data-label="Findings">{a.findings_count} finding(s)</td>
+                                <td class="text-right" data-label="Actions">
+                                    <Link href={show(a.id)}>
+                                        <Button variant="ghost" size="sm" class="btn-view">Inspect</Button>
+                                    </Link>
+                                </td>
+                            </tr>
+                        {/each}
+                    </tbody>
+                </table>
+            </ResponsiveTable>
         </div>
 
         {#if assets.last_page > 1}
@@ -310,49 +315,57 @@
             </div>
         {/if}
     {:else}
-        <div class="empty-state">
-            <h3 class="empty-title">No managed assets found</h3>
-            <p class="empty-text">
-                {#if search || type || criticality || status}
-                    Try adjusting your search or filter criteria.
-                {:else}
-                    Register your first organizational asset to track criticality and threat findings.
-                {/if}
-            </p>
-            <Link href={create()}>
-                <Button class="btn-create mt-4">Register Asset</Button>
-            </Link>
+        <div class="assets-table-wrapper">
+            <EmptyState
+                title="No managed assets found"
+                description={search || type || criticality || status
+                    ? 'Try adjusting your search or filter criteria.'
+                    : 'Register your first organizational asset to track criticality and threat findings.'}
+            >
+                {#snippet icon()}
+                    <Server class="size-6 text-[#38BDF8]" />
+                {/snippet}
+                {#snippet action()}
+                    <Link href={create()}>
+                        <Button class="btn-create">Register Asset</Button>
+                    </Link>
+                {/snippet}
+            </EmptyState>
         </div>
     {/if}
 </div>
 
 <style>
     .assets-shell {
-        max-width: 1280px;
+        width: 100%;
+        max-width: 1380px;
         margin: 0 auto;
-        padding: 24px;
+        padding: 1.5rem 1.5rem 3rem;
     }
 
     .assets-header {
         display: flex;
-        align-items: center;
+        align-items: flex-end;
         justify-content: space-between;
-        margin-bottom: 24px;
-        gap: 16px;
+        gap: 1rem;
         flex-wrap: wrap;
+        padding-bottom: 1.25rem;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+        margin-bottom: 1.25rem;
     }
 
     .assets-title {
-        font-size: 28px;
-        font-weight: 800;
-        color: #f3f6ff;
-        line-height: 1.2;
-        margin-bottom: 4px;
+        font-size: 1.5rem;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+        line-height: 1.25;
+        color: #f4f6fb;
+        margin-bottom: 0.25rem;
     }
 
     .assets-subtitle {
         font-size: 14px;
-        color: #9aa6c4;
+        color: #98a2b3;
     }
 
     .header-actions {
@@ -363,21 +376,20 @@
     }
 
     :global(.btn-types) {
-        border-color: rgba(150, 175, 230, 0.22);
-        color: #f3f6ff;
+        border-color: rgba(255, 255, 255, 0.14);
+        color: #f4f6fb;
         background: rgba(255, 255, 255, 0.04);
     }
 
     :global(.btn-create) {
         display: inline-flex;
         align-items: center;
-        gap: 8px;
-        background: linear-gradient(180deg, #5df0a8, #2fd38a);
-        color: #032018;
+        gap: 0.5rem;
+        background: #38bdf8;
+        color: #031525;
         font-weight: 600;
-        padding: 12px 20px;
-        border-radius: 999px;
-        box-shadow: 0 10px 30px -8px rgba(93, 240, 168, 0.55);
+        padding: 0.5rem 1rem;
+        border-radius: 8px;
     }
 
     :global(.btn-create .icon) {
@@ -389,12 +401,11 @@
         display: grid;
         grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
         gap: 16px;
-        padding: 20px;
-        background: rgba(12, 18, 38, 0.55);
-        border: 1px solid rgba(150, 175, 230, 0.12);
-        border-radius: 16px;
+        padding: 1rem;
+        background: #0e131f;
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        border-radius: 12px;
         margin-bottom: 20px;
-        backdrop-filter: blur(14px);
         align-items: end;
     }
 
@@ -411,24 +422,24 @@
 
     :global(.filter-input),
     :global(.filter-select) {
-        background: rgba(6, 10, 24, 0.6);
-        border: 1px solid rgba(150, 175, 230, 0.15);
-        color: #f3f6ff;
+        background: #090d16;
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        color: #f4f6fb;
     }
 
     :global(.btn-reset) {
         border-color: rgba(150, 175, 230, 0.2);
-        color: #9aa6c4;
+        color: #98a2b3;
     }
 
     .assets-stats {
         display: flex;
         gap: 28px;
         margin-bottom: 20px;
-        padding: 16px 20px;
-        background: rgba(12, 18, 38, 0.45);
-        border: 1px solid rgba(150, 175, 230, 0.1);
-        border-radius: 14px;
+        padding: 0.875rem 1.25rem;
+        background: #0e131f;
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        border-radius: 12px;
     }
 
     .stat-item {
@@ -439,21 +450,20 @@
 
     .stat-label {
         font-size: 13px;
-        color: #9aa6c4;
+        color: #98a2b3;
     }
 
     .stat-value {
         font-size: 16px;
         font-weight: 700;
-        color: #5df0a8;
+        color: #38bdf8;
     }
 
     .assets-table-wrapper {
         overflow-x: auto;
-        background: rgba(12, 18, 38, 0.55);
-        border: 1px solid rgba(150, 175, 230, 0.12);
-        border-radius: 16px;
-        backdrop-filter: blur(14px);
+        background: #0e131f;
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        border-radius: 12px;
     }
 
     .assets-table {
@@ -462,8 +472,8 @@
     }
 
     .assets-table thead {
-        background: rgba(6, 10, 24, 0.6);
-        border-bottom: 1px solid rgba(150, 175, 230, 0.12);
+        background: #090d16;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
     }
 
     .assets-table th {
@@ -471,29 +481,29 @@
         text-align: left;
         font-size: 12px;
         font-weight: 600;
-        color: #9aa6c4;
+        color: #98a2b3;
         text-transform: uppercase;
         letter-spacing: 0.05em;
     }
 
     .assets-table tbody tr {
-        border-bottom: 1px solid rgba(150, 175, 230, 0.08);
+        border-bottom: 1px solid rgba(255, 255, 255, 0.06);
         transition: background 0.2s;
     }
 
     .assets-table tbody tr:hover {
-        background: rgba(93, 240, 168, 0.05);
+        background: rgba(56, 189, 248, 0.05);
     }
 
     .assets-table td {
         padding: 14px 16px;
         font-size: 14px;
-        color: #f3f6ff;
+        color: #f4f6fb;
     }
 
     .asset-tag {
         font-weight: 600;
-        color: #5df0a8;
+        color: #38bdf8;
         font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
     }
 
@@ -503,7 +513,7 @@
 
     .asset-sub {
         font-size: 12px;
-        color: #6b7796;
+        color: #6b7280;
         margin-top: 2px;
     }
 
@@ -513,12 +523,12 @@
     }
 
     .muted-cell {
-        color: #9aa6c4;
+        color: #98a2b3;
         font-size: 13px;
     }
 
     :global(.btn-view) {
-        color: #5df0a8;
+        color: #38bdf8;
     }
 
     .pagination {
@@ -533,16 +543,16 @@
         padding: 8px 14px;
         border-radius: 10px;
         font-size: 13px;
-        color: #9aa6c4;
-        background: rgba(12, 18, 38, 0.55);
-        border: 1px solid rgba(150, 175, 230, 0.12);
+        color: #98a2b3;
+        background: #0e131f;
+        border: 1px solid rgba(255, 255, 255, 0.08);
         cursor: pointer;
     }
 
     .page-link.active {
-        background: rgba(93, 240, 168, 0.16);
-        border-color: #5df0a8;
-        color: #5df0a8;
+        background: rgba(56, 189, 248, 0.16);
+        border-color: #38bdf8;
+        color: #38bdf8;
         font-weight: 600;
     }
 
@@ -554,21 +564,20 @@
     .empty-state {
         text-align: center;
         padding: 64px 24px;
-        background: rgba(12, 18, 38, 0.55);
-        border: 1px solid rgba(150, 175, 230, 0.12);
-        border-radius: 16px;
-        backdrop-filter: blur(14px);
+        background: #0e131f;
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        border-radius: 12px;
     }
 
     .empty-title {
         font-size: 18px;
         font-weight: 700;
-        color: #f3f6ff;
+        color: #f4f6fb;
         margin-bottom: 6px;
     }
 
     .empty-text {
         font-size: 14px;
-        color: #9aa6c4;
+        color: #98a2b3;
     }
 </style>

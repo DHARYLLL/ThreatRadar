@@ -206,62 +206,36 @@ test('authenticated user can manage asset types and assets', function () {
         ->and($asset->criticality)->toBe('critical');
 });
 
-test('authenticated user can create and review correlation groups and record derived risk assessments', function () {
+test('automated scans propose correlation groups for analyst review and support historical risk reassessment', function () {
     $user = User::factory()->create();
-    $category = ThreatCategory::firstOrCreate(['name' => 'Vulnerability'], ['description' => 'Vulnerability']);
-    $type = AssetType::firstOrCreate(['name' => 'Web Application'], ['description' => 'Web']);
+    foreach (['Phishing', 'Malware', 'Brute Force', 'Vulnerability', 'Data Exposure'] as $name) {
+        ThreatCategory::firstOrCreate(['name' => $name], ['description' => $name]);
+    }
 
-    $asset = Asset::create([
-        'asset_type_id' => $type->id,
-        'name' => 'target.example.com',
+    // Manual creation endpoints for findings and correlation groups are disabled
+    $this->actingAs($user)->get('/threats/findings/create')->assertNotFound();
+    $this->actingAs($user)->get('/threats/correlation/create')->assertNotFound();
+
+    Http::fake([
+        'http://correlated-target.xyz/*' => Http::response(
+            '<html><body><form><input type="password" name="pw"></form></body></html>',
+            200,
+            ['X-Powered-By' => 'PHP/8.1']
+        ),
+    ]);
+
+    // Automated scan produces multiple findings and auto-proposes a correlation group
+    $this->actingAs($user)->post(route('scans.store'), [
+        'url' => 'http://correlated-target.xyz/login',
         'criticality' => 'high',
-        'status' => 'active',
-    ]);
-
-    $finding1 = ThreatFinding::create([
-        'threat_category_id' => $category->id,
-        'created_by' => $user->id,
-        'title' => 'Missing HSTS header',
-        'description' => 'HSTS missing',
-        'severity' => 'medium',
-        'status' => 'new',
-    ]);
-
-    $finding2 = ThreatFinding::create([
-        'threat_category_id' => $category->id,
-        'created_by' => $user->id,
-        'title' => 'Missing CSP header',
-        'description' => 'CSP missing',
-        'severity' => 'medium',
-        'status' => 'new',
-    ]);
-
-    $findingAsset1 = DB::table('finding_assets')->insertGetId([
-        'finding_id' => $finding1->id,
-        'asset_id' => $asset->id,
-        'relationship_type' => 'affected',
-        'created_at' => now(),
-    ]);
-
-    $findingAsset2 = DB::table('finding_assets')->insertGetId([
-        'finding_id' => $finding2->id,
-        'asset_id' => $asset->id,
-        'relationship_type' => 'affected',
-        'created_at' => now(),
-    ]);
-
-    // Correlation group create + review + attach/detach
-    $this->actingAs($user)->post(route('threats.correlation.store'), [
-        'name' => 'Missing Security Headers Cluster',
-        'status' => 'proposed',
-        'description' => 'Shared target domain',
-        'correlation_reason' => 'Same website asset',
-        'finding_ids' => [$finding1->id],
     ])->assertRedirect();
 
-    $groupId = DB::table('correlation_groups')->where('name', 'Missing Security Headers Cluster')->value('id');
+    $groupId = DB::table('correlation_groups')
+        ->where('name', 'Correlated Website Threats: correlated-target.xyz')
+        ->value('id');
     expect($groupId)->not->toBeNull();
 
+    // Analyst reviews the auto-proposed correlation group
     $this->actingAs($user)->patch(route('threats.correlation.review', $groupId), [
         'status' => 'confirmed',
     ])->assertSessionHas('success');
@@ -272,15 +246,24 @@ test('authenticated user can create and review correlation groups and record der
         'reviewed_by' => $user->id,
     ]);
 
-    $this->actingAs($user)->post(route('threats.correlation.findings.attach', $groupId), [
-        'finding_id' => $finding2->id,
-        'correlation_reason' => 'Second finding on same host',
-    ])->assertSessionHas('success');
+    $findings = ThreatFinding::query()->orderBy('id')->get();
+    expect($findings->count())->toBeGreaterThanOrEqual(2);
+    $finding1 = $findings[0];
+    $finding2 = $findings[1];
 
+    // Analyst can detach and re-attach a scan finding on an auto-proposed correlation group
     $this->actingAs($user)->delete(route('threats.correlation.findings.detach', [$groupId, $finding2->id]))
         ->assertSessionHas('success');
 
-    // Risk assessment: mismatched finding_asset_id must be rejected
+    $this->actingAs($user)->post(route('threats.correlation.findings.attach', $groupId), [
+        'finding_id' => $finding2->id,
+        'correlation_reason' => 'Confirmed related finding on same host',
+    ])->assertSessionHas('success');
+
+    $findingAsset1 = DB::table('finding_assets')->where('finding_id', $finding1->id)->value('id');
+    $findingAsset2 = DB::table('finding_assets')->where('finding_id', $finding2->id)->value('id');
+
+    // Risk reassessment: mismatched finding_asset_id must be rejected
     $this->actingAs($user)->post(route('threats.risk.store'), [
         'finding_id' => $finding1->id,
         'finding_asset_id' => $findingAsset2,
@@ -289,14 +272,14 @@ test('authenticated user can create and review correlation groups and record der
         'asset_criticality' => 4,
     ])->assertSessionHasErrors('finding_asset_id');
 
-    // Risk assessment: valid calculation R = (0.4*4 + 0.4*5 + 0.2*4)*20 = 88.00 (critical)
+    // Risk reassessment: valid calculation R = (0.4*4 + 0.4*5 + 0.2*4)*20 = 88.00 (critical)
     $this->actingAs($user)->post(route('threats.risk.store'), [
         'finding_id' => $finding1->id,
         'finding_asset_id' => $findingAsset1,
         'likelihood' => 4,
         'impact' => 5,
         'asset_criticality' => 4,
-        'justification' => 'Confirmed missing HSTS on critical web app.',
+        'justification' => 'Analyst reassessment after confirming high-value login portal.',
     ])->assertRedirect();
 
     $this->assertDatabaseHas('risk_assessments', [

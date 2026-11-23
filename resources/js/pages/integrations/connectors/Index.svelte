@@ -17,7 +17,10 @@
 
 <script lang="ts">
     import { Link, router } from '@inertiajs/svelte';
+    import { Cpu } from '@lucide/svelte';
     import AppHead from '@/components/AppHead.svelte';
+    import EmptyState from '@/components/threatradar/EmptyState.svelte';
+    import ResponsiveTable from '@/components/threatradar/ResponsiveTable.svelte';
     import ThreatBadge from '@/components/threatradar/ThreatBadge.svelte';
     import { Button } from '@/components/ui/button';
     import { Input } from '@/components/ui/input';
@@ -190,18 +193,21 @@
 
     <div class="table-panel">
         {#if integrations.data.length === 0}
-            <div class="empty-state">
-                <div class="empty-icon">🔌</div>
-                <h2 class="empty-title">No Integrations Found</h2>
-                <p class="empty-desc">
-                    No external connectors match your current filters, or none have been configured yet.
-                </p>
-                <Link href={create()}>
-                    <Button class="btn-primary">Add Integration</Button>
-                </Link>
-            </div>
+            <EmptyState
+                title="No Integrations Found"
+                description="No external connectors match your current filters, or none have been configured yet."
+            >
+                {#snippet icon()}
+                    <Cpu class="h-7 w-7 text-[#38BDF8]" />
+                {/snippet}
+                {#snippet action()}
+                    <Link href={create()}>
+                        <Button class="btn-primary">Add Integration</Button>
+                    </Link>
+                {/snippet}
+            </EmptyState>
         {:else}
-            <div class="table-scroll">
+            <ResponsiveTable label="Integration Connectors">
                 <table class="data-table">
                     <thead>
                         <tr>
@@ -216,20 +222,20 @@
                     <tbody>
                         {#each integrations.data as item (item.id)}
                             <tr>
-                                <td>
+                                <td data-label="Connector">
                                     <Link href={show({ integration: item.id })} class="row-link">
                                         {item.name}
                                     </Link>
                                 </td>
-                                <td>
+                                <td data-label="Provider">
                                     <span class="provider-pill">{formatProvider(item.provider)}</span>
                                 </td>
-                                <td>
+                                <td data-label="Status">
                                     <ThreatBadge variant={getStatusVariant(item.status)}>{item.status}</ThreatBadge>
                                 </td>
-                                <td class="num-cell">{item.sources_count}</td>
-                                <td class="date-cell">{formatDate(item.last_connected_at)}</td>
-                                <td class="actions-cell">
+                                <td class="num-cell tr-tabular" data-label="Sources">{item.sources_count}</td>
+                                <td class="date-cell" data-label="Last Connected">{formatDate(item.last_connected_at)}</td>
+                                <td class="actions-cell" data-label="Actions">
                                     <Link href={show({ integration: item.id })} class="action-link">View</Link>
                                     <Link href={edit({ integration: item.id })} class="action-link">Edit</Link>
                                 </td>
@@ -237,7 +243,7 @@
                         {/each}
                     </tbody>
                 </table>
-            </div>
+            </ResponsiveTable>
 
             {#if integrations.last_page > 1}
                 <div class="pagination-bar">
@@ -265,53 +271,56 @@
 
 <style>
     .page-shell {
+        width: 100%;
+        max-width: 1380px;
+        margin: 0 auto;
+        padding: 1.5rem 1.5rem 3rem;
         display: flex;
         flex-direction: column;
         gap: 1.25rem;
-        padding: 1.5rem;
-        max-width: 1440px;
-        margin: 0 auto;
     }
 
     .page-header {
         display: flex;
-        flex-wrap: wrap;
+        align-items: flex-end;
         justify-content: space-between;
-        align-items: center;
         gap: 1rem;
+        flex-wrap: wrap;
+        padding-bottom: 1.25rem;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
     }
 
     .page-title {
         font-size: 1.5rem;
         font-weight: 700;
-        color: #f3f6ff;
         letter-spacing: -0.02em;
+        line-height: 1.25;
+        color: #f4f6fb;
+        margin-bottom: 0.25rem;
     }
 
     .page-subtitle {
         font-size: 0.875rem;
-        color: #9aa6c4;
+        color: #98a2b3;
         margin-top: 0.2rem;
     }
 
     :global(.btn-primary) {
-        background: #5df0a8 !important;
+        background: #38bdf8 !important;
         color: #04060f !important;
         font-weight: 600 !important;
         border: none !important;
     }
 
     :global(.btn-primary:hover) {
-        background: #4ad892 !important;
+        background: #5cc9fa !important;
     }
 
     .filter-panel,
     .table-panel {
-        background: rgba(12, 18, 38, 0.55);
-        backdrop-filter: blur(16px);
-        -webkit-backdrop-filter: blur(16px);
-        border: 1px solid rgba(154, 166, 196, 0.14);
-        border-radius: 0.875rem;
+        background: #0e131f;
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        border-radius: 12px;
         padding: 1.15rem;
     }
 
@@ -336,15 +345,15 @@
 
     :global(.glass-input),
     :global(.glass-select) {
-        background: rgba(4, 6, 15, 0.65) !important;
+        background: #090d16 !important;
         border-color: rgba(154, 166, 196, 0.2) !important;
-        color: #f3f6ff !important;
+        color: #f4f6fb !important;
     }
 
     :global(.btn-clear) {
         background: transparent !important;
-        border-color: rgba(154, 166, 196, 0.25) !important;
-        color: #9aa6c4 !important;
+        border-color: rgba(255, 255, 255, 0.14) !important;
+        color: #98a2b3 !important;
     }
 
     .table-panel {
@@ -368,30 +377,30 @@
         font-weight: 600;
         text-transform: uppercase;
         letter-spacing: 0.05em;
-        color: #9aa6c4;
-        border-bottom: 1px solid rgba(154, 166, 196, 0.14);
-        background: rgba(4, 6, 15, 0.4);
+        color: #98a2b3;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+        background: #090d16;
     }
 
     .data-table td {
         padding: 0.9rem 1.15rem;
         font-size: 0.875rem;
-        color: #f3f6ff;
-        border-bottom: 1px solid rgba(154, 166, 196, 0.08);
+        color: #f4f6fb;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.06);
     }
 
     .data-table tbody tr:hover {
-        background: rgba(93, 240, 168, 0.04);
+        background: rgba(56, 189, 248, 0.04);
     }
 
     :global(.row-link) {
         font-weight: 600;
-        color: #f3f6ff;
+        color: #f4f6fb;
         text-decoration: none;
     }
 
     :global(.row-link:hover) {
-        color: #5df0a8;
+        color: #38bdf8;
     }
 
     .provider-pill {
@@ -400,18 +409,18 @@
         border-radius: 999px;
         font-size: 0.75rem;
         font-weight: 500;
-        background: rgba(154, 166, 196, 0.12);
-        color: #f3f6ff;
+        background: rgba(255, 255, 255, 0.08);
+        color: #f4f6fb;
         border: 1px solid rgba(154, 166, 196, 0.2);
     }
 
     .num-cell {
         font-variant-numeric: tabular-nums;
-        color: #9aa6c4;
+        color: #98a2b3;
     }
 
     .date-cell {
-        color: #9aa6c4;
+        color: #98a2b3;
         font-size: 0.8125rem;
     }
 
@@ -421,7 +430,7 @@
     }
 
     :global(.action-link) {
-        color: #5df0a8;
+        color: #38bdf8;
         font-size: 0.8125rem;
         font-weight: 500;
         margin-left: 0.85rem;
@@ -453,12 +462,12 @@
     .empty-title {
         font-size: 1.125rem;
         font-weight: 600;
-        color: #f3f6ff;
+        color: #f4f6fb;
     }
 
     .empty-desc {
         font-size: 0.875rem;
-        color: #9aa6c4;
+        color: #98a2b3;
         max-width: 420px;
         margin-bottom: 0.5rem;
     }
@@ -470,12 +479,12 @@
         align-items: center;
         gap: 1rem;
         padding: 0.9rem 1.15rem;
-        border-top: 1px solid rgba(154, 166, 196, 0.12);
+        border-top: 1px solid rgba(255, 255, 255, 0.08);
     }
 
     .pagination-info {
         font-size: 0.8125rem;
-        color: #9aa6c4;
+        color: #98a2b3;
     }
 
     .pagination-links {
@@ -488,16 +497,16 @@
         padding: 0.35rem 0.7rem;
         border-radius: 0.45rem;
         font-size: 0.8125rem;
-        background: rgba(4, 6, 15, 0.5);
-        color: #9aa6c4;
-        border: 1px solid rgba(154, 166, 196, 0.18);
+        background: #090d16;
+        color: #98a2b3;
+        border: 1px solid rgba(255, 255, 255, 0.14);
         cursor: pointer;
     }
 
     .page-btn.active {
-        background: #5df0a8;
+        background: #38bdf8;
         color: #04060f;
-        border-color: #5df0a8;
+        border-color: #38bdf8;
         font-weight: 600;
     }
 

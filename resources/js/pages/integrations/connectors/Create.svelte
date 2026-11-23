@@ -184,37 +184,43 @@
 
 <style>
     .create-shell {
+        width: 100%;
+        max-width: 1380px;
+        margin: 0 auto;
+        padding: 1.5rem 1.5rem 3rem;
         display: flex;
         flex-direction: column;
         gap: 1.25rem;
-        padding: 1.5rem;
-        max-width: 960px;
-        margin: 0 auto;
     }
 
     .create-header {
         display: flex;
-        flex-wrap: wrap;
+        align-items: flex-end;
         justify-content: space-between;
-        align-items: center;
         gap: 1rem;
+        flex-wrap: wrap;
+        padding-bottom: 1.25rem;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
     }
 
     .create-title {
         font-size: 1.5rem;
         font-weight: 700;
-        color: #f3f6ff;
+        letter-spacing: -0.02em;
+        line-height: 1.25;
+        color: #f4f6fb;
+        margin-bottom: 0.25rem;
     }
 
     .create-subtitle {
         font-size: 0.875rem;
-        color: #9aa6c4;
+        color: #98a2b3;
         margin-top: 0.2rem;
     }
 
     .notice-banner {
-        background: rgba(93, 240, 168, 0.08);
-        border: 1px solid rgba(93, 240, 168, 0.3);
+        background: rgba(56, 189, 248, 0.08);
+        border: 1px solid rgba(56, 189, 248, 0.3);
         border-radius: 0.75rem;
         padding: 0.85rem 1.1rem;
         font-size: 0.85rem;
@@ -222,11 +228,9 @@
     }
 
     .form-panel {
-        background: rgba(12, 18, 38, 0.55);
-        backdrop-filter: blur(16px);
-        -webkit-backdrop-filter: blur(16px);
-        border: 1px solid rgba(154, 166, 196, 0.14);
-        border-radius: 0.875rem;
+        background: #0e131f;
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        border-radius: 12px;
         padding: 1.5rem;
     }
 
@@ -254,24 +258,24 @@
 
     .field-hint {
         font-size: 0.75rem;
-        color: #9aa6c4;
+        color: #98a2b3;
     }
 
     :global(.glass-input),
     :global(.glass-select) {
-        background: rgba(4, 6, 15, 0.65) !important;
+        background: #090d16 !important;
         border-color: rgba(154, 166, 196, 0.2) !important;
-        color: #f3f6ff !important;
+        color: #f4f6fb !important;
     }
 
     :global(.btn-back) {
         background: transparent !important;
-        border-color: rgba(154, 166, 196, 0.25) !important;
-        color: #f3f6ff !important;
+        border-color: rgba(255, 255, 255, 0.14) !important;
+        color: #f4f6fb !important;
     }
 
     :global(.btn-primary) {
-        background: #5df0a8 !important;
+        background: #38bdf8 !important;
         color: #04060f !important;
         font-weight: 600 !important;
         border: none !important;
@@ -283,6 +287,6 @@
         gap: 0.75rem;
         margin-top: 1.5rem;
         padding-top: 1.15rem;
-        border-top: 1px solid rgba(154, 166, 196, 0.12);
+        border-top: 1px solid rgba(255, 255, 255, 0.08);
     }
 </style>

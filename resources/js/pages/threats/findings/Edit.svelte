@@ -311,13 +311,21 @@
 
 <style>
     .edit-shell {
-        max-width: 900px;
+        width: 100%;
+        max-width: 1380px;
         margin: 0 auto;
-        padding: 24px;
+        padding: 1.5rem 1.5rem 3rem;
     }
 
     .edit-header {
-        margin-bottom: 32px;
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 1rem;
+        flex-wrap: wrap;
+        padding-bottom: 1.25rem;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+        margin-bottom: 1.25rem;
     }
 
     .finding-number-badge {
@@ -325,33 +333,33 @@
         font-family: 'JetBrains Mono', monospace;
         font-size: 13px;
         font-weight: 600;
-        color: #5df0a8;
-        background: rgba(93, 240, 168, 0.1);
-        border: 1px solid rgba(93, 240, 168, 0.24);
+        color: #38bdf8;
+        background: rgba(56, 189, 248, 0.1);
+        border: 1px solid rgba(56, 189, 248, 0.24);
         padding: 4px 12px;
         border-radius: 999px;
         margin-bottom: 12px;
     }
 
     .edit-title {
-        font-size: 28px;
-        font-weight: 800;
-        color: #f3f6ff;
-        line-height: 1.2;
-        margin-bottom: 4px;
+        font-size: 1.5rem;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+        line-height: 1.25;
+        color: #f4f6fb;
+        margin-bottom: 0.25rem;
     }
 
     .edit-subtitle {
         font-size: 14px;
-        color: #9aa6c4;
+        color: #98a2b3;
     }
 
     .form-card {
-        background: rgba(12, 18, 38, 0.55);
-        border: 1px solid rgba(150, 175, 230, 0.12);
+        background: #0e131f;
+        border: 1px solid rgba(255, 255, 255, 0.08);
         border-radius: 18px;
         padding: 32px;
-        backdrop-filter: blur(14px);
     }
 
     .finding-form {
@@ -369,9 +377,9 @@
     .section-title {
         font-size: 18px;
         font-weight: 700;
-        color: #f3f6ff;
+        color: #f4f6fb;
         padding-bottom: 12px;
-        border-bottom: 1px solid rgba(150, 175, 230, 0.1);
+        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
     }
 
     .form-grid {
@@ -393,22 +401,22 @@
     :global(.form-input),
     :global(.form-textarea),
     :global(.form-select) {
-        background: rgba(6, 10, 24, 0.6);
-        border: 1px solid rgba(150, 175, 230, 0.15);
-        color: #f3f6ff;
+        background: #090d16;
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        color: #f4f6fb;
         transition: all 0.2s;
     }
 
     :global(.form-input:focus),
     :global(.form-textarea:focus),
     :global(.form-select:focus) {
-        border-color: rgba(93, 240, 168, 0.4);
-        box-shadow: 0 0 0 3px rgba(93, 240, 168, 0.1);
+        border-color: rgba(56, 189, 248, 0.4);
+        box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.1);
     }
 
     .field-hint {
         font-size: 12px;
-        color: #6b7796;
+        color: #6b7280;
         margin-top: -4px;
     }
 
@@ -420,12 +428,12 @@
 
     .option-name {
         font-weight: 600;
-        color: #f3f6ff;
+        color: #f4f6fb;
     }
 
     .option-desc {
         font-size: 12px;
-        color: #9aa6c4;
+        color: #98a2b3;
     }
 
     .severity-option {
@@ -465,19 +473,19 @@
         gap: 12px;
         justify-content: flex-end;
         padding-top: 20px;
-        border-top: 1px solid rgba(150, 175, 230, 0.1);
+        border-top: 1px solid rgba(255, 255, 255, 0.08);
     }
 
     :global(.btn-submit) {
-        background: linear-gradient(180deg, #5df0a8, #2fd38a);
-        color: #032018;
+        background: #38bdf8;
+        color: #031525;
         font-weight: 600;
-        box-shadow: 0 10px 30px -8px rgba(93, 240, 168, 0.55);
+        box-shadow: 0 10px 30px -8px rgba(56, 189, 248, 0.55);
     }
 
     :global(.btn-submit:hover) {
         transform: translateY(-2px);
-        box-shadow: 0 16px 38px -8px rgba(93, 240, 168, 0.7);
+        box-shadow: 0 16px 38px -8px rgba(56, 189, 248, 0.7);
     }
 
     :global(.btn-submit:disabled) {

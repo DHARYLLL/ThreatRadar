@@ -222,52 +222,57 @@
 
 <style>
     .create-shell {
-        max-width: 960px;
+        width: 100%;
+        max-width: 1380px;
         margin: 0 auto;
-        padding: 24px;
+        padding: 1.5rem 1.5rem 3rem;
     }
 
     .create-header {
         display: flex;
-        align-items: center;
+        align-items: flex-end;
         justify-content: space-between;
-        gap: 16px;
-        margin-bottom: 20px;
+        gap: 1rem;
         flex-wrap: wrap;
+        padding-bottom: 1.25rem;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+        margin-bottom: 1.25rem;
     }
 
     .create-title {
-        font-size: 28px;
-        font-weight: 800;
-        color: #f3f6ff;
+        font-size: 1.5rem;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+        line-height: 1.25;
+        color: #f4f6fb;
+        margin-bottom: 0.25rem;
     }
 
     .create-subtitle {
         font-size: 14px;
-        color: #9aa6c4;
+        color: #98a2b3;
         margin-top: 4px;
     }
 
     .notice-banner {
         padding: 12px 16px;
         border-radius: 12px;
-        background: rgba(93, 240, 168, 0.08);
-        border: 1px solid rgba(93, 240, 168, 0.24);
-        color: #9aa6c4;
+        background: rgba(56, 189, 248, 0.08);
+        border: 1px solid rgba(56, 189, 248, 0.24);
+        color: #98a2b3;
         font-size: 13px;
         margin-bottom: 20px;
     }
 
     .notice-banner strong {
-        color: #5df0a8;
+        color: #38bdf8;
     }
 
     .form-card {
         padding: 24px;
-        border-radius: 16px;
-        background: rgba(12, 18, 38, 0.55);
-        border: 1px solid rgba(150, 175, 230, 0.12);
-        backdrop-filter: blur(14px);
+        border-radius: 12px;
+        background: #0e131f;
+        border: 1px solid rgba(255, 255, 255, 0.08);
         display: flex;
         flex-direction: column;
         gap: 20px;
@@ -286,9 +291,9 @@
     }
 
     :global(.field-input) {
-        background: rgba(6, 10, 24, 0.65);
-        border: 1px solid rgba(150, 175, 230, 0.16);
-        color: #f3f6ff;
+        background: #090d16;
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        color: #f4f6fb;
     }
 
     .findings-picker {
@@ -299,8 +304,8 @@
         overflow-y: auto;
         padding: 10px;
         border-radius: 12px;
-        background: rgba(6, 10, 24, 0.55);
-        border: 1px solid rgba(150, 175, 230, 0.12);
+        background: #090d16;
+        border: 1px solid rgba(255, 255, 255, 0.08);
     }
 
     .picker-row {
@@ -309,36 +314,36 @@
         gap: 12px;
         padding: 10px 12px;
         border-radius: 10px;
-        background: rgba(12, 18, 38, 0.5);
-        border: 1px solid rgba(150, 175, 230, 0.08);
+        background: #0e131f;
+        border: 1px solid rgba(255, 255, 255, 0.06);
         cursor: pointer;
     }
 
     .picker-row.selected {
-        border-color: rgba(93, 240, 168, 0.45);
-        background: rgba(93, 240, 168, 0.06);
+        border-color: rgba(56, 189, 248, 0.45);
+        background: rgba(56, 189, 248, 0.06);
     }
 
     .picker-num {
         font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
         font-size: 12px;
         font-weight: 700;
-        color: #5df0a8;
+        color: #38bdf8;
     }
 
     .picker-title {
         flex: 1;
         font-size: 13.5px;
-        color: #f3f6ff;
+        color: #f4f6fb;
     }
 
     .empty-picker {
         font-size: 13px;
-        color: #6b7796;
+        color: #6b7280;
         padding: 16px;
         text-align: center;
         border-radius: 12px;
-        background: rgba(6, 10, 24, 0.45);
+        background: #090d16;
     }
 
     .form-actions {
@@ -349,16 +354,16 @@
     }
 
     :global(.btn-back) {
-        border-color: rgba(150, 175, 230, 0.22);
-        color: #f3f6ff;
+        border-color: rgba(255, 255, 255, 0.14);
+        color: #f4f6fb;
         background: rgba(255, 255, 255, 0.04);
     }
 
     :global(.btn-submit) {
-        background: linear-gradient(180deg, #5df0a8, #2fd38a);
-        color: #032018;
+        background: #38bdf8;
+        color: #031525;
         font-weight: 600;
-        border-radius: 999px;
+        border-radius: 8px;
         padding: 10px 22px;
     }
 

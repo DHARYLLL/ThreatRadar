@@ -17,14 +17,19 @@
 
 <script lang="ts">
     import { Link, router } from '@inertiajs/svelte';
+    import GitBranch from '@lucide/svelte/icons/git-branch';
+    import Globe from '@lucide/svelte/icons/globe';
     import AppHead from '@/components/AppHead.svelte';
+    import EmptyState from '@/components/threatradar/EmptyState.svelte';
+    import ResponsiveTable from '@/components/threatradar/ResponsiveTable.svelte';
     import ThreatBadge from '@/components/threatradar/ThreatBadge.svelte';
     import { Button } from '@/components/ui/button';
     import { Input } from '@/components/ui/input';
     import { Label } from '@/components/ui/label';
     import { Select, SelectContent, SelectItem, SelectTrigger } from '@/components/ui/select';
     import { debounce } from '@/lib/utils';
-    import { create, show } from '@/routes/threats/correlation';
+    import { index as scansIndex } from '@/routes/scans';
+    import { show } from '@/routes/threats/correlation';
 
     interface CorrelationGroupItem {
         id: number;
@@ -144,15 +149,13 @@
         <div>
             <h1 class="corr-title">Event Correlation</h1>
             <p class="corr-subtitle">
-                Group potentially related threat findings by shared IPs, domains, hashes, assets, or timestamps
+                Automatically proposed finding clusters across shared domains, assets, and resolved IPs for analyst review
             </p>
         </div>
-        <Link href={create()}>
+        <Link href={scansIndex()}>
             <Button class="btn-create">
-                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                    <path d="M12 5v14M5 12h14" />
-                </svg>
-                New Correlation Group
+                <Globe class="size-4" />
+                Scan Website
             </Button>
         </Link>
     </div>
@@ -213,44 +216,46 @@
 
     {#if groups.data.length > 0}
         <div class="corr-table-wrapper">
-            <table class="corr-table">
-                <thead>
-                    <tr>
-                        <th>Group #</th>
-                        <th>Name</th>
-                        <th>Review Status</th>
-                        <th>Linked Findings</th>
-                        <th>Creator</th>
-                        <th>Reviewer</th>
-                        <th>Created</th>
-                        <th class="text-right">Actions</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {#each groups.data as g (g.id)}
+            <ResponsiveTable label="Event Correlation Groups">
+                <table class="corr-table">
+                    <thead>
                         <tr>
-                            <td class="group-num">{g.group_number}</td>
-                            <td class="group-name">{g.name}</td>
-                            <td>
-                                <ThreatBadge variant={statusVariant(g.status)} size="sm">
-                                    {formatStatus(g.status)}
-                                </ThreatBadge>
-                            </td>
-                            <td class="muted-cell">{g.findings_count} finding(s)</td>
-                            <td class="muted-cell">{g.creator_name ?? 'System'}</td>
-                            <td class="muted-cell">{g.reviewer_name ?? 'Pending'}</td>
-                            <td class="muted-cell">{formatDate(g.created_at)}</td>
-                            <td class="text-right">
-                                <Link href={show(g.id)}>
-                                    <Button variant="ghost" size="sm" class="btn-view">
-                                        Inspect
-                                    </Button>
-                                </Link>
-                            </td>
+                            <th>Group #</th>
+                            <th>Name</th>
+                            <th>Review Status</th>
+                            <th>Linked Findings</th>
+                            <th>Creator</th>
+                            <th>Reviewer</th>
+                            <th>Created</th>
+                            <th class="text-right">Actions</th>
                         </tr>
-                    {/each}
-                </tbody>
-            </table>
+                    </thead>
+                    <tbody>
+                        {#each groups.data as g (g.id)}
+                            <tr>
+                                <td class="group-num" data-label="Group #">{g.group_number}</td>
+                                <td class="group-name" data-label="Name">{g.name}</td>
+                                <td data-label="Review Status">
+                                    <ThreatBadge variant={statusVariant(g.status)} size="sm">
+                                        {formatStatus(g.status)}
+                                    </ThreatBadge>
+                                </td>
+                                <td class="muted-cell tr-tabular" data-label="Linked Findings">{g.findings_count} finding(s)</td>
+                                <td class="muted-cell" data-label="Creator">{g.creator_name ?? 'System'}</td>
+                                <td class="muted-cell" data-label="Reviewer">{g.reviewer_name ?? 'Pending'}</td>
+                                <td class="muted-cell" data-label="Created">{formatDate(g.created_at)}</td>
+                                <td class="text-right" data-label="Actions">
+                                    <Link href={show(g.id)}>
+                                        <Button variant="ghost" size="sm" class="btn-view">
+                                            Inspect
+                                        </Button>
+                                    </Link>
+                                </td>
+                            </tr>
+                        {/each}
+                    </tbody>
+                </table>
+            </ResponsiveTable>
         </div>
 
         {#if groups.last_page > 1}
@@ -272,66 +277,68 @@
             </div>
         {/if}
     {:else}
-        <div class="empty-state">
-            <svg class="empty-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-                <circle cx="18" cy="18" r="3" />
-                <circle cx="6" cy="6" r="3" />
-                <path d="M6 21V9a9 9 0 0 0 9 9" />
-            </svg>
-            <h3 class="empty-title">No correlation groups found</h3>
-            <p class="empty-text">
-                {#if search || status}
-                    Try adjusting your search or status filter.
-                {:else}
-                    Create a correlation group to link related threat findings for analyst review.
-                {/if}
-            </p>
-            <Link href={create()}>
-                <Button class="btn-create mt-4">New Correlation Group</Button>
-            </Link>
+        <div class="corr-table-wrapper">
+            <EmptyState
+                title="No correlation groups proposed yet"
+                description={search || status
+                    ? 'Try adjusting your search or status filter.'
+                    : 'Correlation groups are proposed automatically when URL scans detect multiple threats on the same domain, asset, or shared IP.'}
+            >
+                {#snippet icon()}
+                    <GitBranch class="size-6 text-[#38BDF8]" />
+                {/snippet}
+                {#snippet action()}
+                    <Link href={scansIndex()}>
+                        <Button class="btn-create">Scan Website</Button>
+                    </Link>
+                {/snippet}
+            </EmptyState>
         </div>
     {/if}
 </div>
 
 <style>
     .corr-shell {
-        max-width: 1280px;
+        width: 100%;
+        max-width: 1380px;
         margin: 0 auto;
-        padding: 24px;
+        padding: 1.5rem 1.5rem 3rem;
     }
 
     .corr-header {
         display: flex;
-        align-items: center;
+        align-items: flex-end;
         justify-content: space-between;
-        margin-bottom: 28px;
-        gap: 16px;
+        gap: 1rem;
         flex-wrap: wrap;
+        padding-bottom: 1.25rem;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+        margin-bottom: 1.25rem;
     }
 
     .corr-title {
-        font-size: 28px;
-        font-weight: 800;
-        color: #f3f6ff;
-        line-height: 1.2;
-        margin-bottom: 4px;
+        font-size: 1.5rem;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+        line-height: 1.25;
+        color: #f4f6fb;
+        margin-bottom: 0.25rem;
     }
 
     .corr-subtitle {
         font-size: 14px;
-        color: #9aa6c4;
+        color: #98a2b3;
     }
 
     :global(.btn-create) {
         display: inline-flex;
         align-items: center;
-        gap: 8px;
-        background: linear-gradient(180deg, #5df0a8, #2fd38a);
-        color: #032018;
+        gap: 0.5rem;
+        background: #38bdf8;
+        color: #031525;
         font-weight: 600;
-        padding: 12px 20px;
-        border-radius: 999px;
-        box-shadow: 0 10px 30px -8px rgba(93, 240, 168, 0.55);
+        padding: 0.5rem 1rem;
+        border-radius: 8px;
     }
 
     :global(.btn-create .icon) {
@@ -343,12 +350,11 @@
         display: grid;
         grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
         gap: 16px;
-        padding: 20px;
-        background: rgba(12, 18, 38, 0.55);
-        border: 1px solid rgba(150, 175, 230, 0.12);
-        border-radius: 16px;
+        padding: 1rem;
+        background: #0e131f;
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        border-radius: 12px;
         margin-bottom: 20px;
-        backdrop-filter: blur(14px);
         align-items: end;
     }
 
@@ -365,24 +371,24 @@
 
     :global(.filter-input),
     :global(.filter-select) {
-        background: rgba(6, 10, 24, 0.6);
-        border: 1px solid rgba(150, 175, 230, 0.15);
-        color: #f3f6ff;
+        background: #090d16;
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        color: #f4f6fb;
     }
 
     :global(.btn-reset) {
         border-color: rgba(150, 175, 230, 0.2);
-        color: #9aa6c4;
+        color: #98a2b3;
     }
 
     .corr-stats {
         display: flex;
         gap: 28px;
         margin-bottom: 20px;
-        padding: 16px 20px;
-        background: rgba(12, 18, 38, 0.45);
-        border: 1px solid rgba(150, 175, 230, 0.1);
-        border-radius: 14px;
+        padding: 0.875rem 1.25rem;
+        background: #0e131f;
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        border-radius: 12px;
     }
 
     .stat-item {
@@ -393,21 +399,20 @@
 
     .stat-label {
         font-size: 13px;
-        color: #9aa6c4;
+        color: #98a2b3;
     }
 
     .stat-value {
         font-size: 16px;
         font-weight: 700;
-        color: #5df0a8;
+        color: #38bdf8;
     }
 
     .corr-table-wrapper {
         overflow-x: auto;
-        background: rgba(12, 18, 38, 0.55);
-        border: 1px solid rgba(150, 175, 230, 0.12);
-        border-radius: 16px;
-        backdrop-filter: blur(14px);
+        background: #0e131f;
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        border-radius: 12px;
     }
 
     .corr-table {
@@ -416,8 +421,8 @@
     }
 
     .corr-table thead {
-        background: rgba(6, 10, 24, 0.6);
-        border-bottom: 1px solid rgba(150, 175, 230, 0.12);
+        background: #090d16;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
     }
 
     .corr-table th {
@@ -425,29 +430,29 @@
         text-align: left;
         font-size: 12px;
         font-weight: 600;
-        color: #9aa6c4;
+        color: #98a2b3;
         text-transform: uppercase;
         letter-spacing: 0.05em;
     }
 
     .corr-table tbody tr {
-        border-bottom: 1px solid rgba(150, 175, 230, 0.08);
+        border-bottom: 1px solid rgba(255, 255, 255, 0.06);
         transition: background 0.2s;
     }
 
     .corr-table tbody tr:hover {
-        background: rgba(93, 240, 168, 0.05);
+        background: rgba(56, 189, 248, 0.05);
     }
 
     .corr-table td {
         padding: 14px 16px;
         font-size: 14px;
-        color: #f3f6ff;
+        color: #f4f6fb;
     }
 
     .group-num {
         font-weight: 600;
-        color: #5df0a8;
+        color: #38bdf8;
         font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
     }
 
@@ -456,12 +461,12 @@
     }
 
     .muted-cell {
-        color: #9aa6c4;
+        color: #98a2b3;
         font-size: 13px;
     }
 
     :global(.btn-view) {
-        color: #5df0a8;
+        color: #38bdf8;
     }
 
     .pagination {
@@ -476,16 +481,16 @@
         padding: 8px 14px;
         border-radius: 10px;
         font-size: 13px;
-        color: #9aa6c4;
-        background: rgba(12, 18, 38, 0.55);
-        border: 1px solid rgba(150, 175, 230, 0.12);
+        color: #98a2b3;
+        background: #0e131f;
+        border: 1px solid rgba(255, 255, 255, 0.08);
         cursor: pointer;
     }
 
     .page-link.active {
-        background: rgba(93, 240, 168, 0.16);
-        border-color: #5df0a8;
-        color: #5df0a8;
+        background: rgba(56, 189, 248, 0.16);
+        border-color: #38bdf8;
+        color: #38bdf8;
         font-weight: 600;
     }
 
@@ -497,29 +502,28 @@
     .empty-state {
         text-align: center;
         padding: 64px 24px;
-        background: rgba(12, 18, 38, 0.55);
-        border: 1px solid rgba(150, 175, 230, 0.12);
-        border-radius: 16px;
-        backdrop-filter: blur(14px);
+        background: #0e131f;
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        border-radius: 12px;
     }
 
     .empty-icon {
         width: 48px;
         height: 48px;
         margin: 0 auto 16px;
-        color: #5df0a8;
+        color: #38bdf8;
         opacity: 0.7;
     }
 
     .empty-title {
         font-size: 18px;
         font-weight: 700;
-        color: #f3f6ff;
+        color: #f4f6fb;
         margin-bottom: 6px;
     }
 
     .empty-text {
         font-size: 14px;
-        color: #9aa6c4;
+        color: #98a2b3;
     }
 </style>

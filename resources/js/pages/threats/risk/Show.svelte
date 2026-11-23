@@ -195,18 +195,21 @@
 
 <style>
     .details-shell {
-        max-width: 1280px;
+        width: 100%;
+        max-width: 1380px;
         margin: 0 auto;
-        padding: 24px;
+        padding: 1.5rem 1.5rem 3rem;
     }
 
     .details-header {
         display: flex;
-        align-items: flex-start;
+        align-items: flex-end;
         justify-content: space-between;
-        gap: 20px;
-        margin-bottom: 28px;
+        gap: 1rem;
         flex-wrap: wrap;
+        padding-bottom: 1.25rem;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+        margin-bottom: 1.25rem;
     }
 
     .top-row {
@@ -220,19 +223,21 @@
         font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
         font-size: 14px;
         font-weight: 700;
-        color: #5df0a8;
+        color: #38bdf8;
     }
 
     .details-title {
-        font-size: 28px;
-        font-weight: 800;
-        color: #f3f6ff;
-        margin-bottom: 6px;
+        font-size: 1.5rem;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+        line-height: 1.25;
+        color: #f4f6fb;
+        margin-bottom: 0.25rem;
     }
 
     .details-subtitle {
         font-size: 13.5px;
-        color: #9aa6c4;
+        color: #98a2b3;
     }
 
     .header-actions {
@@ -241,14 +246,14 @@
     }
 
     :global(.btn-back) {
-        border-color: rgba(150, 175, 230, 0.22);
-        color: #f3f6ff;
+        border-color: rgba(255, 255, 255, 0.14);
+        color: #f4f6fb;
         background: rgba(255, 255, 255, 0.04);
     }
 
     :global(.btn-open) {
-        background: linear-gradient(180deg, #5df0a8, #2fd38a);
-        color: #032018;
+        background: #38bdf8;
+        color: #031525;
         font-weight: 600;
         border-radius: 999px;
         padding: 10px 20px;
@@ -268,19 +273,18 @@
     }
 
     :global(.detail-card) {
-        background: rgba(12, 18, 38, 0.55);
-        border: 1px solid rgba(150, 175, 230, 0.12);
-        border-radius: 16px;
-        backdrop-filter: blur(14px);
+        background: #0e131f;
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        border-radius: 12px;
     }
 
     .formula-box {
         padding: 12px 14px;
         border-radius: 10px;
-        background: rgba(6, 10, 24, 0.7);
-        border: 1px solid rgba(150, 175, 230, 0.14);
+        background: #090d16;
+        border: 1px solid rgba(255, 255, 255, 0.08);
         font-size: 13px;
-        color: #5df0a8;
+        color: #38bdf8;
         margin-bottom: 16px;
     }
 
@@ -294,8 +298,8 @@
     .factor {
         padding: 12px;
         border-radius: 10px;
-        background: rgba(6, 10, 24, 0.5);
-        border: 1px solid rgba(150, 175, 230, 0.08);
+        background: #090d16;
+        border: 1px solid rgba(255, 255, 255, 0.06);
         display: flex;
         flex-direction: column;
         gap: 4px;
@@ -303,19 +307,19 @@
 
     .f-label {
         font-size: 12px;
-        color: #9aa6c4;
+        color: #98a2b3;
     }
 
     .f-val {
         font-size: 18px;
         font-weight: 700;
-        color: #f3f6ff;
+        color: #f4f6fb;
     }
 
     .justification {
         font-size: 14px;
         line-height: 1.6;
-        color: #9aa6c4;
+        color: #98a2b3;
     }
 
     .history-list {
@@ -331,12 +335,12 @@
         gap: 12px;
         padding: 12px;
         border-radius: 12px;
-        background: rgba(6, 10, 24, 0.5);
-        border: 1px solid rgba(150, 175, 230, 0.08);
+        background: #090d16;
+        border: 1px solid rgba(255, 255, 255, 0.06);
     }
 
     .history-item.current {
-        border-color: rgba(93, 240, 168, 0.4);
+        border-color: rgba(56, 189, 248, 0.4);
     }
 
     .h-top {
@@ -349,19 +353,19 @@
         font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
         font-size: 15px;
         font-weight: 700;
-        color: #f3f6ff;
+        color: #f4f6fb;
     }
 
     .h-factors {
         font-size: 12px;
-        color: #9aa6c4;
+        color: #98a2b3;
         font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
     }
 
     .h-meta,
     .h-date {
         font-size: 12px;
-        color: #6b7796;
+        color: #6b7280;
         margin-top: 3px;
     }
 
@@ -376,7 +380,7 @@
         justify-content: space-between;
         gap: 12px;
         padding-bottom: 10px;
-        border-bottom: 1px solid rgba(150, 175, 230, 0.08);
+        border-bottom: 1px solid rgba(255, 255, 255, 0.06);
         font-size: 13.5px;
     }
 
@@ -386,17 +390,17 @@
     }
 
     .info-label {
-        color: #9aa6c4;
+        color: #98a2b3;
     }
 
     .info-value {
-        color: #f3f6ff;
+        color: #f4f6fb;
         font-weight: 500;
     }
 
     .info-value.mono {
         font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-        color: #5df0a8;
+        color: #38bdf8;
     }
 
     @media (max-width: 960px) {

@@ -156,7 +156,7 @@
                         >{formatStatus(finding.status)}</span
                     >
                     {#if finding.url_scan}
-                        <Link href={showScan({ scan: finding.url_scan.id })} class="status-badge" style="color: #5df0a8; border-color: rgba(93, 240, 168, 0.35); text-decoration: none;">
+                        <Link href={showScan({ scan: finding.url_scan.id })} class="status-badge scan-link-badge">
                             Source Scan: {finding.url_scan.scan_number}
                         </Link>
                     {/if}
@@ -455,22 +455,21 @@
 
 <style>
     .details-shell {
-        max-width: 1280px;
+        width: 100%;
+        max-width: 1380px;
         margin: 0 auto;
-        padding: 24px;
+        padding: 1.5rem 1.5rem 3rem;
     }
 
     .details-header {
         display: flex;
-        align-items: flex-start;
+        align-items: flex-end;
         justify-content: space-between;
-        gap: 24px;
-        margin-bottom: 32px;
-        padding: 24px;
-        background: rgba(12, 18, 38, 0.55);
-        border: 1px solid rgba(150, 175, 230, 0.12);
-        border-radius: 18px;
-        backdrop-filter: blur(14px);
+        gap: 1rem;
+        flex-wrap: wrap;
+        padding-bottom: 1.25rem;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+        margin-bottom: 1.25rem;
     }
 
     .header-content {
@@ -488,9 +487,9 @@
         font-family: "JetBrains Mono", monospace;
         font-size: 14px;
         font-weight: 600;
-        color: #5df0a8;
-        background: rgba(93, 240, 168, 0.1);
-        border: 1px solid rgba(93, 240, 168, 0.24);
+        color: #38bdf8;
+        background: rgba(56, 189, 248, 0.1);
+        border: 1px solid rgba(56, 189, 248, 0.24);
         padding: 4px 12px;
         border-radius: 999px;
     }
@@ -504,9 +503,9 @@
     .status-badge {
         font-size: 13px;
         font-weight: 600;
-        color: #9aa6c4;
+        color: #98a2b3;
         background: rgba(255, 255, 255, 0.04);
-        border: 1px solid rgba(150, 175, 230, 0.14);
+        border: 1px solid rgba(255, 255, 255, 0.08);
         padding: 4px 12px;
         border-radius: 999px;
     }
@@ -514,7 +513,7 @@
     .finding-title {
         font-size: 24px;
         font-weight: 800;
-        color: #f3f6ff;
+        color: #f4f6fb;
         margin-bottom: 12px;
         line-height: 1.3;
     }
@@ -524,7 +523,7 @@
         align-items: center;
         gap: 20px;
         font-size: 13px;
-        color: #9aa6c4;
+        color: #98a2b3;
     }
 
     .finding-meta span {
@@ -563,9 +562,8 @@
     }
 
     :global(.detail-card) {
-        background: rgba(12, 18, 38, 0.55);
-        border: 1px solid rgba(150, 175, 230, 0.12);
-        backdrop-filter: blur(14px);
+        background: #0e131f;
+        border: 1px solid rgba(255, 255, 255, 0.08);
     }
 
     .description-text {
@@ -588,20 +586,20 @@
         justify-content: space-between;
         align-items: center;
         padding: 10px;
-        background: rgba(6, 10, 24, 0.45);
-        border: 1px solid rgba(150, 175, 230, 0.08);
+        background: #090d16;
+        border: 1px solid rgba(255, 255, 255, 0.06);
         border-radius: 8px;
     }
 
     .info-label {
         font-size: 13px;
-        color: #9aa6c4;
+        color: #98a2b3;
     }
 
     .info-value {
         font-size: 14px;
         font-weight: 600;
-        color: #f3f6ff;
+        color: #f4f6fb;
     }
 
     .asset-list,
@@ -619,8 +617,8 @@
         justify-content: space-between;
         align-items: center;
         padding: 12px;
-        background: rgba(6, 10, 24, 0.45);
-        border: 1px solid rgba(150, 175, 230, 0.08);
+        background: #090d16;
+        border: 1px solid rgba(255, 255, 255, 0.06);
         border-radius: 10px;
     }
 
@@ -637,13 +635,13 @@
     .incident-title {
         font-size: 14px;
         font-weight: 600;
-        color: #f3f6ff;
+        color: #f4f6fb;
     }
 
     .asset-tag {
         font-family: "JetBrains Mono", monospace;
         font-size: 12px;
-        color: #9aa6c4;
+        color: #98a2b3;
     }
 
     .group-number,
@@ -651,13 +649,13 @@
         font-family: "JetBrains Mono", monospace;
         font-size: 12px;
         font-weight: 600;
-        color: #5df0a8;
+        color: #38bdf8;
     }
 
     .group-status,
     .incident-status {
         font-size: 12px;
-        color: #9aa6c4;
+        color: #98a2b3;
     }
 
     .incident-meta {
@@ -677,15 +675,15 @@
         flex-direction: column;
         align-items: center;
         padding: 20px;
-        background: rgba(93, 240, 168, 0.1);
-        border: 1px solid rgba(93, 240, 168, 0.24);
+        background: rgba(56, 189, 248, 0.1);
+        border: 1px solid rgba(56, 189, 248, 0.24);
         border-radius: 12px;
     }
 
     .risk-value {
         font-size: 36px;
         font-weight: 800;
-        background: linear-gradient(180deg, #fff, #5df0a8);
+        background: linear-gradient(180deg, #fff, #38bdf8);
         -webkit-background-clip: text;
         background-clip: text;
         color: transparent;
@@ -694,7 +692,7 @@
     .risk-level {
         font-size: 14px;
         font-weight: 600;
-        color: #5df0a8;
+        color: #38bdf8;
         text-transform: uppercase;
         letter-spacing: 0.05em;
     }
@@ -710,21 +708,21 @@
         flex-direction: column;
         align-items: center;
         padding: 12px;
-        background: rgba(6, 10, 24, 0.45);
-        border: 1px solid rgba(150, 175, 230, 0.08);
+        background: #090d16;
+        border: 1px solid rgba(255, 255, 255, 0.06);
         border-radius: 8px;
         gap: 4px;
     }
 
     .factor-label {
         font-size: 12px;
-        color: #9aa6c4;
+        color: #98a2b3;
     }
 
     .factor-value {
         font-size: 18px;
         font-weight: 700;
-        color: #f3f6ff;
+        color: #f4f6fb;
     }
 
     .assessment-meta {
@@ -732,7 +730,7 @@
         flex-direction: column;
         gap: 2px;
         font-size: 12px;
-        color: #9aa6c4;
+        color: #98a2b3;
         text-align: center;
     }
 
@@ -746,19 +744,29 @@
         display: flex;
         justify-content: space-between;
         padding: 10px;
-        background: rgba(6, 10, 24, 0.45);
-        border: 1px solid rgba(150, 175, 230, 0.08);
+        background: #090d16;
+        border: 1px solid rgba(255, 255, 255, 0.06);
         border-radius: 8px;
         font-size: 13px;
     }
 
     .timeline-label {
-        color: #9aa6c4;
+        color: #98a2b3;
     }
 
     .timeline-value {
-        color: #f3f6ff;
+        color: #f4f6fb;
         font-weight: 600;
+    }
+
+    :global(.scan-link-badge) {
+        color: #38bdf8;
+        border-color: rgba(56, 189, 248, 0.35);
+        text-decoration: none;
+    }
+
+    :global(.scan-link-badge:hover) {
+        background: rgba(56, 189, 248, 0.12);
     }
 
     @media (max-width: 1024px) {
@@ -767,8 +775,14 @@
         }
 
         .details-header {
-            flex-direction: column;
-        }
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 1rem;
+        flex-wrap: wrap;
+        padding-bottom: 1.25rem;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
 
         .header-actions {
             width: 100%;

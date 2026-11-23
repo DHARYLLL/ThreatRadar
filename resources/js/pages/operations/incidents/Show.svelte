@@ -253,11 +253,11 @@
                     <CardTitle>Response Action Timeline ({actions.length})</CardTitle>
                 </CardHeader>
                 <CardContent>
-                    <form onsubmit={handleLogAction} style="display: flex; flex-direction: column; gap: 10px; margin-bottom: 18px; padding: 14px; border-radius: 10px; background: rgba(4, 6, 15, 0.45); border: 1px solid rgba(150, 175, 230, 0.14);">
-                        <div style="display: flex; flex-direction: column; gap: 6px;">
+                    <form onsubmit={handleLogAction} class="action-composer">
+                        <div class="field-group">
                             <Label>Log Response Action</Label>
                             <Select type="single" bind:value={actionType}>
-                                <SelectTrigger style="background: rgba(4, 6, 15, 0.72); border-color: rgba(150, 175, 230, 0.22); color: #f3f6ff;">
+                                <SelectTrigger class="tr-input">
                                     <span>{actionTypeOptions.find((o) => o.value === actionType)?.label ?? actionType}</span>
                                 </SelectTrigger>
                                 <SelectContent>
@@ -272,10 +272,10 @@
                             placeholder="Document containment, eradication, or investigation step..."
                             value={actionDescription}
                             oninput={(e: Event) => (actionDescription = (e.currentTarget as HTMLTextAreaElement).value)}
-                            style="background: rgba(4, 6, 15, 0.72); border-color: rgba(150, 175, 230, 0.22); color: #f3f6ff;"
+                            class="tr-input"
                         />
                         <div>
-                            <Button type="submit" size="sm" disabled={actionProcessing || !actionDescription.trim()} style="background: #5df0a8; color: #04060f; font-weight: 600;">
+                            <Button type="submit" size="sm" disabled={actionProcessing || !actionDescription.trim()} class="btn-accent">
                                 {actionProcessing ? 'Logging...' : 'Log Action'}
                             </Button>
                         </div>
@@ -340,10 +340,10 @@
                 </CardHeader>
                 <CardContent>
                     {#if users.length > 0}
-                        <form onsubmit={handleAssignResponder} style="display: flex; gap: 8px; margin-bottom: 14px;">
-                            <div style="flex: 1;">
+                        <form onsubmit={handleAssignResponder} class="assign-row">
+                            <div class="flex-1">
                                 <Select type="single" bind:value={assignUserId}>
-                                    <SelectTrigger style="background: rgba(4, 6, 15, 0.72); border-color: rgba(150, 175, 230, 0.22); color: #f3f6ff;">
+                                    <SelectTrigger class="tr-input">
                                         <span>{users.find((u) => String(u.id) === assignUserId)?.name || 'Select responder...'}</span>
                                     </SelectTrigger>
                                     <SelectContent>
@@ -353,7 +353,7 @@
                                     </SelectContent>
                                 </Select>
                             </div>
-                            <Button type="submit" size="sm" disabled={assignProcessing || !assignUserId} style="background: #5df0a8; color: #04060f; font-weight: 600;">
+                            <Button type="submit" size="sm" disabled={assignProcessing || !assignUserId} class="btn-accent">
                                 Assign
                             </Button>
                         </form>
@@ -365,12 +365,12 @@
                                 <div class="assign-item">
                                     <div class="assign-top">
                                         <span class="item-title">{a.responder_name}</span>
-                                        <div style="display: flex; align-items: center; gap: 8px;">
+                                        <div class="assign-actions">
                                             <ThreatBadge variant={a.unassigned_at ? 'default' : 'active'} size="sm">
                                                 {a.unassigned_at ? 'Ended' : 'Active'}
                                             </ThreatBadge>
                                             {#if !a.unassigned_at}
-                                                <Button variant="ghost" size="sm" style="color: #fca5a5; height: 24px; padding: 0 8px;" onclick={() => handleUnassign(a.id)}>
+                                                <Button variant="ghost" size="sm" class="btn-end-assign" onclick={() => handleUnassign(a.id)}>
                                                     End
                                                 </Button>
                                             {/if}
@@ -396,18 +396,21 @@
 
 <style>
     .details-shell {
-        max-width: 1280px;
+        width: 100%;
+        max-width: 1380px;
         margin: 0 auto;
-        padding: 24px;
+        padding: 1.5rem 1.5rem 3rem;
     }
 
     .details-header {
         display: flex;
-        align-items: flex-start;
+        align-items: flex-end;
         justify-content: space-between;
-        gap: 20px;
-        margin-bottom: 28px;
+        gap: 1rem;
         flex-wrap: wrap;
+        padding-bottom: 1.25rem;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+        margin-bottom: 1.25rem;
     }
 
     .top-row {
@@ -421,19 +424,21 @@
         font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
         font-size: 14px;
         font-weight: 700;
-        color: #5df0a8;
+        color: #38bdf8;
     }
 
     .details-title {
-        font-size: 28px;
-        font-weight: 800;
-        color: #f3f6ff;
-        margin-bottom: 6px;
+        font-size: 1.5rem;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+        line-height: 1.25;
+        color: #f4f6fb;
+        margin-bottom: 0.25rem;
     }
 
     .details-subtitle {
         font-size: 13.5px;
-        color: #9aa6c4;
+        color: #98a2b3;
     }
 
     .header-actions {
@@ -442,17 +447,20 @@
     }
 
     :global(.btn-back) {
-        border-color: rgba(150, 175, 230, 0.22);
-        color: #f3f6ff;
+        border-color: rgba(255, 255, 255, 0.14);
+        color: #f4f6fb;
         background: rgba(255, 255, 255, 0.04);
     }
 
     :global(.btn-edit) {
-        background: linear-gradient(180deg, #5df0a8, #2fd38a);
-        color: #032018;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        background: #38bdf8;
+        color: #031525;
         font-weight: 600;
-        border-radius: 999px;
-        padding: 10px 20px;
+        padding: 0.5rem 1rem;
+        border-radius: 8px;
     }
 
     .details-grid {
@@ -470,16 +478,15 @@
     }
 
     :global(.detail-card) {
-        background: rgba(12, 18, 38, 0.55);
-        border: 1px solid rgba(150, 175, 230, 0.12);
-        border-radius: 16px;
-        backdrop-filter: blur(14px);
+        background: #0e131f;
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        border-radius: 12px;
     }
 
     .description-text {
         font-size: 14.5px;
         line-height: 1.65;
-        color: #f3f6ff;
+        color: #f4f6fb;
     }
 
     .list-stack,
@@ -494,8 +501,8 @@
     .timeline-item {
         padding: 12px 14px;
         border-radius: 12px;
-        background: rgba(6, 10, 24, 0.5);
-        border: 1px solid rgba(150, 175, 230, 0.1);
+        background: #090d16;
+        border: 1px solid rgba(255, 255, 255, 0.08);
     }
 
     .list-item {
@@ -516,20 +523,20 @@
         font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
         font-size: 12px;
         font-weight: 700;
-        color: #5df0a8;
+        color: #38bdf8;
     }
 
     .item-title {
         font-size: 13.5px;
         font-weight: 600;
-        color: #f3f6ff;
+        color: #f4f6fb;
     }
 
     .item-meta,
     .tl-actor,
     .tl-date {
         font-size: 12px;
-        color: #6b7796;
+        color: #6b7280;
         margin-top: 2px;
     }
 
@@ -541,7 +548,7 @@
     }
 
     :global(.btn-view) {
-        color: #5df0a8;
+        color: #38bdf8;
     }
 
     .tl-head,
@@ -555,7 +562,7 @@
 
     .tl-desc {
         font-size: 13.5px;
-        color: #f3f6ff;
+        color: #f4f6fb;
         line-height: 1.5;
     }
 
@@ -563,7 +570,7 @@
         text-align: center;
         padding: 18px 0;
         font-size: 13px;
-        color: #9aa6c4;
+        color: #98a2b3;
     }
 
     .info-list {
@@ -577,7 +584,7 @@
         justify-content: space-between;
         gap: 12px;
         padding-bottom: 10px;
-        border-bottom: 1px solid rgba(150, 175, 230, 0.08);
+        border-bottom: 1px solid rgba(255, 255, 255, 0.06);
         font-size: 13.5px;
     }
 
@@ -587,12 +594,53 @@
     }
 
     .info-label {
-        color: #9aa6c4;
+        color: #98a2b3;
     }
 
     .info-value {
-        color: #f3f6ff;
+        color: #f4f6fb;
         font-weight: 500;
+    }
+
+    .action-composer {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        margin-bottom: 18px;
+        padding: 14px;
+        border-radius: 10px;
+        background: #090d16;
+        border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .field-group {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+    }
+
+    .assign-row {
+        display: flex;
+        gap: 8px;
+        margin-bottom: 14px;
+    }
+
+    .assign-actions {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    :global(.btn-accent) {
+        background: #38bdf8;
+        color: #04060f;
+        font-weight: 600;
+    }
+
+    :global(.btn-end-assign) {
+        color: #fca5a5;
+        height: 24px;
+        padding: 0 8px;
     }
 
     @media (max-width: 960px) {

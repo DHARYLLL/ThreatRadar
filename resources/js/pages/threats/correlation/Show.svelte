@@ -200,8 +200,7 @@
                                             <Button
                                                 variant="ghost"
                                                 size="sm"
-                                                class="btn-view"
-                                                style="color: #fca5a5;"
+                                                class="btn-view btn-danger-ghost"
                                                 onclick={() => handleDetachFinding(f.id)}
                                             >
                                                 Remove
@@ -224,17 +223,17 @@
                 </CardContent>
             </Card>
             {#if availableFindings.length > 0}
-                <div style="margin-top: 20px;">
+                <div class="mt-5">
                 <Card class="detail-card">
                     <CardHeader>
                         <CardTitle>Link Additional Threat Finding</CardTitle>
                     </CardHeader>
                     <CardContent>
-                        <form onsubmit={handleAttachFinding} style="display: flex; flex-direction: column; gap: 12px;">
-                            <div style="display: flex; flex-direction: column; gap: 6px;">
+                        <form onsubmit={handleAttachFinding} class="inline-panel-form">
+                            <div class="field-group">
                                 <Label>Threat Finding</Label>
                                 <Select type="single" bind:value={attachFindingId}>
-                                    <SelectTrigger style="background: rgba(4, 6, 15, 0.72); border-color: rgba(150, 175, 230, 0.22); color: #f3f6ff;">
+                                    <SelectTrigger class="tr-input">
                                         <span>
                                             {#if attachFindingId}
                                                 {availableFindings.find((af) => String(af.id) === attachFindingId)?.finding_number} · {availableFindings.find((af) => String(af.id) === attachFindingId)?.title}
@@ -250,18 +249,18 @@
                                     </SelectContent>
                                 </Select>
                             </div>
-                            <div style="display: flex; flex-direction: column; gap: 6px;">
+                            <div class="field-group">
                                 <Label>Correlation Reason</Label>
                                 <Textarea
                                     rows={2}
                                     placeholder="Shared domain, IP, redirect target, or indicator..."
                                     value={attachReason}
                                     oninput={(e: Event) => (attachReason = (e.currentTarget as HTMLTextAreaElement).value)}
-                                    style="background: rgba(4, 6, 15, 0.72); border-color: rgba(150, 175, 230, 0.22); color: #f3f6ff;"
+                                    class="tr-input"
                                 />
                             </div>
                             <div>
-                                <Button type="submit" disabled={attachProcessing || !attachFindingId} style="background: #5df0a8; color: #04060f; font-weight: 600;">
+                                <Button type="submit" disabled={attachProcessing || !attachFindingId} class="btn-accent">
                                     {attachProcessing ? 'Linking...' : 'Link Finding to Group'}
                                 </Button>
                             </div>
@@ -273,17 +272,17 @@
         </div>
 
         <div class="side-col">
-            <div style="margin-bottom: 18px;">
+            <div class="mb-4">
             <Card class="detail-card">
                 <CardHeader>
                     <CardTitle>Analyst Review Decision</CardTitle>
                 </CardHeader>
                 <CardContent>
-                    <form onsubmit={handleReviewSubmit} style="display: flex; flex-direction: column; gap: 12px;">
-                        <div style="display: flex; flex-direction: column; gap: 6px;">
+                    <form onsubmit={handleReviewSubmit} class="inline-panel-form">
+                        <div class="field-group">
                             <Label>Decision / Status</Label>
                             <Select type="single" bind:value={reviewStatus}>
-                                <SelectTrigger style="background: rgba(4, 6, 15, 0.72); border-color: rgba(150, 175, 230, 0.22); color: #f3f6ff;">
+                                <SelectTrigger class="tr-input">
                                     <span>{statusOptions.find((o) => o.value === reviewStatus)?.label ?? reviewStatus}</span>
                                 </SelectTrigger>
                                 <SelectContent>
@@ -293,16 +292,16 @@
                                 </SelectContent>
                             </Select>
                         </div>
-                        <div style="display: flex; flex-direction: column; gap: 6px;">
+                        <div class="field-group">
                             <Label>Analysis / Summary Notes</Label>
                             <Textarea
                                 rows={3}
                                 value={reviewDescription}
                                 oninput={(e: Event) => (reviewDescription = (e.currentTarget as HTMLTextAreaElement).value)}
-                                style="background: rgba(4, 6, 15, 0.72); border-color: rgba(150, 175, 230, 0.22); color: #f3f6ff;"
+                                class="tr-input"
                             />
                         </div>
-                        <Button type="submit" disabled={reviewProcessing} style="background: #5df0a8; color: #04060f; font-weight: 600;">
+                        <Button type="submit" disabled={reviewProcessing} class="btn-accent">
                             {reviewProcessing ? 'Recording Review...' : 'Save Review Decision'}
                         </Button>
                     </form>
@@ -349,18 +348,21 @@
 
 <style>
     .details-shell {
-        max-width: 1280px;
+        width: 100%;
+        max-width: 1380px;
         margin: 0 auto;
-        padding: 24px;
+        padding: 1.5rem 1.5rem 3rem;
     }
 
     .details-header {
         display: flex;
-        align-items: flex-start;
+        align-items: flex-end;
         justify-content: space-between;
-        gap: 20px;
-        margin-bottom: 28px;
+        gap: 1rem;
         flex-wrap: wrap;
+        padding-bottom: 1.25rem;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+        margin-bottom: 1.25rem;
     }
 
     .num-row {
@@ -374,25 +376,27 @@
         font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
         font-size: 14px;
         font-weight: 700;
-        color: #5df0a8;
+        color: #38bdf8;
     }
 
     .details-title {
-        font-size: 28px;
-        font-weight: 800;
-        color: #f3f6ff;
-        margin-bottom: 6px;
+        font-size: 1.5rem;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+        line-height: 1.25;
+        color: #f4f6fb;
+        margin-bottom: 0.25rem;
     }
 
     .details-subtitle {
         font-size: 14px;
-        color: #9aa6c4;
+        color: #98a2b3;
         max-width: 680px;
     }
 
     :global(.btn-back) {
-        border-color: rgba(150, 175, 230, 0.22);
-        color: #f3f6ff;
+        border-color: rgba(255, 255, 255, 0.14);
+        color: #f4f6fb;
         background: rgba(255, 255, 255, 0.04);
     }
 
@@ -410,10 +414,9 @@
     }
 
     :global(.detail-card) {
-        background: rgba(12, 18, 38, 0.55);
-        border: 1px solid rgba(150, 175, 230, 0.12);
-        border-radius: 16px;
-        backdrop-filter: blur(14px);
+        background: #0e131f;
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        border-radius: 12px;
     }
 
     .findings-list {
@@ -425,8 +428,8 @@
     .finding-item {
         padding: 14px;
         border-radius: 12px;
-        background: rgba(6, 10, 24, 0.5);
-        border: 1px solid rgba(150, 175, 230, 0.1);
+        background: #090d16;
+        border: 1px solid rgba(255, 255, 255, 0.08);
         display: flex;
         flex-direction: column;
         gap: 6px;
@@ -450,13 +453,13 @@
         font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
         font-size: 12px;
         font-weight: 700;
-        color: #5df0a8;
+        color: #38bdf8;
     }
 
     .finding-title {
         font-size: 14px;
         font-weight: 600;
-        color: #f3f6ff;
+        color: #f4f6fb;
     }
 
     .finding-badges {
@@ -467,26 +470,26 @@
     }
 
     :global(.btn-view) {
-        color: #5df0a8;
+        color: #38bdf8;
     }
 
     .corr-reason {
         font-size: 13px;
-        color: #9aa6c4;
+        color: #98a2b3;
     }
 
     .finding-meta {
         display: flex;
         justify-content: space-between;
         font-size: 12px;
-        color: #6b7796;
+        color: #6b7280;
     }
 
     .empty-note {
         text-align: center;
         padding: 24px 0;
         font-size: 13.5px;
-        color: #9aa6c4;
+        color: #98a2b3;
     }
 
     .info-list {
@@ -500,7 +503,7 @@
         justify-content: space-between;
         gap: 12px;
         padding-bottom: 10px;
-        border-bottom: 1px solid rgba(150, 175, 230, 0.08);
+        border-bottom: 1px solid rgba(255, 255, 255, 0.06);
         font-size: 13.5px;
     }
 
@@ -510,22 +513,44 @@
     }
 
     .info-label {
-        color: #9aa6c4;
+        color: #98a2b3;
     }
 
     .info-value {
-        color: #f3f6ff;
+        color: #f4f6fb;
         font-weight: 500;
     }
 
     .lead-note {
         padding: 14px 16px;
         border-radius: 12px;
-        background: rgba(12, 18, 38, 0.45);
-        border: 1px solid rgba(150, 175, 230, 0.12);
+        background: #0e131f;
+        border: 1px solid rgba(255, 255, 255, 0.08);
         font-size: 12.5px;
         line-height: 1.55;
-        color: #9aa6c4;
+        color: #98a2b3;
+    }
+
+    .inline-panel-form {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+    }
+
+    .field-group {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+    }
+
+    :global(.btn-accent) {
+        background: #38bdf8;
+        color: #04060f;
+        font-weight: 600;
+    }
+
+    :global(.btn-danger-ghost) {
+        color: #fca5a5;
     }
 
     @media (max-width: 960px) {

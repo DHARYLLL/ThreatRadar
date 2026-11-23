@@ -12,12 +12,10 @@ use Inertia\Inertia;
 Route::middleware(['auth', 'verified'])->prefix('threats')->name('threats.')->group(function () {
     Route::prefix('findings')->name('findings.')->group(function () {
         Route::get('/', [FindingsController::class, 'index'])->name('index');
-        Route::get('/create', [FindingsController::class, 'create'])->name('create');
-        Route::post('/', [FindingsController::class, 'store'])->name('store');
-        Route::get('/{finding}', [FindingsController::class, 'show'])->name('show');
-        Route::get('/{finding}/edit', [FindingsController::class, 'edit'])->name('edit');
-        Route::put('/{finding}', [FindingsController::class, 'update'])->name('update');
-        Route::delete('/{finding}', [FindingsController::class, 'destroy'])->name('destroy');
+        Route::get('/{finding}', [FindingsController::class, 'show'])->whereNumber('finding')->name('show');
+        Route::get('/{finding}/edit', [FindingsController::class, 'edit'])->whereNumber('finding')->name('edit');
+        Route::put('/{finding}', [FindingsController::class, 'update'])->whereNumber('finding')->name('update');
+        Route::delete('/{finding}', [FindingsController::class, 'destroy'])->whereNumber('finding')->name('destroy');
     });
 
     Route::prefix('events')->name('events.')->group(function () {
@@ -75,27 +73,6 @@ Route::middleware(['auth', 'verified'])->prefix('threats')->name('threats.')->gr
                 ],
             ]);
         })->name('index');
-
-        Route::get('/create', function () {
-            $findings = DB::table('threat_findings')
-                ->leftJoin('threat_categories', 'threat_findings.threat_category_id', '=', 'threat_categories.id')
-                ->select(
-                    'threat_findings.id',
-                    'threat_findings.finding_number',
-                    'threat_findings.title',
-                    'threat_findings.severity',
-                    'threat_findings.status',
-                    'threat_categories.name as category_name'
-                )
-                ->orderByDesc('threat_findings.detected_at')
-                ->get();
-
-            return Inertia::render('threats/correlation/Create', [
-                'findings' => $findings,
-            ]);
-        })->name('create');
-
-        Route::post('/', [CorrelationController::class, 'store'])->name('store');
 
         Route::get('/{group}', function (int $group) {
             $record = DB::table('correlation_groups')

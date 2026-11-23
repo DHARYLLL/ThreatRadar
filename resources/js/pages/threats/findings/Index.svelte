@@ -17,13 +17,17 @@
 
 <script lang="ts">
     import { Link, router } from '@inertiajs/svelte';
+    import Globe from '@lucide/svelte/icons/globe';
+    import Shield from '@lucide/svelte/icons/shield';
     import AppHead from '@/components/AppHead.svelte';
+    import EmptyState from '@/components/threatradar/EmptyState.svelte';
     import ThreatBadge from '@/components/threatradar/ThreatBadge.svelte';
     import { Button } from '@/components/ui/button';
     import { Input } from '@/components/ui/input';
     import { Label } from '@/components/ui/label';
     import { Select, SelectContent, SelectItem, SelectTrigger } from '@/components/ui/select';
-    import { create, show } from '@/routes/threats/findings';
+    import { index as scansIndex } from '@/routes/scans';
+    import { show } from '@/routes/threats/findings';
     import { debounce } from '@/lib/utils';
 
     interface ThreatCategory {
@@ -173,21 +177,13 @@
         <div>
             <h1 class="findings-title">Threat Findings</h1>
             <p class="findings-subtitle">
-                Manage and track security threats across your organization
+                Automated website threat findings generated from Link Scanner audits for analyst triage
             </p>
         </div>
-        <Link href={create()}>
+        <Link href={scansIndex()}>
             <Button class="btn-create">
-                <svg
-                    class="icon"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="2"
-                >
-                    <path d="M12 5v14M5 12h14" />
-                </svg>
-                Create Finding
+                <Globe class="size-4" />
+                Scan Website
             </Button>
         </Link>
     </div>
@@ -372,76 +368,73 @@
             </div>
         {/if}
     {:else}
-        <div class="empty-state">
-            <svg
-                class="empty-icon"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2"
+        <div class="findings-table-wrapper">
+            <EmptyState
+                title="No threat findings detected"
+                description={search || severity || status || category
+                    ? 'Try adjusting your filters or search criteria.'
+                    : 'Run a website scan in the Link Scanner to automatically detect and generate threat findings.'}
             >
-                <path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z" />
-                <line x1="12" y1="9" x2="12" y2="13" />
-                <line x1="12" y1="17" x2="12.01" y2="17" />
-            </svg>
-            <h3 class="empty-title">No findings found</h3>
-            <p class="empty-text">
-                {#if search || severity || status || category}
-                    Try adjusting your filters or search criteria
-                {:else}
-                    Get started by creating your first threat finding
-                {/if}
-            </p>
-            <Link href={create()}>
-                <Button class="mt-4">Create Finding</Button>
-            </Link>
+                {#snippet icon()}
+                    <Shield class="size-5 text-[#38BDF8]" />
+                {/snippet}
+                {#snippet action()}
+                    <Link href={scansIndex()}>
+                        <Button class="btn-create">Scan Website</Button>
+                    </Link>
+                {/snippet}
+            </EmptyState>
         </div>
     {/if}
 </div>
 
 <style>
     .findings-shell {
-        max-width: 1280px;
+        width: 100%;
+        max-width: 1380px;
         margin: 0 auto;
-        padding: 24px;
+        padding: 1.5rem 1.5rem 3rem;
     }
 
     .findings-header {
         display: flex;
-        align-items: center;
+        align-items: flex-end;
         justify-content: space-between;
-        margin-bottom: 32px;
-        gap: 16px;
+        gap: 1rem;
+        flex-wrap: wrap;
+        padding-bottom: 1.25rem;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+        margin-bottom: 1.25rem;
     }
 
     .findings-title {
-        font-size: 28px;
-        font-weight: 800;
-        color: #f3f6ff;
-        line-height: 1.2;
-        margin-bottom: 4px;
+        font-size: 1.5rem;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+        line-height: 1.25;
+        color: #f4f6fb;
+        margin-bottom: 0.25rem;
     }
 
     .findings-subtitle {
         font-size: 14px;
-        color: #9aa6c4;
+        color: #98a2b3;
     }
 
     :global(.btn-create) {
         display: inline-flex;
         align-items: center;
-        gap: 8px;
-        background: linear-gradient(180deg, #5df0a8, #2fd38a);
-        color: #032018;
+        gap: 0.5rem;
+        background: #38bdf8;
+        color: #031525;
         font-weight: 600;
-        padding: 12px 20px;
-        border-radius: 999px;
-        box-shadow: 0 10px 30px -8px rgba(93, 240, 168, 0.55);
+        padding: 0.5rem 1rem;
+        border-radius: 8px;
     }
 
     :global(.btn-create:hover) {
         transform: translateY(-2px);
-        box-shadow: 0 16px 38px -8px rgba(93, 240, 168, 0.7);
+        box-shadow: 0 16px 38px -8px rgba(56, 189, 248, 0.7);
     }
 
     :global(.btn-create .icon) {
@@ -453,12 +446,11 @@
         display: grid;
         grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
         gap: 16px;
-        padding: 20px;
-        background: rgba(12, 18, 38, 0.55);
-        border: 1px solid rgba(150, 175, 230, 0.12);
-        border-radius: 16px;
+        padding: 1rem;
+        background: #0e131f;
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        border-radius: 12px;
         margin-bottom: 20px;
-        backdrop-filter: blur(14px);
     }
 
     .filter-group {
@@ -469,19 +461,19 @@
 
     :global(.filter-input),
     :global(.filter-select) {
-        background: rgba(6, 10, 24, 0.6);
-        border: 1px solid rgba(150, 175, 230, 0.15);
-        color: #f3f6ff;
+        background: #090d16;
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        color: #f4f6fb;
     }
 
     .findings-stats {
         display: flex;
         gap: 24px;
         margin-bottom: 20px;
-        padding: 16px 20px;
-        background: rgba(12, 18, 38, 0.45);
-        border: 1px solid rgba(150, 175, 230, 0.1);
-        border-radius: 14px;
+        padding: 0.875rem 1.25rem;
+        background: #0e131f;
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        border-radius: 12px;
     }
 
     .stat-item {
@@ -492,21 +484,20 @@
 
     .stat-label {
         font-size: 13px;
-        color: #9aa6c4;
+        color: #98a2b3;
     }
 
     .stat-value {
         font-size: 16px;
         font-weight: 700;
-        color: #5df0a8;
+        color: #38bdf8;
     }
 
     .findings-table-wrapper {
         overflow-x: auto;
-        background: rgba(12, 18, 38, 0.55);
-        border: 1px solid rgba(150, 175, 230, 0.12);
-        border-radius: 16px;
-        backdrop-filter: blur(14px);
+        background: #0e131f;
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        border-radius: 12px;
     }
 
     .findings-table {
@@ -515,8 +506,8 @@
     }
 
     .findings-table thead {
-        background: rgba(6, 10, 24, 0.6);
-        border-bottom: 1px solid rgba(150, 175, 230, 0.12);
+        background: #090d16;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
     }
 
     .findings-table th {
@@ -524,7 +515,7 @@
         text-align: left;
         font-size: 12px;
         font-weight: 600;
-        color: #9aa6c4;
+        color: #98a2b3;
         text-transform: uppercase;
         letter-spacing: 0.05em;
     }
@@ -543,11 +534,11 @@
     }
 
     .th-sort:hover {
-        color: #5df0a8;
+        color: #38bdf8;
     }
 
     .th-sort.active {
-        color: #5df0a8;
+        color: #38bdf8;
     }
 
     .sort-icon {
@@ -555,23 +546,23 @@
     }
 
     .findings-table tbody tr {
-        border-bottom: 1px solid rgba(150, 175, 230, 0.08);
+        border-bottom: 1px solid rgba(255, 255, 255, 0.06);
         transition: background 0.2s;
     }
 
     .findings-table tbody tr:hover {
-        background: rgba(93, 240, 168, 0.05);
+        background: rgba(56, 189, 248, 0.05);
     }
 
     .findings-table td {
         padding: 14px 16px;
         font-size: 14px;
-        color: #f3f6ff;
+        color: #f4f6fb;
     }
 
     .finding-number {
         font-weight: 600;
-        color: #5df0a8;
+        color: #38bdf8;
         font-family: 'JetBrains Mono', monospace;
     }
 
@@ -583,21 +574,21 @@
     }
 
     .finding-category {
-        color: #9aa6c4;
+        color: #98a2b3;
         text-transform: capitalize;
     }
 
     .finding-status {
-        color: #9aa6c4;
+        color: #98a2b3;
     }
 
     .finding-date {
-        color: #9aa6c4;
+        color: #98a2b3;
         font-size: 13px;
     }
 
     .finding-creator {
-        color: #9aa6c4;
+        color: #98a2b3;
     }
 
     .finding-actions {
@@ -614,25 +605,25 @@
 
     .page-link {
         padding: 8px 12px;
-        background: rgba(12, 18, 38, 0.55);
-        border: 1px solid rgba(150, 175, 230, 0.12);
+        background: #0e131f;
+        border: 1px solid rgba(255, 255, 255, 0.08);
         border-radius: 8px;
-        color: #9aa6c4;
+        color: #98a2b3;
         font-size: 13px;
         cursor: pointer;
         transition: all 0.2s;
     }
 
     .page-link:hover:not(.disabled) {
-        background: rgba(93, 240, 168, 0.1);
-        border-color: rgba(93, 240, 168, 0.3);
-        color: #5df0a8;
+        background: rgba(56, 189, 248, 0.1);
+        border-color: rgba(56, 189, 248, 0.3);
+        color: #38bdf8;
     }
 
     .page-link.active {
-        background: linear-gradient(180deg, #5df0a8, #2fd38a);
+        background: #38bdf8;
         border-color: transparent;
-        color: #032018;
+        color: #031525;
         font-weight: 600;
     }
 
@@ -647,38 +638,42 @@
         align-items: center;
         justify-content: center;
         padding: 80px 20px;
-        background: rgba(12, 18, 38, 0.55);
-        border: 1px solid rgba(150, 175, 230, 0.12);
-        border-radius: 16px;
-        backdrop-filter: blur(14px);
+        background: #0e131f;
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        border-radius: 12px;
     }
 
     .empty-icon {
         width: 64px;
         height: 64px;
-        color: #9aa6c4;
+        color: #98a2b3;
         margin-bottom: 20px;
     }
 
     .empty-title {
         font-size: 20px;
         font-weight: 700;
-        color: #f3f6ff;
+        color: #f4f6fb;
         margin-bottom: 8px;
     }
 
     .empty-text {
         font-size: 14px;
-        color: #9aa6c4;
+        color: #98a2b3;
         text-align: center;
         max-width: 400px;
     }
 
     @media (max-width: 768px) {
         .findings-header {
-            flex-direction: column;
-            align-items: flex-start;
-        }
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 1rem;
+        flex-wrap: wrap;
+        padding-bottom: 1.25rem;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
 
         .findings-filters {
             grid-template-columns: 1fr;

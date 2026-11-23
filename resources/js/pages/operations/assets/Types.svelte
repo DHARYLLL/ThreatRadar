@@ -139,35 +139,41 @@
 
 <style>
     .types-shell {
-        max-width: 1180px;
+        width: 100%;
+        max-width: 1380px;
         margin: 0 auto;
-        padding: 24px;
+        padding: 1.5rem 1.5rem 3rem;
     }
 
     .types-header {
         display: flex;
-        align-items: center;
+        align-items: flex-end;
         justify-content: space-between;
-        gap: 16px;
-        margin-bottom: 24px;
+        gap: 1rem;
         flex-wrap: wrap;
+        padding-bottom: 1.25rem;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+        margin-bottom: 1.25rem;
     }
 
     .types-title {
-        font-size: 28px;
-        font-weight: 800;
-        color: #f3f6ff;
+        font-size: 1.5rem;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+        line-height: 1.25;
+        color: #f4f6fb;
+        margin-bottom: 0.25rem;
     }
 
     .types-subtitle {
         font-size: 14px;
-        color: #9aa6c4;
+        color: #98a2b3;
         margin-top: 4px;
     }
 
     :global(.btn-back) {
-        border-color: rgba(150, 175, 230, 0.22);
-        color: #f3f6ff;
+        border-color: rgba(255, 255, 255, 0.14);
+        color: #f4f6fb;
         background: rgba(255, 255, 255, 0.04);
     }
 
@@ -180,10 +186,9 @@
 
     .table-card,
     .form-card {
-        background: rgba(12, 18, 38, 0.55);
-        border: 1px solid rgba(150, 175, 230, 0.12);
-        border-radius: 16px;
-        backdrop-filter: blur(14px);
+        background: #0e131f;
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        border-radius: 12px;
     }
 
     .table-card {
@@ -196,8 +201,8 @@
     }
 
     .types-table thead {
-        background: rgba(6, 10, 24, 0.6);
-        border-bottom: 1px solid rgba(150, 175, 230, 0.12);
+        background: #090d16;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
     }
 
     .types-table th {
@@ -205,27 +210,27 @@
         text-align: left;
         font-size: 12px;
         font-weight: 600;
-        color: #9aa6c4;
+        color: #98a2b3;
         text-transform: uppercase;
     }
 
     .types-table tbody tr {
-        border-bottom: 1px solid rgba(150, 175, 230, 0.08);
+        border-bottom: 1px solid rgba(255, 255, 255, 0.06);
     }
 
     .types-table td {
         padding: 14px 16px;
         font-size: 14px;
-        color: #f3f6ff;
+        color: #f4f6fb;
     }
 
     .type-name {
         font-weight: 600;
-        color: #5df0a8;
+        color: #38bdf8;
     }
 
     .muted-cell {
-        color: #9aa6c4;
+        color: #98a2b3;
         font-size: 13px;
     }
 
@@ -239,7 +244,7 @@
     .form-title {
         font-size: 16px;
         font-weight: 700;
-        color: #f3f6ff;
+        color: #f4f6fb;
     }
 
     .field {
@@ -249,16 +254,16 @@
     }
 
     :global(.field-input) {
-        background: rgba(6, 10, 24, 0.65);
-        border: 1px solid rgba(150, 175, 230, 0.16);
-        color: #f3f6ff;
+        background: #090d16;
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        color: #f4f6fb;
     }
 
     :global(.btn-submit) {
-        background: linear-gradient(180deg, #5df0a8, #2fd38a);
-        color: #032018;
+        background: #38bdf8;
+        color: #031525;
         font-weight: 600;
-        border-radius: 999px;
+        border-radius: 8px;
     }
 
     @media (max-width: 900px) {
