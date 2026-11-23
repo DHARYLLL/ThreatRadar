@@ -25,6 +25,7 @@ export type NavItem = {
         | 'planned';
     isPlanned?: boolean;
     phase?: string;
+    permission?: string;
 };
 
 export type NavGroup = {

@@ -1,14 +1,14 @@
 <script module lang="ts">
-    import { index } from '@/routes/threats/risk';
+    import { index } from "@/routes/threats/risk";
 
     export const layout = {
         breadcrumbs: [
             {
-                title: 'Threat Management',
+                title: "Threat Management",
                 href: index(),
             },
             {
-                title: 'Risk Assessments',
+                title: "Risk Assessments",
                 href: index(),
             },
         ],
@@ -16,19 +16,27 @@
 </script>
 
 <script lang="ts">
-    import { Link, router } from '@inertiajs/svelte';
-    import Gauge from '@lucide/svelte/icons/gauge';
-    import AppHead from '@/components/AppHead.svelte';
-    import EmptyState from '@/components/threatradar/EmptyState.svelte';
-    import ResponsiveTable from '@/components/threatradar/ResponsiveTable.svelte';
-    import ThreatBadge from '@/components/threatradar/ThreatBadge.svelte';
-    import { Button } from '@/components/ui/button';
-    import { Input } from '@/components/ui/input';
-    import { Label } from '@/components/ui/label';
-    import { Select, SelectContent, SelectItem, SelectTrigger } from '@/components/ui/select';
-    import { debounce } from '@/lib/utils';
-    import { index as scansIndex } from '@/routes/scans';
-    import { create, show } from '@/routes/threats/risk';
+    import { Link, page, router } from "@inertiajs/svelte";
+    import Gauge from "@lucide/svelte/icons/gauge";
+    import AppHead from "@/components/AppHead.svelte";
+    import EmptyState from "@/components/threatradar/EmptyState.svelte";
+    import ResponsiveTable from "@/components/threatradar/ResponsiveTable.svelte";
+    import ThreatBadge from "@/components/threatradar/ThreatBadge.svelte";
+    import { Button } from "@/components/ui/button";
+    import { Input } from "@/components/ui/input";
+    import { Label } from "@/components/ui/label";
+    import {
+        Select,
+        SelectContent,
+        SelectItem,
+        SelectTrigger,
+    } from "@/components/ui/select";
+    import { can } from "@/lib/permissions";
+    import { debounce } from "@/lib/utils";
+    import { index as scansIndex } from "@/routes/scans";
+    import { create, show } from "@/routes/threats/risk";
+
+    const userPermissions = $derived(page.props.auth?.permissions ?? []);
 
     interface AssessmentItem {
         id: number;
@@ -42,7 +50,7 @@
         impact: number;
         asset_criticality: number;
         risk_score: number;
-        risk_level: 'critical' | 'high' | 'medium' | 'low';
+        risk_level: "critical" | "high" | "medium" | "low";
         assessed_at: string;
     }
 
@@ -68,19 +76,24 @@
         filters = {},
     }: {
         assessments: Pagination;
-        distribution: { critical: number; high: number; medium: number; low: number };
+        distribution: {
+            critical: number;
+            high: number;
+            medium: number;
+            low: number;
+        };
         filters: { search?: string | null; level?: string | null };
     } = $props();
 
-    let search = $state(filters.search ?? '');
-    let level = $state(filters.level ?? '');
+    let search = $state(filters.search ?? "");
+    let level = $state(filters.level ?? "");
 
     const levelOptions = [
-        { value: '', label: 'All Risk Levels' },
-        { value: 'critical', label: 'Critical (80–100)' },
-        { value: 'high', label: 'High (60–79.99)' },
-        { value: 'medium', label: 'Medium (40–59.99)' },
-        { value: 'low', label: 'Low (20–39.99)' },
+        { value: "", label: "All Risk Levels" },
+        { value: "critical", label: "Critical (80–100)" },
+        { value: "high", label: "High (60–79.99)" },
+        { value: "medium", label: "Medium (40–59.99)" },
+        { value: "low", label: "Low (20–39.99)" },
     ];
 
     let isFirstRun = true;
@@ -102,22 +115,22 @@
     }, 280);
 
     function clearFilters() {
-        search = '';
-        level = '';
+        search = "";
+        level = "";
         router.get(index.url(), {}, { preserveState: true, replace: true });
     }
 
     function formatDate(iso: string | null): string {
-        if (!iso) return '—';
+        if (!iso) return "—";
         const d = new Date(iso);
         return Number.isNaN(d.getTime())
             ? iso
             : d.toLocaleString(undefined, {
-                  month: 'short',
-                  day: 'numeric',
-                  year: 'numeric',
-                  hour: '2-digit',
-                  minute: '2-digit',
+                  month: "short",
+                  day: "numeric",
+                  year: "numeric",
+                  hour: "2-digit",
+                  minute: "2-digit",
               });
     }
 
@@ -135,14 +148,15 @@
         <div>
             <h1 class="risk-title">Risk Assessments</h1>
             <p class="risk-subtitle">
-                Automated baseline scores via R = (0.40L + 0.40I + 0.20A) × 20 with historical analyst reassessment
+                Automated baseline scores via R = (0.40L + 0.40I + 0.20A) × 20
+                with historical analyst reassessment
             </p>
         </div>
-        <Link href={create()}>
-            <Button variant="secondary">
-                Reassess Finding Risk
-            </Button>
-        </Link>
+        {#if can(userPermissions, "risk.assess")}
+            <Link href={create()}>
+                <Button variant="secondary">Reassess Finding Risk</Button>
+            </Link>
+        {/if}
     </div>
 
     <!-- Risk Distribution Summary -->
@@ -183,7 +197,8 @@
             <Select bind:value={level}>
                 <SelectTrigger class="filter-select">
                     <span>
-                        {levelOptions.find((o) => o.value === level)?.label || 'All Risk Levels'}
+                        {levelOptions.find((o) => o.value === level)?.label ||
+                            "All Risk Levels"}
                     </span>
                 </SelectTrigger>
                 <SelectContent>
@@ -196,7 +211,11 @@
 
         {#if search || level}
             <div class="filter-actions">
-                <Button variant="outline" onclick={clearFilters} class="btn-reset">
+                <Button
+                    variant="outline"
+                    onclick={clearFilters}
+                    class="btn-reset"
+                >
                     Reset Filters
                 </Button>
             </div>
@@ -223,26 +242,48 @@
                         {#each assessments.data as a (a.id)}
                             <tr>
                                 <td data-label="Finding">
-                                    <div class="finding-num">{a.finding_number}</div>
-                                    <div class="finding-title">{a.finding_title}</div>
+                                    <div class="finding-num">
+                                        {a.finding_number}
+                                    </div>
+                                    <div class="finding-title">
+                                        {a.finding_title}
+                                    </div>
                                 </td>
                                 <td class="muted-cell" data-label="Asset Scope">
-                                    {a.asset_name ?? 'Finding-Level'}
+                                    {a.asset_name ?? "Finding-Level"}
                                 </td>
-                                <td class="mono-cell tr-tabular" data-label="Factors (L / I / A)">
+                                <td
+                                    class="mono-cell tr-tabular"
+                                    data-label="Factors (L / I / A)"
+                                >
                                     {a.likelihood} / {a.impact} / {a.asset_criticality}
                                 </td>
-                                <td class="score-cell tr-tabular" data-label="Score">{Number(a.risk_score).toFixed(2)}</td>
+                                <td
+                                    class="score-cell tr-tabular"
+                                    data-label="Score"
+                                    >{Number(a.risk_score).toFixed(2)}</td
+                                >
                                 <td data-label="Risk Level">
-                                    <ThreatBadge variant={a.risk_level} size="sm">
+                                    <ThreatBadge
+                                        variant={a.risk_level}
+                                        size="sm"
+                                    >
                                         {a.risk_level}
                                     </ThreatBadge>
                                 </td>
-                                <td class="muted-cell" data-label="Assessor">{a.assessor_name ?? 'Automated'}</td>
-                                <td class="muted-cell" data-label="Assessed At">{formatDate(a.assessed_at)}</td>
+                                <td class="muted-cell" data-label="Assessor"
+                                    >{a.assessor_name ?? "Automated"}</td
+                                >
+                                <td class="muted-cell" data-label="Assessed At"
+                                    >{formatDate(a.assessed_at)}</td
+                                >
                                 <td class="text-right" data-label="Actions">
                                     <Link href={show(a.id)}>
-                                        <Button variant="ghost" size="sm" class="btn-view">
+                                        <Button
+                                            variant="ghost"
+                                            size="sm"
+                                            class="btn-view"
+                                        >
                                             History
                                         </Button>
                                     </Link>
@@ -262,12 +303,20 @@
                             type="button"
                             class="page-link"
                             class:active={link.active}
-                            onclick={() => link.url && router.get(link.url, {}, { preserveState: true })}
+                            onclick={() =>
+                                link.url &&
+                                router.get(
+                                    link.url,
+                                    {},
+                                    { preserveState: true },
+                                )}
                         >
                             {@html link.label}
                         </button>
                     {:else}
-                        <span class="page-link disabled">{@html link.label}</span>
+                        <span class="page-link disabled"
+                            >{@html link.label}</span
+                        >
                     {/if}
                 {/each}
             </div>
@@ -277,8 +326,8 @@
             <EmptyState
                 title="No risk assessments recorded"
                 description={search || level
-                    ? 'Try adjusting your search or risk-level filter.'
-                    : 'Run a website scan to automatically calculate empirical risk scores for detected threat findings.'}
+                    ? "Try adjusting your search or risk-level filter."
+                    : "Run a website scan to automatically calculate empirical risk scores for detected threat findings."}
             >
                 {#snippet icon()}
                     <Gauge class="size-6 text-[#38BDF8]" />
@@ -464,7 +513,8 @@
     }
 
     .finding-num {
-        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
+            monospace;
         font-size: 12px;
         font-weight: 700;
         color: #38bdf8;
@@ -479,12 +529,14 @@
     }
 
     .mono-cell {
-        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
+            monospace;
         color: #98a2b3;
     }
 
     .score-cell {
-        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
+            monospace;
         font-weight: 800;
         color: #f4f6fb;
     }

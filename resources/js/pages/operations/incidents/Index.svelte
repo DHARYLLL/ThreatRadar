@@ -1,14 +1,14 @@
 <script module lang="ts">
-    import { index } from '@/routes/operations/incidents';
+    import { index } from "@/routes/operations/incidents";
 
     export const layout = {
         breadcrumbs: [
             {
-                title: 'Operations',
+                title: "Operations",
                 href: index(),
             },
             {
-                title: 'Incidents',
+                title: "Incidents",
                 href: index(),
             },
         ],
@@ -16,24 +16,32 @@
 </script>
 
 <script lang="ts">
-    import { Link, router } from '@inertiajs/svelte';
-    import Flame from '@lucide/svelte/icons/flame';
-    import AppHead from '@/components/AppHead.svelte';
-    import EmptyState from '@/components/threatradar/EmptyState.svelte';
-    import ResponsiveTable from '@/components/threatradar/ResponsiveTable.svelte';
-    import ThreatBadge from '@/components/threatradar/ThreatBadge.svelte';
-    import { Button } from '@/components/ui/button';
-    import { Input } from '@/components/ui/input';
-    import { Label } from '@/components/ui/label';
-    import { Select, SelectContent, SelectItem, SelectTrigger } from '@/components/ui/select';
-    import { debounce } from '@/lib/utils';
-    import { create, show } from '@/routes/operations/incidents';
+    import { Link, page, router } from "@inertiajs/svelte";
+    import Flame from "@lucide/svelte/icons/flame";
+    import AppHead from "@/components/AppHead.svelte";
+    import EmptyState from "@/components/threatradar/EmptyState.svelte";
+    import ResponsiveTable from "@/components/threatradar/ResponsiveTable.svelte";
+    import ThreatBadge from "@/components/threatradar/ThreatBadge.svelte";
+    import { Button } from "@/components/ui/button";
+    import { Input } from "@/components/ui/input";
+    import { Label } from "@/components/ui/label";
+    import {
+        Select,
+        SelectContent,
+        SelectItem,
+        SelectTrigger,
+    } from "@/components/ui/select";
+    import { canAny } from "@/lib/permissions";
+    import { debounce } from "@/lib/utils";
+    import { create, show } from "@/routes/operations/incidents";
+
+    const userPermissions = $derived(page.props.auth?.permissions ?? []);
 
     interface IncidentItem {
         id: number;
         incident_number: string;
         title: string;
-        severity: 'critical' | 'high' | 'medium' | 'low';
+        severity: "critical" | "high" | "medium" | "low";
         status: string;
         detected_at: string | null;
         resolved_at: string | null;
@@ -60,34 +68,45 @@
 
     let {
         incidents,
-        statusCounts = { open: 0, investigating: 0, contained: 0, remediating: 0, resolved: 0, closed: 0 },
+        statusCounts = {
+            open: 0,
+            investigating: 0,
+            contained: 0,
+            remediating: 0,
+            resolved: 0,
+            closed: 0,
+        },
         filters = {},
     }: {
         incidents: Pagination;
         statusCounts: Record<string, number>;
-        filters: { search?: string | null; status?: string | null; severity?: string | null };
+        filters: {
+            search?: string | null;
+            status?: string | null;
+            severity?: string | null;
+        };
     } = $props();
 
-    let search = $state(filters.search ?? '');
-    let status = $state(filters.status ?? '');
-    let severity = $state(filters.severity ?? '');
+    let search = $state(filters.search ?? "");
+    let status = $state(filters.status ?? "");
+    let severity = $state(filters.severity ?? "");
 
     const statusOptions = [
-        { value: '', label: 'All Statuses' },
-        { value: 'open', label: 'Open' },
-        { value: 'investigating', label: 'Investigating' },
-        { value: 'contained', label: 'Contained' },
-        { value: 'remediating', label: 'Remediating' },
-        { value: 'resolved', label: 'Resolved' },
-        { value: 'closed', label: 'Closed' },
+        { value: "", label: "All Statuses" },
+        { value: "open", label: "Open" },
+        { value: "investigating", label: "Investigating" },
+        { value: "contained", label: "Contained" },
+        { value: "remediating", label: "Remediating" },
+        { value: "resolved", label: "Resolved" },
+        { value: "closed", label: "Closed" },
     ];
 
     const severityOptions = [
-        { value: '', label: 'All Severities' },
-        { value: 'critical', label: 'Critical' },
-        { value: 'high', label: 'High' },
-        { value: 'medium', label: 'Medium' },
-        { value: 'low', label: 'Low' },
+        { value: "", label: "All Severities" },
+        { value: "critical", label: "Critical" },
+        { value: "high", label: "High" },
+        { value: "medium", label: "Medium" },
+        { value: "low", label: "Low" },
     ];
 
     let isFirstRun = true;
@@ -110,27 +129,27 @@
     }, 280);
 
     function clearFilters() {
-        search = '';
-        status = '';
-        severity = '';
+        search = "";
+        status = "";
+        severity = "";
         router.get(index.url(), {}, { preserveState: true, replace: true });
     }
 
     function formatStatus(val: string): string {
-        return val.replace(/_/g, ' ').replace(/\b\w/g, (l) => l.toUpperCase());
+        return val.replace(/_/g, " ").replace(/\b\w/g, (l) => l.toUpperCase());
     }
 
     function formatDate(iso: string | null): string {
-        if (!iso) return '—';
+        if (!iso) return "—";
         const d = new Date(iso);
         return Number.isNaN(d.getTime())
             ? iso
             : d.toLocaleString(undefined, {
-                  month: 'short',
-                  day: 'numeric',
-                  year: 'numeric',
-                  hour: '2-digit',
-                  minute: '2-digit',
+                  month: "short",
+                  day: "numeric",
+                  year: "numeric",
+                  hour: "2-digit",
+                  minute: "2-digit",
               });
     }
 
@@ -149,17 +168,26 @@
         <div>
             <h1 class="inc-title">Security Incidents</h1>
             <p class="inc-subtitle">
-                Track active investigations, responder assignments, containment actions, and incident closure
+                Track active investigations, responder assignments, containment
+                actions, and incident closure
             </p>
         </div>
-        <Link href={create()}>
-            <Button class="btn-create">
-                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                    <path d="M12 5v14M5 12h14" />
-                </svg>
-                Declare Incident
-            </Button>
-        </Link>
+        {#if canAny(userPermissions, ["incidents.manage", "threats.manage"])}
+            <Link href={create()}>
+                <Button class="btn-create">
+                    <svg
+                        class="icon"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                    >
+                        <path d="M12 5v14M5 12h14" />
+                    </svg>
+                    Declare Incident
+                </Button>
+            </Link>
+        {/if}
     </div>
 
     <!-- 6-Status Overview Strip -->
@@ -189,7 +217,10 @@
             <Label>Severity</Label>
             <Select bind:value={severity}>
                 <SelectTrigger class="filter-select">
-                    <span>{severityOptions.find((o) => o.value === severity)?.label || 'All Severities'}</span>
+                    <span
+                        >{severityOptions.find((o) => o.value === severity)
+                            ?.label || "All Severities"}</span
+                    >
                 </SelectTrigger>
                 <SelectContent>
                     {#each severityOptions as opt (opt.value)}
@@ -203,7 +234,10 @@
             <Label>Status</Label>
             <Select bind:value={status}>
                 <SelectTrigger class="filter-select">
-                    <span>{statusOptions.find((o) => o.value === status)?.label || 'All Statuses'}</span>
+                    <span
+                        >{statusOptions.find((o) => o.value === status)
+                            ?.label || "All Statuses"}</span
+                    >
                 </SelectTrigger>
                 <SelectContent>
                     {#each statusOptions as opt (opt.value)}
@@ -215,7 +249,11 @@
 
         {#if search || status || severity}
             <div class="filter-actions">
-                <Button variant="outline" onclick={clearFilters} class="btn-reset">
+                <Button
+                    variant="outline"
+                    onclick={clearFilters}
+                    class="btn-reset"
+                >
                     Reset Filters
                 </Button>
             </div>
@@ -241,22 +279,47 @@
                     <tbody>
                         {#each incidents.data as inc (inc.id)}
                             <tr>
-                                <td class="inc-num" data-label="Incident #">{inc.incident_number}</td>
-                                <td class="inc-name" data-label="Title">{inc.title}</td>
+                                <td class="inc-num" data-label="Incident #"
+                                    >{inc.incident_number}</td
+                                >
+                                <td class="inc-name" data-label="Title"
+                                    >{inc.title}</td
+                                >
                                 <td data-label="Severity">
-                                    <ThreatBadge variant={inc.severity} size="sm">{inc.severity}</ThreatBadge>
+                                    <ThreatBadge
+                                        variant={inc.severity}
+                                        size="sm">{inc.severity}</ThreatBadge
+                                    >
                                 </td>
                                 <td data-label="Status">
-                                    <ThreatBadge variant={inc.status === 'resolved' || inc.status === 'closed' ? 'active' : 'system'} size="sm">
+                                    <ThreatBadge
+                                        variant={inc.status === "resolved" ||
+                                        inc.status === "closed"
+                                            ? "active"
+                                            : "system"}
+                                        size="sm"
+                                    >
                                         {formatStatus(inc.status)}
                                     </ThreatBadge>
                                 </td>
-                                <td class="muted-cell tr-tabular" data-label="Linked Findings">{inc.findings_count} finding(s)</td>
-                                <td class="muted-cell" data-label="Creator">{inc.creator_name ?? 'System'}</td>
-                                <td class="muted-cell" data-label="Detected">{formatDate(inc.detected_at)}</td>
+                                <td
+                                    class="muted-cell tr-tabular"
+                                    data-label="Linked Findings"
+                                    >{inc.findings_count} finding(s)</td
+                                >
+                                <td class="muted-cell" data-label="Creator"
+                                    >{inc.creator_name ?? "System"}</td
+                                >
+                                <td class="muted-cell" data-label="Detected"
+                                    >{formatDate(inc.detected_at)}</td
+                                >
                                 <td class="text-right" data-label="Actions">
                                     <Link href={show(inc.id)}>
-                                        <Button variant="ghost" size="sm" class="btn-view">Inspect</Button>
+                                        <Button
+                                            variant="ghost"
+                                            size="sm"
+                                            class="btn-view">Inspect</Button
+                                        >
                                     </Link>
                                 </td>
                             </tr>
@@ -274,12 +337,20 @@
                             type="button"
                             class="page-link"
                             class:active={link.active}
-                            onclick={() => link.url && router.get(link.url, {}, { preserveState: true })}
+                            onclick={() =>
+                                link.url &&
+                                router.get(
+                                    link.url,
+                                    {},
+                                    { preserveState: true },
+                                )}
                         >
                             {@html link.label}
                         </button>
                     {:else}
-                        <span class="page-link disabled">{@html link.label}</span>
+                        <span class="page-link disabled"
+                            >{@html link.label}</span
+                        >
                     {/if}
                 {/each}
             </div>
@@ -289,8 +360,8 @@
             <EmptyState
                 title="No security incidents found"
                 description={search || status || severity
-                    ? 'Try adjusting your search or filter criteria.'
-                    : 'Declare an incident when a threat finding requires coordinated response.'}
+                    ? "Try adjusting your search or filter criteria."
+                    : "Declare an incident when a threat finding requires coordinated response."}
             >
                 {#snippet icon()}
                     <Flame class="size-6 text-[#38BDF8]" />
@@ -462,7 +533,8 @@
     .inc-num {
         font-weight: 600;
         color: #38bdf8;
-        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
+            monospace;
     }
 
     .inc-name {

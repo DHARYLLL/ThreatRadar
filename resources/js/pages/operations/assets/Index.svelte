@@ -1,14 +1,14 @@
 <script module lang="ts">
-    import { index } from '@/routes/operations/assets';
+    import { index } from "@/routes/operations/assets";
 
     export const layout = {
         breadcrumbs: [
             {
-                title: 'Operations',
+                title: "Operations",
                 href: index(),
             },
             {
-                title: 'Assets',
+                title: "Assets",
                 href: index(),
             },
         ],
@@ -16,18 +16,26 @@
 </script>
 
 <script lang="ts">
-    import { Link, router } from '@inertiajs/svelte';
-    import Server from '@lucide/svelte/icons/server';
-    import AppHead from '@/components/AppHead.svelte';
-    import EmptyState from '@/components/threatradar/EmptyState.svelte';
-    import ResponsiveTable from '@/components/threatradar/ResponsiveTable.svelte';
-    import ThreatBadge from '@/components/threatradar/ThreatBadge.svelte';
-    import { Button } from '@/components/ui/button';
-    import { Input } from '@/components/ui/input';
-    import { Label } from '@/components/ui/label';
-    import { Select, SelectContent, SelectItem, SelectTrigger } from '@/components/ui/select';
-    import { debounce } from '@/lib/utils';
-    import { create, show, types } from '@/routes/operations/assets';
+    import { Link, page, router } from "@inertiajs/svelte";
+    import Server from "@lucide/svelte/icons/server";
+    import AppHead from "@/components/AppHead.svelte";
+    import EmptyState from "@/components/threatradar/EmptyState.svelte";
+    import ResponsiveTable from "@/components/threatradar/ResponsiveTable.svelte";
+    import ThreatBadge from "@/components/threatradar/ThreatBadge.svelte";
+    import { Button } from "@/components/ui/button";
+    import { Input } from "@/components/ui/input";
+    import { Label } from "@/components/ui/label";
+    import {
+        Select,
+        SelectContent,
+        SelectItem,
+        SelectTrigger,
+    } from "@/components/ui/select";
+    import { can } from "@/lib/permissions";
+    import { debounce } from "@/lib/utils";
+    import { create, show, types } from "@/routes/operations/assets";
+
+    const userPermissions = $derived(page.props.auth?.permissions ?? []);
 
     interface AssetType {
         id: number;
@@ -42,7 +50,7 @@
         ip_address: string | null;
         operating_system: string | null;
         location: string | null;
-        criticality: 'critical' | 'high' | 'medium' | 'low';
+        criticality: "critical" | "high" | "medium" | "low";
         status: string;
         asset_type_name: string | null;
         owner_name: string | null;
@@ -72,27 +80,32 @@
     }: {
         assets: Pagination;
         assetTypes: AssetType[];
-        filters: { search?: string | null; type?: string | null; criticality?: string | null; status?: string | null };
+        filters: {
+            search?: string | null;
+            type?: string | null;
+            criticality?: string | null;
+            status?: string | null;
+        };
     } = $props();
 
-    let search = $state(filters.search ?? '');
-    let type = $state(filters.type ?? '');
-    let criticality = $state(filters.criticality ?? '');
-    let status = $state(filters.status ?? '');
+    let search = $state(filters.search ?? "");
+    let type = $state(filters.type ?? "");
+    let criticality = $state(filters.criticality ?? "");
+    let status = $state(filters.status ?? "");
 
     const criticalityOptions = [
-        { value: '', label: 'All Criticalities' },
-        { value: 'critical', label: 'Critical' },
-        { value: 'high', label: 'High' },
-        { value: 'medium', label: 'Medium' },
-        { value: 'low', label: 'Low' },
+        { value: "", label: "All Criticalities" },
+        { value: "critical", label: "Critical" },
+        { value: "high", label: "High" },
+        { value: "medium", label: "Medium" },
+        { value: "low", label: "Low" },
     ];
 
     const statusOptions = [
-        { value: '', label: 'All Statuses' },
-        { value: 'active', label: 'Active' },
-        { value: 'inactive', label: 'Inactive' },
-        { value: 'decommissioned', label: 'Decommissioned' },
+        { value: "", label: "All Statuses" },
+        { value: "active", label: "Active" },
+        { value: "inactive", label: "Inactive" },
+        { value: "decommissioned", label: "Decommissioned" },
     ];
 
     let isFirstRun = true;
@@ -116,15 +129,15 @@
     }, 280);
 
     function clearFilters() {
-        search = '';
-        type = '';
-        criticality = '';
-        status = '';
+        search = "";
+        type = "";
+        criticality = "";
+        status = "";
         router.get(index.url(), {}, { preserveState: true, replace: true });
     }
 
     function formatStatus(val: string): string {
-        return val.replace(/_/g, ' ').replace(/\b\w/g, (l) => l.toUpperCase());
+        return val.replace(/_/g, " ").replace(/\b\w/g, (l) => l.toUpperCase());
     }
 
     $effect(() => {
@@ -143,21 +156,32 @@
         <div>
             <h1 class="assets-title">Managed Assets</h1>
             <p class="assets-subtitle">
-                Organizational servers, applications, and endpoints with criticality ratings and finding telemetry
+                Organizational servers, applications, and endpoints with
+                criticality ratings and finding telemetry
             </p>
         </div>
         <div class="header-actions">
             <Link href={types()}>
-                <Button variant="outline" class="btn-types">Asset Types ({assetTypes.length})</Button>
+                <Button variant="outline" class="btn-types"
+                    >Asset Types ({assetTypes.length})</Button
+                >
             </Link>
-            <Link href={create()}>
-                <Button class="btn-create">
-                    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                        <path d="M12 5v14M5 12h14" />
-                    </svg>
-                    Register Asset
-                </Button>
-            </Link>
+            {#if can(userPermissions, "assets.manage")}
+                <Link href={create()}>
+                    <Button class="btn-create">
+                        <svg
+                            class="icon"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="2"
+                        >
+                            <path d="M12 5v14M5 12h14" />
+                        </svg>
+                        Register Asset
+                    </Button>
+                </Link>
+            {/if}
         </div>
     </div>
 
@@ -177,7 +201,10 @@
             <Label>Asset Type</Label>
             <Select bind:value={type}>
                 <SelectTrigger class="filter-select">
-                    <span>{assetTypes.find((t) => String(t.id) === type)?.name || 'All Types'}</span>
+                    <span
+                        >{assetTypes.find((t) => String(t.id) === type)?.name ||
+                            "All Types"}</span
+                    >
                 </SelectTrigger>
                 <SelectContent>
                     <SelectItem value="">All Types</SelectItem>
@@ -192,7 +219,11 @@
             <Label>Criticality</Label>
             <Select bind:value={criticality}>
                 <SelectTrigger class="filter-select">
-                    <span>{criticalityOptions.find((o) => o.value === criticality)?.label || 'All Criticalities'}</span>
+                    <span
+                        >{criticalityOptions.find(
+                            (o) => o.value === criticality,
+                        )?.label || "All Criticalities"}</span
+                    >
                 </SelectTrigger>
                 <SelectContent>
                     {#each criticalityOptions as opt (opt.value)}
@@ -206,7 +237,10 @@
             <Label>Status</Label>
             <Select bind:value={status}>
                 <SelectTrigger class="filter-select">
-                    <span>{statusOptions.find((o) => o.value === status)?.label || 'All Statuses'}</span>
+                    <span
+                        >{statusOptions.find((o) => o.value === status)
+                            ?.label || "All Statuses"}</span
+                    >
                 </SelectTrigger>
                 <SelectContent>
                     {#each statusOptions as opt (opt.value)}
@@ -218,7 +252,11 @@
 
         {#if search || type || criticality || status}
             <div class="filter-actions">
-                <Button variant="outline" onclick={clearFilters} class="btn-reset">
+                <Button
+                    variant="outline"
+                    onclick={clearFilters}
+                    class="btn-reset"
+                >
                     Reset Filters
                 </Button>
             </div>
@@ -265,28 +303,54 @@
                     <tbody>
                         {#each assets.data as a (a.id)}
                             <tr>
-                                <td class="asset-tag" data-label="Tag">{a.asset_tag || `AST-${a.id}`}</td>
+                                <td class="asset-tag" data-label="Tag"
+                                    >{a.asset_tag || `AST-${a.id}`}</td
+                                >
                                 <td data-label="Asset Name">
                                     <div class="asset-name">{a.name}</div>
-                                    <div class="asset-sub">{a.operating_system ?? '—'}</div>
+                                    <div class="asset-sub">
+                                        {a.operating_system ?? "—"}
+                                    </div>
                                 </td>
-                                <td class="muted-cell" data-label="Type">{a.asset_type_name ?? '—'}</td>
+                                <td class="muted-cell" data-label="Type"
+                                    >{a.asset_type_name ?? "—"}</td
+                                >
                                 <td data-label="Hostname / IP">
-                                    <div class="mono-cell">{a.ip_address ?? '—'}</div>
-                                    <div class="asset-sub">{a.hostname ?? ''}</div>
+                                    <div class="mono-cell">
+                                        {a.ip_address ?? "—"}
+                                    </div>
+                                    <div class="asset-sub">
+                                        {a.hostname ?? ""}
+                                    </div>
                                 </td>
                                 <td data-label="Criticality">
-                                    <ThreatBadge variant={a.criticality} size="sm">{a.criticality}</ThreatBadge>
+                                    <ThreatBadge
+                                        variant={a.criticality}
+                                        size="sm">{a.criticality}</ThreatBadge
+                                    >
                                 </td>
                                 <td data-label="Status">
-                                    <ThreatBadge variant={a.status === 'active' ? 'active' : 'default'} size="sm">
+                                    <ThreatBadge
+                                        variant={a.status === "active"
+                                            ? "active"
+                                            : "default"}
+                                        size="sm"
+                                    >
                                         {formatStatus(a.status)}
                                     </ThreatBadge>
                                 </td>
-                                <td class="muted-cell tr-tabular" data-label="Findings">{a.findings_count} finding(s)</td>
+                                <td
+                                    class="muted-cell tr-tabular"
+                                    data-label="Findings"
+                                    >{a.findings_count} finding(s)</td
+                                >
                                 <td class="text-right" data-label="Actions">
                                     <Link href={show(a.id)}>
-                                        <Button variant="ghost" size="sm" class="btn-view">Inspect</Button>
+                                        <Button
+                                            variant="ghost"
+                                            size="sm"
+                                            class="btn-view">Inspect</Button
+                                        >
                                     </Link>
                                 </td>
                             </tr>
@@ -304,12 +368,20 @@
                             type="button"
                             class="page-link"
                             class:active={link.active}
-                            onclick={() => link.url && router.get(link.url, {}, { preserveState: true })}
+                            onclick={() =>
+                                link.url &&
+                                router.get(
+                                    link.url,
+                                    {},
+                                    { preserveState: true },
+                                )}
                         >
                             {@html link.label}
                         </button>
                     {:else}
-                        <span class="page-link disabled">{@html link.label}</span>
+                        <span class="page-link disabled"
+                            >{@html link.label}</span
+                        >
                     {/if}
                 {/each}
             </div>
@@ -319,8 +391,8 @@
             <EmptyState
                 title="No managed assets found"
                 description={search || type || criticality || status
-                    ? 'Try adjusting your search or filter criteria.'
-                    : 'Register your first organizational asset to track criticality and threat findings.'}
+                    ? "Try adjusting your search or filter criteria."
+                    : "Register your first organizational asset to track criticality and threat findings."}
             >
                 {#snippet icon()}
                     <Server class="size-6 text-[#38BDF8]" />
@@ -504,7 +576,8 @@
     .asset-tag {
         font-weight: 600;
         color: #38bdf8;
-        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
+            monospace;
     }
 
     .asset-name {
@@ -518,7 +591,8 @@
     }
 
     .mono-cell {
-        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
+            monospace;
         font-size: 13px;
     }
 

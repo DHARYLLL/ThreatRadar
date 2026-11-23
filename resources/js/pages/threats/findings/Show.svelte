@@ -20,7 +20,7 @@
 </script>
 
 <script lang="ts">
-    import { Link, router } from "@inertiajs/svelte";
+    import { Link, page, router } from "@inertiajs/svelte";
     import AppHead from "@/components/AppHead.svelte";
     import ThreatBadge from "@/components/threatradar/ThreatBadge.svelte";
     import { Button } from "@/components/ui/button";
@@ -30,8 +30,11 @@
         CardHeader,
         CardTitle,
     } from "@/components/ui/card";
+    import { can } from "@/lib/permissions";
     import { edit } from "@/routes/threats/findings";
     import { show as showScan } from "@/routes/scans";
+
+    const userPermissions = $derived(page.props.auth?.permissions ?? []);
 
     interface Finding {
         id: number;
@@ -156,7 +159,10 @@
                         >{formatStatus(finding.status)}</span
                     >
                     {#if finding.url_scan}
-                        <Link href={showScan({ scan: finding.url_scan.id })} class="status-badge scan-link-badge">
+                        <Link
+                            href={showScan({ scan: finding.url_scan.id })}
+                            class="status-badge scan-link-badge"
+                        >
                             Source Scan: {finding.url_scan.scan_number}
                         </Link>
                     {/if}
@@ -204,12 +210,16 @@
                 </span>
             </div>
         </div>
-        <div class="header-actions">
-            <Link href={edit(finding.id)}>
-                <Button variant="outline">Edit Finding</Button>
-            </Link>
-            <Button variant="destructive" onclick={handleDelete}>Delete</Button>
-        </div>
+        {#if can(userPermissions, "threats.manage")}
+            <div class="header-actions">
+                <Link href={edit(finding.id)}>
+                    <Button variant="outline">Edit Finding</Button>
+                </Link>
+                <Button variant="destructive" onclick={handleDelete}
+                    >Delete</Button
+                >
+            </div>
+        {/if}
     </div>
 
     <div class="details-grid">
@@ -775,14 +785,14 @@
         }
 
         .details-header {
-        display: flex;
-        align-items: flex-end;
-        justify-content: space-between;
-        gap: 1rem;
-        flex-wrap: wrap;
-        padding-bottom: 1.25rem;
-        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-    }
+            display: flex;
+            align-items: flex-end;
+            justify-content: space-between;
+            gap: 1rem;
+            flex-wrap: wrap;
+            padding-bottom: 1.25rem;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+        }
 
         .header-actions {
             width: 100%;

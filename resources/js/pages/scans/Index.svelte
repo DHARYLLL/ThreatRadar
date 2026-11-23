@@ -1,14 +1,14 @@
 <script module lang="ts">
-    import { index } from '@/routes/scans';
+    import { index } from "@/routes/scans";
 
     export const layout = {
         breadcrumbs: [
             {
-                title: 'Platform',
+                title: "Platform",
                 href: index(),
             },
             {
-                title: 'Link Scanner',
+                title: "Link Scanner",
                 href: index(),
             },
         ],
@@ -16,24 +16,33 @@
 </script>
 
 <script lang="ts">
-    import { Link, router } from '@inertiajs/svelte';
-    import ArrowRight from '@lucide/svelte/icons/arrow-right';
-    import Globe from '@lucide/svelte/icons/globe';
-    import Search from '@lucide/svelte/icons/search';
-    import AppHead from '@/components/AppHead.svelte';
-    import EmptyState from '@/components/threatradar/EmptyState.svelte';
-    import FilterBar from '@/components/threatradar/FilterBar.svelte';
-    import FormFieldError from '@/components/threatradar/FormFieldError.svelte';
-    import PageHeader from '@/components/threatradar/PageHeader.svelte';
-    import PaginationBar from '@/components/threatradar/PaginationBar.svelte';
-    import ResponsiveTable from '@/components/threatradar/ResponsiveTable.svelte';
-    import ThreatBadge from '@/components/threatradar/ThreatBadge.svelte';
-    import { Button } from '@/components/ui/button';
-    import { Input } from '@/components/ui/input';
-    import { Label } from '@/components/ui/label';
-    import { Select, SelectContent, SelectItem, SelectTrigger } from '@/components/ui/select';
-    import { debounce } from '@/lib/utils';
-    import { show, store } from '@/routes/scans';
+    import { Link, page, router } from "@inertiajs/svelte";
+    import ArrowRight from "@lucide/svelte/icons/arrow-right";
+    import Globe from "@lucide/svelte/icons/globe";
+    import Search from "@lucide/svelte/icons/search";
+    import AppHead from "@/components/AppHead.svelte";
+    import EmptyState from "@/components/threatradar/EmptyState.svelte";
+    import FilterBar from "@/components/threatradar/FilterBar.svelte";
+    import FormFieldError from "@/components/threatradar/FormFieldError.svelte";
+    import PageHeader from "@/components/threatradar/PageHeader.svelte";
+    import PaginationBar from "@/components/threatradar/PaginationBar.svelte";
+    import ResponsiveTable from "@/components/threatradar/ResponsiveTable.svelte";
+    import ThreatBadge from "@/components/threatradar/ThreatBadge.svelte";
+    import { Button } from "@/components/ui/button";
+    import { Input } from "@/components/ui/input";
+    import { Label } from "@/components/ui/label";
+    import {
+        Select,
+        SelectContent,
+        SelectItem,
+        SelectTrigger,
+    } from "@/components/ui/select";
+    import { can } from "@/lib/permissions";
+    import { debounce } from "@/lib/utils";
+    import { show, store } from "@/routes/scans";
+
+    const userPermissions = $derived(page.props.auth?.permissions ?? []);
+    const canSubmitScan = $derived(can(userPermissions, "threats.manage"));
 
     interface ScanItem {
         id: number;
@@ -45,13 +54,18 @@
         resolved_ip: string | null;
         http_status_code: number | null;
         status: string;
-        verdict: 'critical' | 'high' | 'medium' | 'low' | 'safe' | 'unknown';
+        verdict: "critical" | "high" | "medium" | "low" | "safe" | "unknown";
         risk_score: number | null;
         findings_count: number;
         completed_at: string | null;
         created_at: string;
         submitter?: { id: number; name: string } | null;
-        asset?: { id: number; asset_tag: string | null; name: string; criticality: string } | null;
+        asset?: {
+            id: number;
+            asset_tag: string | null;
+            name: string;
+            criticality: string;
+        } | null;
     }
 
     interface PaginationLink {
@@ -72,7 +86,14 @@
 
     let {
         scans,
-        verdictCounts = { total: 0, critical: 0, high: 0, medium: 0, low: 0, safe: 0 },
+        verdictCounts = {
+            total: 0,
+            critical: 0,
+            high: 0,
+            medium: 0,
+            low: 0,
+            safe: 0,
+        },
         filters = {},
         errors = {},
     }: {
@@ -85,33 +106,37 @@
             low: number;
             safe: number;
         };
-        filters: { search?: string | null; verdict?: string | null; status?: string | null };
+        filters: {
+            search?: string | null;
+            verdict?: string | null;
+            status?: string | null;
+        };
         errors?: Record<string, string>;
     } = $props();
 
-    let scanUrl = $state('');
-    let scanCriticality = $state('medium');
-    let scanNotes = $state('');
+    let scanUrl = $state("");
+    let scanCriticality = $state("medium");
+    let scanNotes = $state("");
     let isScanning = $state(false);
 
-    let search = $state(filters.search ?? '');
-    let verdict = $state(filters.verdict ?? '');
-    let status = $state(filters.status ?? '');
+    let search = $state(filters.search ?? "");
+    let verdict = $state(filters.verdict ?? "");
+    let status = $state(filters.status ?? "");
 
     const criticalityOptions = [
-        { value: 'critical', label: 'Critical Asset (A = 5)' },
-        { value: 'high', label: 'High Criticality (A = 4)' },
-        { value: 'medium', label: 'Medium Criticality (A = 3)' },
-        { value: 'low', label: 'Low Criticality (A = 2)' },
+        { value: "critical", label: "Critical Asset (A = 5)" },
+        { value: "high", label: "High Criticality (A = 4)" },
+        { value: "medium", label: "Medium Criticality (A = 3)" },
+        { value: "low", label: "Low Criticality (A = 2)" },
     ];
 
     const verdictOptions = [
-        { value: '', label: 'All Verdicts' },
-        { value: 'critical', label: 'Critical' },
-        { value: 'high', label: 'High' },
-        { value: 'medium', label: 'Medium' },
-        { value: 'low', label: 'Low' },
-        { value: 'safe', label: 'Safe' },
+        { value: "", label: "All Verdicts" },
+        { value: "critical", label: "Critical" },
+        { value: "high", label: "High" },
+        { value: "medium", label: "Medium" },
+        { value: "low", label: "Low" },
+        { value: "safe", label: "Safe" },
     ];
 
     let isFirstRun = true;
@@ -140,9 +165,9 @@
     });
 
     function clearFilters() {
-        search = '';
-        verdict = '';
-        status = '';
+        search = "";
+        verdict = "";
+        status = "";
     }
 
     function handleScanSubmit(e: SubmitEvent) {
@@ -164,14 +189,17 @@
         );
     }
 
-    function getVerdictVariant(v: string): 'critical' | 'high' | 'medium' | 'low' | 'active' | 'default' {
-        if (v === 'critical' || v === 'high' || v === 'medium' || v === 'low') return v;
-        if (v === 'safe') return 'active';
-        return 'default';
+    function getVerdictVariant(
+        v: string,
+    ): "critical" | "high" | "medium" | "low" | "active" | "default" {
+        if (v === "critical" || v === "high" || v === "medium" || v === "low")
+            return v;
+        if (v === "safe") return "active";
+        return "default";
     }
 
     function formatDate(iso: string | null): string {
-        if (!iso) return '-';
+        if (!iso) return "-";
         return new Date(iso).toLocaleString();
     }
 </script>
@@ -185,83 +213,121 @@
     />
 
     <!-- Primary Automated URL Submission Deck -->
-    <form onsubmit={handleScanSubmit} class="tr-panel p-5 border-[#38BDF8]/25 space-y-4">
-        <div class="grid grid-cols-1 gap-4 lg:grid-cols-12 items-end">
-            <div class="lg:col-span-6 space-y-1.5">
-                <Label for="scan-url" class="text-xs font-medium text-[#CBD5E1]">Target Website URL</Label>
-                <div class="relative">
-                    <Search class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 size-4 text-[#6B7280]" />
-                    <Input
-                        id="scan-url"
-                        type="text"
-                        placeholder="https://example.com/login"
-                        bind:value={scanUrl}
-                        class="h-10 pl-9 font-mono"
-                        required
-                    />
+    {#if canSubmitScan}
+        <form
+            onsubmit={handleScanSubmit}
+            class="tr-panel p-5 border-[#38BDF8]/25 space-y-4"
+        >
+            <div class="grid grid-cols-1 gap-4 lg:grid-cols-12 items-end">
+                <div class="lg:col-span-6 space-y-1.5">
+                    <Label
+                        for="scan-url"
+                        class="text-xs font-medium text-[#CBD5E1]"
+                        >Target Website URL</Label
+                    >
+                    <div class="relative">
+                        <Search
+                            class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 size-4 text-[#6B7280]"
+                        />
+                        <Input
+                            id="scan-url"
+                            type="text"
+                            placeholder="https://example.com/login"
+                            bind:value={scanUrl}
+                            class="h-10 pl-9 font-mono"
+                            required
+                        />
+                    </div>
+                </div>
+
+                <div class="lg:col-span-4 space-y-1.5">
+                    <Label class="text-xs font-medium text-[#CBD5E1]"
+                        >Target Asset Criticality</Label
+                    >
+                    <Select type="single" bind:value={scanCriticality}>
+                        <SelectTrigger class="h-10 w-full">
+                            {criticalityOptions.find(
+                                (o) => o.value === scanCriticality,
+                            )?.label ?? "Medium Criticality (A = 3)"}
+                        </SelectTrigger>
+                        <SelectContent>
+                            {#each criticalityOptions as opt (opt.value)}
+                                <SelectItem value={opt.value}
+                                    >{opt.label}</SelectItem
+                                >
+                            {/each}
+                        </SelectContent>
+                    </Select>
+                </div>
+
+                <div class="lg:col-span-2">
+                    <Button
+                        type="submit"
+                        class="h-10 w-full"
+                        disabled={isScanning}
+                    >
+                        <span
+                            >{isScanning ? "Scanning..." : "Scan Website"}</span
+                        >
+                        <ArrowRight class="size-3.5" />
+                    </Button>
                 </div>
             </div>
 
-            <div class="lg:col-span-4 space-y-1.5">
-                <Label class="text-xs font-medium text-[#CBD5E1]">Target Asset Criticality</Label>
-                <Select type="single" bind:value={scanCriticality}>
-                    <SelectTrigger class="h-10 w-full">
-                        {criticalityOptions.find((o) => o.value === scanCriticality)?.label ?? 'Medium Criticality (A = 3)'}
-                    </SelectTrigger>
-                    <SelectContent>
-                        {#each criticalityOptions as opt (opt.value)}
-                            <SelectItem value={opt.value}>{opt.label}</SelectItem>
-                        {/each}
-                    </SelectContent>
-                </Select>
+            <div
+                class="flex flex-col md:flex-row md:items-center justify-between gap-3 border-t border-white/[0.06] pt-3.5"
+            >
+                <Input
+                    type="text"
+                    placeholder="Optional analyst context or investigation note..."
+                    bind:value={scanNotes}
+                    class="md:max-w-md h-9 text-xs"
+                />
+                <span class="font-mono text-[11px] text-[#6B7280]">
+                    Pipeline: SSRF Guard → Passive Analyzers → VirusTotal →
+                    Findings &amp; Risk Score
+                </span>
             </div>
 
-            <div class="lg:col-span-2">
-                <Button type="submit" class="h-10 w-full" disabled={isScanning}>
-                    <span>{isScanning ? 'Scanning...' : 'Scan Website'}</span>
-                    <ArrowRight class="size-3.5" />
-                </Button>
-            </div>
-        </div>
-
-        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 border-t border-white/[0.06] pt-3.5">
-            <Input
-                type="text"
-                placeholder="Optional analyst context or investigation note..."
-                bind:value={scanNotes}
-                class="md:max-w-md h-9 text-xs"
-            />
-            <span class="font-mono text-[11px] text-[#6B7280]">
-                Pipeline: SSRF Guard → Passive Analyzers → VirusTotal → Findings &amp; Risk Score
-            </span>
-        </div>
-
-        {#if errors?.url}
-            <FormFieldError id="scan-url-error" message={errors.url} />
-        {/if}
-    </form>
+            {#if errors?.url}
+                <FormFieldError id="scan-url-error" message={errors.url} />
+            {/if}
+        </form>
+    {/if}
 
     <!-- Verdict KPI Rail -->
-    <div class="tr-panel grid grid-cols-2 sm:grid-cols-5 divide-y sm:divide-y-0 sm:divide-x divide-white/[0.07] overflow-hidden">
+    <div
+        class="tr-panel grid grid-cols-2 sm:grid-cols-5 divide-y sm:divide-y-0 sm:divide-x divide-white/[0.07] overflow-hidden"
+    >
         <div class="p-4 space-y-0.5">
             <div class="text-xs font-medium text-[#98A2B3]">Total Scans</div>
-            <div class="font-mono text-2xl font-bold text-[#F4F6FB] tr-tabular">{verdictCounts.total}</div>
+            <div class="font-mono text-2xl font-bold text-[#F4F6FB] tr-tabular">
+                {verdictCounts.total}
+            </div>
         </div>
         <div class="p-4 space-y-0.5">
             <div class="text-xs font-medium text-[#98A2B3]">Safe Verdict</div>
-            <div class="font-mono text-2xl font-bold text-[#34D399] tr-tabular">{verdictCounts.safe}</div>
+            <div class="font-mono text-2xl font-bold text-[#34D399] tr-tabular">
+                {verdictCounts.safe}
+            </div>
         </div>
         <div class="p-4 space-y-0.5">
             <div class="text-xs font-medium text-[#98A2B3]">Critical Risk</div>
-            <div class="font-mono text-2xl font-bold text-[#F43F5E] tr-tabular">{verdictCounts.critical}</div>
+            <div class="font-mono text-2xl font-bold text-[#F43F5E] tr-tabular">
+                {verdictCounts.critical}
+            </div>
         </div>
         <div class="p-4 space-y-0.5">
             <div class="text-xs font-medium text-[#98A2B3]">High Risk</div>
-            <div class="font-mono text-2xl font-bold text-[#FB923C] tr-tabular">{verdictCounts.high}</div>
+            <div class="font-mono text-2xl font-bold text-[#FB923C] tr-tabular">
+                {verdictCounts.high}
+            </div>
         </div>
         <div class="p-4 space-y-0.5">
             <div class="text-xs font-medium text-[#98A2B3]">Medium Risk</div>
-            <div class="font-mono text-2xl font-bold text-[#FBBF24] tr-tabular">{verdictCounts.medium}</div>
+            <div class="font-mono text-2xl font-bold text-[#FBBF24] tr-tabular">
+                {verdictCounts.medium}
+            </div>
         </div>
     </div>
 
@@ -269,7 +335,9 @@
     <FilterBar>
         <div class="grid grid-cols-1 gap-4 md:grid-cols-12 items-end">
             <div class="md:col-span-6 space-y-1.5">
-                <Label for="search" class="text-xs font-medium text-[#98A2B3]">Search Scan History</Label>
+                <Label for="search" class="text-xs font-medium text-[#98A2B3]"
+                    >Search Scan History</Label
+                >
                 <Input
                     id="search"
                     type="text"
@@ -279,14 +347,18 @@
             </div>
 
             <div class="md:col-span-4 space-y-1.5">
-                <Label class="text-xs font-medium text-[#98A2B3]">Verdict</Label>
+                <Label class="text-xs font-medium text-[#98A2B3]">Verdict</Label
+                >
                 <Select type="single" bind:value={verdict}>
                     <SelectTrigger class="w-full">
-                        {verdictOptions.find((o) => o.value === verdict)?.label ?? 'All Verdicts'}
+                        {verdictOptions.find((o) => o.value === verdict)
+                            ?.label ?? "All Verdicts"}
                     </SelectTrigger>
                     <SelectContent>
                         {#each verdictOptions as opt (opt.value)}
-                            <SelectItem value={opt.value}>{opt.label}</SelectItem>
+                            <SelectItem value={opt.value}
+                                >{opt.label}</SelectItem
+                            >
                         {/each}
                     </SelectContent>
                 </Select>
@@ -330,34 +402,68 @@
                         {#each scans.data as item (item.id)}
                             <tr>
                                 <td data-label="Scan #">
-                                    <Link href={show({ scan: item.id })} class="font-mono text-xs font-semibold text-[#38BDF8] hover:underline">
+                                    <Link
+                                        href={show({ scan: item.id })}
+                                        class="font-mono text-xs font-semibold text-[#38BDF8] hover:underline"
+                                    >
                                         {item.scan_number}
                                     </Link>
                                 </td>
                                 <td data-label="Website / Domain">
-                                    <div class="font-medium text-[#F4F6FB]">{item.domain}</div>
-                                    <div class="max-w-[300px] truncate font-mono text-xs text-[#6B7280]">{item.normalized_url}</div>
+                                    <div class="font-medium text-[#F4F6FB]">
+                                        {item.domain}
+                                    </div>
+                                    <div
+                                        class="max-w-[300px] truncate font-mono text-xs text-[#6B7280]"
+                                    >
+                                        {item.normalized_url}
+                                    </div>
                                 </td>
                                 <td data-label="Verdict">
-                                    <ThreatBadge variant={getVerdictVariant(item.verdict)} size="sm">
+                                    <ThreatBadge
+                                        variant={getVerdictVariant(
+                                            item.verdict,
+                                        )}
+                                        size="sm"
+                                    >
                                         {item.verdict}
                                     </ThreatBadge>
                                 </td>
-                                <td data-label="Risk Score" class="font-mono text-xs font-semibold text-[#F4F6FB] tr-tabular">
-                                    {item.risk_score !== null ? `${Number(item.risk_score).toFixed(1)} / 100` : '-'}
+                                <td
+                                    data-label="Risk Score"
+                                    class="font-mono text-xs font-semibold text-[#F4F6FB] tr-tabular"
+                                >
+                                    {item.risk_score !== null
+                                        ? `${Number(item.risk_score).toFixed(1)} / 100`
+                                        : "-"}
                                 </td>
-                                <td data-label="Findings" class="font-mono text-xs text-[#CBD5E1] tr-tabular">
+                                <td
+                                    data-label="Findings"
+                                    class="font-mono text-xs text-[#CBD5E1] tr-tabular"
+                                >
                                     {item.findings_count}
                                 </td>
-                                <td data-label="HTTP" class="font-mono text-xs text-[#98A2B3] tr-tabular">
-                                    {item.http_status_code ?? '-'}
+                                <td
+                                    data-label="HTTP"
+                                    class="font-mono text-xs text-[#98A2B3] tr-tabular"
+                                >
+                                    {item.http_status_code ?? "-"}
                                 </td>
-                                <td data-label="Completed" class="text-xs text-[#98A2B3] tr-tabular">
-                                    {formatDate(item.completed_at ?? item.created_at)}
+                                <td
+                                    data-label="Completed"
+                                    class="text-xs text-[#98A2B3] tr-tabular"
+                                >
+                                    {formatDate(
+                                        item.completed_at ?? item.created_at,
+                                    )}
                                 </td>
                                 <td data-label="Report" class="text-right">
                                     <Link href={show({ scan: item.id })}>
-                                        <Button variant="ghost" size="sm" class="text-[#38BDF8] hover:text-[#7DD3FC]">
+                                        <Button
+                                            variant="ghost"
+                                            size="sm"
+                                            class="text-[#38BDF8] hover:text-[#7DD3FC]"
+                                        >
                                             Inspect
                                         </Button>
                                     </Link>

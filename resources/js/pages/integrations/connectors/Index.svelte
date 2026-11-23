@@ -1,14 +1,14 @@
 <script module lang="ts">
-    import { index } from '@/routes/integrations';
+    import { index } from "@/routes/integrations";
 
     export const layout = {
         breadcrumbs: [
             {
-                title: 'Integrations',
+                title: "Integrations",
                 href: index(),
             },
             {
-                title: 'Connectors',
+                title: "Connectors",
                 href: index(),
             },
         ],
@@ -16,18 +16,26 @@
 </script>
 
 <script lang="ts">
-    import { Link, router } from '@inertiajs/svelte';
-    import { Cpu } from '@lucide/svelte';
-    import AppHead from '@/components/AppHead.svelte';
-    import EmptyState from '@/components/threatradar/EmptyState.svelte';
-    import ResponsiveTable from '@/components/threatradar/ResponsiveTable.svelte';
-    import ThreatBadge from '@/components/threatradar/ThreatBadge.svelte';
-    import { Button } from '@/components/ui/button';
-    import { Input } from '@/components/ui/input';
-    import { Label } from '@/components/ui/label';
-    import { Select, SelectContent, SelectItem, SelectTrigger } from '@/components/ui/select';
-    import { debounce } from '@/lib/utils';
-    import { create, edit, show } from '@/routes/integrations';
+    import { Link, page, router } from "@inertiajs/svelte";
+    import { Cpu } from "@lucide/svelte";
+    import AppHead from "@/components/AppHead.svelte";
+    import EmptyState from "@/components/threatradar/EmptyState.svelte";
+    import ResponsiveTable from "@/components/threatradar/ResponsiveTable.svelte";
+    import ThreatBadge from "@/components/threatradar/ThreatBadge.svelte";
+    import { Button } from "@/components/ui/button";
+    import { Input } from "@/components/ui/input";
+    import { Label } from "@/components/ui/label";
+    import {
+        Select,
+        SelectContent,
+        SelectItem,
+        SelectTrigger,
+    } from "@/components/ui/select";
+    import { can } from "@/lib/permissions";
+    import { debounce } from "@/lib/utils";
+    import { create, edit, show } from "@/routes/integrations";
+
+    const userPermissions = $derived(page.props.auth?.permissions ?? []);
 
     interface IntegrationItem {
         id: number;
@@ -60,23 +68,27 @@
         filters = {},
     }: {
         integrations: Pagination;
-        filters: { search?: string | null; provider?: string | null; status?: string | null };
+        filters: {
+            search?: string | null;
+            provider?: string | null;
+            status?: string | null;
+        };
     } = $props();
 
-    let search = $state(filters.search ?? '');
-    let provider = $state(filters.provider ?? '');
-    let status = $state(filters.status ?? '');
+    let search = $state(filters.search ?? "");
+    let provider = $state(filters.provider ?? "");
+    let status = $state(filters.status ?? "");
 
     const providerOptions = [
-        { value: '', label: 'All Providers' },
-        { value: 'virustotal', label: 'VirusTotal' },
+        { value: "", label: "All Providers" },
+        { value: "virustotal", label: "VirusTotal" },
     ];
 
     const statusOptions = [
-        { value: '', label: 'All Statuses' },
-        { value: 'active', label: 'Active' },
-        { value: 'inactive', label: 'Inactive' },
-        { value: 'error', label: 'Error' },
+        { value: "", label: "All Statuses" },
+        { value: "active", label: "Active" },
+        { value: "inactive", label: "Inactive" },
+        { value: "error", label: "Error" },
     ];
 
     let isFirstRun = true;
@@ -93,7 +105,7 @@
                 provider: provider || undefined,
                 status: status || undefined,
             },
-            { preserveState: true, replace: true }
+            { preserveState: true, replace: true },
         );
     }, 300);
 
@@ -105,14 +117,14 @@
     });
 
     function clearFilters() {
-        search = '';
-        provider = '';
-        status = '';
+        search = "";
+        provider = "";
+        status = "";
     }
 
     function formatDate(iso: string | null): string {
         if (!iso) {
-            return 'Never';
+            return "Never";
         }
         return new Date(iso).toLocaleString();
     }
@@ -122,10 +134,10 @@
         return found ? found.label : val;
     }
 
-    function getStatusVariant(val: string): 'active' | 'critical' | 'default' {
-        if (val === 'active') return 'active';
-        if (val === 'error') return 'critical';
-        return 'default';
+    function getStatusVariant(val: string): "active" | "critical" | "default" {
+        if (val === "active") return "active";
+        if (val === "error") return "critical";
+        return "default";
     }
 </script>
 
@@ -136,12 +148,15 @@
         <div>
             <h1 class="page-title">Integrations</h1>
             <p class="page-subtitle">
-                Manage external SIEM connectors, Wazuh managers, and webhook endpoints
+                Manage external SIEM connectors, Wazuh managers, and webhook
+                endpoints
             </p>
         </div>
-        <Link href={create()}>
-            <Button class="btn-primary">Add Integration</Button>
-        </Link>
+        {#if can(userPermissions, "integrations.manage")}
+            <Link href={create()}>
+                <Button class="btn-primary">Add Integration</Button>
+            </Link>
+        {/if}
     </div>
 
     <div class="filter-panel">
@@ -161,11 +176,14 @@
                 <Label>Provider</Label>
                 <Select type="single" bind:value={provider}>
                     <SelectTrigger class="glass-select">
-                        {providerOptions.find((o) => o.value === provider)?.label ?? 'All Providers'}
+                        {providerOptions.find((o) => o.value === provider)
+                            ?.label ?? "All Providers"}
                     </SelectTrigger>
                     <SelectContent>
                         {#each providerOptions as opt (opt.value)}
-                            <SelectItem value={opt.value}>{opt.label}</SelectItem>
+                            <SelectItem value={opt.value}
+                                >{opt.label}</SelectItem
+                            >
                         {/each}
                     </SelectContent>
                 </Select>
@@ -175,18 +193,25 @@
                 <Label>Status</Label>
                 <Select type="single" bind:value={status}>
                     <SelectTrigger class="glass-select">
-                        {statusOptions.find((o) => o.value === status)?.label ?? 'All Statuses'}
+                        {statusOptions.find((o) => o.value === status)?.label ??
+                            "All Statuses"}
                     </SelectTrigger>
                     <SelectContent>
                         {#each statusOptions as opt (opt.value)}
-                            <SelectItem value={opt.value}>{opt.label}</SelectItem>
+                            <SelectItem value={opt.value}
+                                >{opt.label}</SelectItem
+                            >
                         {/each}
                     </SelectContent>
                 </Select>
             </div>
 
             <div class="filter-actions">
-                <Button variant="outline" onclick={clearFilters} class="btn-clear">Reset</Button>
+                <Button
+                    variant="outline"
+                    onclick={clearFilters}
+                    class="btn-clear">Reset</Button
+                >
             </div>
         </div>
     </div>
@@ -223,21 +248,43 @@
                         {#each integrations.data as item (item.id)}
                             <tr>
                                 <td data-label="Connector">
-                                    <Link href={show({ integration: item.id })} class="row-link">
+                                    <Link
+                                        href={show({ integration: item.id })}
+                                        class="row-link"
+                                    >
                                         {item.name}
                                     </Link>
                                 </td>
                                 <td data-label="Provider">
-                                    <span class="provider-pill">{formatProvider(item.provider)}</span>
+                                    <span class="provider-pill"
+                                        >{formatProvider(item.provider)}</span
+                                    >
                                 </td>
                                 <td data-label="Status">
-                                    <ThreatBadge variant={getStatusVariant(item.status)}>{item.status}</ThreatBadge>
+                                    <ThreatBadge
+                                        variant={getStatusVariant(item.status)}
+                                        >{item.status}</ThreatBadge
+                                    >
                                 </td>
-                                <td class="num-cell tr-tabular" data-label="Sources">{item.sources_count}</td>
-                                <td class="date-cell" data-label="Last Connected">{formatDate(item.last_connected_at)}</td>
+                                <td
+                                    class="num-cell tr-tabular"
+                                    data-label="Sources"
+                                    >{item.sources_count}</td
+                                >
+                                <td
+                                    class="date-cell"
+                                    data-label="Last Connected"
+                                    >{formatDate(item.last_connected_at)}</td
+                                >
                                 <td class="actions-cell" data-label="Actions">
-                                    <Link href={show({ integration: item.id })} class="action-link">View</Link>
-                                    <Link href={edit({ integration: item.id })} class="action-link">Edit</Link>
+                                    <Link
+                                        href={show({ integration: item.id })}
+                                        class="action-link">View</Link
+                                    >
+                                    <Link
+                                        href={edit({ integration: item.id })}
+                                        class="action-link">Edit</Link
+                                    >
                                 </td>
                             </tr>
                         {/each}
@@ -248,7 +295,8 @@
             {#if integrations.last_page > 1}
                 <div class="pagination-bar">
                     <span class="pagination-info">
-                        Showing {integrations.from ?? 0} to {integrations.to ?? 0} of {integrations.total} connectors
+                        Showing {integrations.from ?? 0} to {integrations.to ??
+                            0} of {integrations.total} connectors
                     </span>
                     <div class="pagination-links">
                         {#each integrations.links as link, i (i)}
@@ -257,7 +305,13 @@
                                 class="page-btn"
                                 class:active={link.active}
                                 disabled={!link.url}
-                                onclick={() => link.url && router.get(link.url, {}, { preserveState: true })}
+                                onclick={() =>
+                                    link.url &&
+                                    router.get(
+                                        link.url,
+                                        {},
+                                        { preserveState: true },
+                                    )}
                             >
                                 {@html link.label}
                             </button>
