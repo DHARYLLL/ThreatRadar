@@ -96,7 +96,14 @@ test('public quick scan returns flash summary for guest visitors and blocks ssrf
 
     $this->post(route('scans.quick'), ['url' => 'https://example.com'])
         ->assertSessionHasNoErrors()
-        ->assertSessionHas('quick_scan_result');
+        ->assertSessionHas('quick_scan_result', function (array $result): bool {
+            return ($result['normalized_url'] ?? null) === 'https://example.com/'
+                && array_key_exists('summary', $result)
+                && array_key_exists('findings', $result)
+                && array_key_exists('http_status_code', $result)
+                && array_key_exists('final_url', $result)
+                && ! array_key_exists('id', $result);
+        });
 });
 
 test('authenticated user can escalate a completed url scan into an incident', function () {

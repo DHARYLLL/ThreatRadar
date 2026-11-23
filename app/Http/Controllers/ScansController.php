@@ -102,10 +102,12 @@ class ScansController extends Controller
             return redirect()->route('scans.show', $scan);
         }
 
+        $scan->load('findings.category:id,name');
+
         return back()->with('quick_scan_result', [
-            'id' => $scan->id,
             'scan_number' => $scan->scan_number,
             'normalized_url' => $scan->normalized_url,
+            'final_url' => $scan->final_url,
             'domain' => $scan->domain,
             'resolved_ip' => $scan->resolved_ip,
             'http_status_code' => $scan->http_status_code,
@@ -114,6 +116,12 @@ class ScansController extends Controller
             'findings_count' => $scan->findings_count,
             'completed_at' => $scan->completed_at?->toIso8601String(),
             'summary' => $scan->scan_summary,
+            'findings' => $scan->findings->map(static fn ($finding): array => [
+                'title' => $finding->title,
+                'description' => $finding->description,
+                'severity' => $finding->severity,
+                'category' => $finding->category?->name,
+            ])->values()->all(),
         ]);
     }
 
