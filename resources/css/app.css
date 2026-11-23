@@ -81,6 +81,49 @@
 }
 
 :root {
+    color-scheme: light;
+    accent-color: #0284c7;
+    --scrollbar-thumb: rgba(100, 116, 139, 0.35);
+    --scrollbar-track: #f1f5f9;
+    scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+
+    --background: #f4f7fb;
+    --foreground: #0f172a;
+    --card: #ffffff;
+    --card-foreground: #0f172a;
+    --popover: #ffffff;
+    --popover-foreground: #0f172a;
+    --primary: #0284c7;
+    --primary-foreground: #ffffff;
+    --secondary: #e8eef6;
+    --secondary-foreground: #1e293b;
+    --muted: #eaf0f7;
+    --muted-foreground: #475569;
+    --accent: rgba(2, 132, 199, 0.12);
+    --accent-foreground: #0f172a;
+    --destructive: #e11d48;
+    --destructive-foreground: #ffffff;
+    --border: rgba(15, 23, 42, 0.11);
+    --input: rgba(15, 23, 42, 0.16);
+    --ring: #0284c7;
+    --radius: 0.5rem;
+
+    --sidebar: #ffffff;
+    --sidebar-foreground: #0f172a;
+    --sidebar-primary: #0284c7;
+    --sidebar-primary-foreground: #ffffff;
+    --sidebar-accent: rgba(2, 132, 199, 0.1);
+    --sidebar-accent-foreground: #0369a1;
+    --sidebar-border: rgba(15, 23, 42, 0.09);
+    --sidebar-ring: #0284c7;
+
+    --tr-input-bg: #f8fafc;
+    --tr-table-head: #f1f5f9;
+    --tr-row-hover: rgba(2, 132, 199, 0.06);
+    --tr-panel-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
+}
+
+.dark {
     color-scheme: dark;
     accent-color: #38bdf8;
     --scrollbar-thumb: rgba(148, 163, 184, 0.28);
@@ -106,7 +149,6 @@
     --border: rgba(255, 255, 255, 0.09);
     --input: rgba(255, 255, 255, 0.14);
     --ring: #38bdf8;
-    --radius: 0.5rem;
 
     --sidebar: #0a0d16;
     --sidebar-foreground: #f4f6fb;
@@ -116,38 +158,11 @@
     --sidebar-accent-foreground: #38bdf8;
     --sidebar-border: rgba(255, 255, 255, 0.08);
     --sidebar-ring: #38bdf8;
-}
 
-.dark {
-    color-scheme: dark;
-    --background: #07090f;
-    --foreground: #f4f6fb;
-    --card: #0e131f;
-    --card-foreground: #f4f6fb;
-    --popover: #141b2b;
-    --popover-foreground: #f4f6fb;
-    --primary: #38bdf8;
-    --primary-foreground: #031525;
-    --secondary: #141b2b;
-    --secondary-foreground: #cbd5e1;
-    --muted: #111827;
-    --muted-foreground: #98a2b3;
-    --accent: rgba(56, 189, 248, 0.14);
-    --accent-foreground: #f4f6fb;
-    --destructive: #f43f5e;
-    --destructive-foreground: #ffffff;
-    --border: rgba(255, 255, 255, 0.09);
-    --input: rgba(255, 255, 255, 0.14);
-    --ring: #38bdf8;
-
-    --sidebar: #0a0d16;
-    --sidebar-foreground: #f4f6fb;
-    --sidebar-primary: #38bdf8;
-    --sidebar-primary-foreground: #031525;
-    --sidebar-accent: rgba(56, 189, 248, 0.12);
-    --sidebar-accent-foreground: #38bdf8;
-    --sidebar-border: rgba(255, 255, 255, 0.08);
-    --sidebar-ring: #38bdf8;
+    --tr-input-bg: #090d16;
+    --tr-table-head: #0b101b;
+    --tr-row-hover: rgba(56, 189, 248, 0.045);
+    --tr-panel-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
 }
 
 @layer base {
@@ -156,23 +171,31 @@
     }
 
     body {
-        @apply bg-[#07090F] text-[#F4F6FB] font-sans antialiased;
+        @apply bg-background text-foreground font-sans antialiased;
+        background-image: radial-gradient(
+            ellipse 70% 42% at 50% -6%,
+            rgba(2, 132, 199, 0.07) 0%,
+            transparent 65%
+        );
+        background-attachment: fixed;
+        caret-color: var(--primary);
+    }
+
+    .dark body {
         background-image: radial-gradient(
             ellipse 70% 42% at 50% -6%,
             rgba(0, 102, 245, 0.1) 0%,
             transparent 65%
         );
-        background-attachment: fixed;
-        caret-color: #38bdf8;
     }
 
     ::selection {
         background: rgba(56, 189, 248, 0.28);
-        color: #f4f6fb;
+        color: var(--foreground);
     }
 
     :focus-visible {
-        outline: 2px solid #38bdf8;
+        outline: 2px solid var(--ring);
         outline-offset: 2px;
     }
 
@@ -196,16 +219,16 @@
     }
 
     ::-webkit-scrollbar-thumb {
-        background: rgba(148, 163, 184, 0.28);
+        background: var(--scrollbar-thumb);
         border-radius: 999px;
     }
 
     ::-webkit-scrollbar-track {
-        background: #07090f;
+        background: var(--scrollbar-track);
     }
 }
 
-/* Unified ThreatRadar Obsidian Instrument Primitives */
+/* Unified ThreatRadar Instrument Primitives (Light & Dark aware) */
 .tr-page {
     width: 100%;
     max-width: 1380px;
@@ -225,41 +248,49 @@
 
 .tr-surface,
 .tr-panel {
-    background: #0e131f;
-    border: 1px solid rgba(255, 255, 255, 0.08);
+    background: var(--card);
+    color: var(--card-foreground);
+    border: 1px solid var(--border);
     border-radius: 12px;
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+    box-shadow: var(--tr-panel-shadow);
 }
 
 .tr-elevated {
-    background: #141b2b;
-    border: 1px solid rgba(255, 255, 255, 0.12);
+    background: var(--popover);
+    color: var(--popover-foreground);
+    border: 1px solid var(--border);
     border-radius: 12px;
+    box-shadow:
+        var(--tr-panel-shadow),
+        0 18px 40px -14px rgba(15, 23, 42, 0.16);
+}
+
+.dark .tr-elevated {
     box-shadow:
         inset 0 1px 0 rgba(255, 255, 255, 0.05),
         0 18px 40px -14px rgba(0, 0, 0, 0.72);
 }
 
 .tr-input {
-    background: #090d16 !important;
-    border: 1px solid rgba(255, 255, 255, 0.14) !important;
+    background: var(--tr-input-bg) !important;
+    border: 1px solid var(--input) !important;
     border-radius: 8px !important;
-    color: #f4f6fb !important;
+    color: var(--foreground) !important;
     transition: border-color 150ms ease, box-shadow 150ms ease;
 }
 
 .tr-input:hover {
-    border-color: rgba(255, 255, 255, 0.24) !important;
+    border-color: var(--ring) !important;
 }
 
 .tr-input:focus-visible {
-    border-color: #38bdf8 !important;
+    border-color: var(--ring) !important;
     box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.18) !important;
 }
 
 .tr-btn-primary {
-    background: #38bdf8 !important;
-    color: #031525 !important;
+    background: var(--primary) !important;
+    color: var(--primary-foreground) !important;
     font-weight: 600 !important;
     border: 1px solid transparent !important;
     border-radius: 8px !important;
@@ -267,7 +298,7 @@
 }
 
 .tr-btn-primary:hover {
-    background: #5cc9fa !important;
+    filter: brightness(1.08);
 }
 
 .tr-btn-primary:active {
@@ -275,17 +306,16 @@
 }
 
 .tr-btn-secondary {
-    background: #141b2b !important;
-    color: #f4f6fb !important;
-    border: 1px solid rgba(255, 255, 255, 0.14) !important;
+    background: var(--secondary) !important;
+    color: var(--secondary-foreground) !important;
+    border: 1px solid var(--border) !important;
     border-radius: 8px !important;
     font-weight: 500 !important;
     transition: background-color 150ms ease, border-color 150ms ease;
 }
 
 .tr-btn-secondary:hover {
-    background: #1b2438 !important;
-    border-color: rgba(255, 255, 255, 0.24) !important;
+    filter: brightness(0.97);
 }
 
 .tr-tabular {
@@ -296,10 +326,49 @@
     font-family: var(--font-mono);
 }
 
+/* Light mode harmonization for pages carrying Obsidian hex utilities */
+html:not(.dark) [class*="bg-[#07090F]"],
+html:not(.dark) [class*="bg-[#090D16]"] {
+    background-color: #f8fafc !important;
+}
+
+html:not(.dark) [class*="bg-[#0A0D16]"],
+html:not(.dark) [class*="bg-[#0E131F]"] {
+    background-color: #ffffff !important;
+}
+
+html:not(.dark) [class*="bg-[#141B2B]"] {
+    background-color: #eef2f7 !important;
+}
+
+html:not(.dark) [class*="text-[#F4F6FB]"] {
+    color: #0f172a !important;
+}
+
+html:not(.dark) [class*="text-[#CBD5E1]"] {
+    color: #334155 !important;
+}
+
+html:not(.dark) [class*="text-[#98A2B3]"] {
+    color: #475569 !important;
+}
+
+html:not(.dark) [class*="text-[#6B7280]"] {
+    color: #64748b !important;
+}
+
+html:not(.dark) [class*="border-white/"] {
+    border-color: rgba(15, 23, 42, 0.11) !important;
+}
+
+html:not(.dark) [class*="divide-white/"] > :not(:last-child) {
+    border-color: rgba(15, 23, 42, 0.08) !important;
+}
+
 @media (prefers-reduced-transparency: reduce) {
     .tr-surface,
     .tr-panel {
-        background: #0e131f;
+        background: var(--card);
         backdrop-filter: none;
         -webkit-backdrop-filter: none;
     }

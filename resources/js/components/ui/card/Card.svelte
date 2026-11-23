@@ -11,6 +11,6 @@
     } = $props();
 </script>
 
-<div data-slot="card" class={cn('bg-[#0E131F] text-[#F4F6FB] flex flex-col gap-6 rounded-xl border border-white/[0.08] py-6 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]', className)}>
+<div data-slot="card" class={cn('bg-card text-card-foreground flex flex-col gap-6 rounded-xl border border-border py-6 shadow-xs', className)}>
     {@render children?.()}
 </div>

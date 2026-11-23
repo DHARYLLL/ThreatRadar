@@ -52,7 +52,7 @@
 {#if open()}
     <div
         class={cn(
-            'absolute z-50 min-w-48 rounded-lg border border-white/14 bg-[#141B2B]/98 p-1.5 text-[#F4F6FB] backdrop-blur-md shadow-[0_18px_42px_-12px_rgba(0,0,0,0.8)]',
+            'absolute z-50 min-w-48 rounded-lg border border-border bg-popover p-1.5 text-popover-foreground backdrop-blur-md shadow-lg dark:shadow-[0_18px_42px_-12px_rgba(0,0,0,0.8)]',
             alignClasses[align] ?? alignClasses.start,
             sideClasses[side] ?? sideClasses.bottom,
             className,

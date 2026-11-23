@@ -45,11 +45,13 @@
                     title: 'Dashboard',
                     href: dashboard(),
                     icon: LayoutDashboard,
+                    permission: 'dashboard.view',
                 },
                 {
                     title: 'Link Scanner',
                     href: '/scans',
                     icon: Globe,
+                    permission: 'threats.view',
                 },
             ],
         },
@@ -60,21 +62,25 @@
                     title: 'Threat Findings',
                     href: '/threats/findings',
                     icon: Shield,
+                    permission: 'threats.view',
                 },
                 {
                     title: 'Security Events',
                     href: '/threats/events',
                     icon: Activity,
+                    permission: 'threats.view',
                 },
                 {
                     title: 'Event Correlation',
                     href: '/threats/correlation',
                     icon: GitMerge,
+                    permission: 'correlation.view',
                 },
                 {
                     title: 'Risk Assessments',
                     href: '/threats/risk',
                     icon: Gauge,
+                    permission: 'risk.view',
                 },
             ],
         },
@@ -85,11 +91,13 @@
                     title: 'Incidents',
                     href: '/operations/incidents',
                     icon: Flame,
+                    permission: 'incidents.view',
                 },
                 {
                     title: 'Assets',
                     href: '/operations/assets',
                     icon: Server,
+                    permission: 'assets.view',
                 },
             ],
         },
@@ -100,11 +108,13 @@
                     title: 'Integrations',
                     href: '/integrations',
                     icon: Cpu,
+                    permission: 'integrations.view',
                 },
                 {
                     title: 'Event Sources',
                     href: '/integrations/sources',
                     icon: Radio,
+                    permission: 'integrations.view',
                 },
             ],
         },
@@ -117,6 +127,7 @@
                     icon: ChartBar,
                     isPlanned: true,
                     phase: 'Phase 9',
+                    permission: 'reports.view',
                 },
                 {
                     title: 'Audit Logs',
@@ -124,6 +135,7 @@
                     icon: ScrollText,
                     isPlanned: true,
                     phase: 'Phase 9',
+                    permission: 'audit.view',
                 },
             ],
         },
@@ -134,26 +146,24 @@
                     title: 'Users',
                     href: '/admin/users',
                     icon: Users,
-                    isPlanned: true,
-                    phase: 'Phase 2',
+                    permission: 'users.manage',
                 },
                 {
                     title: 'Roles & Permissions',
                     href: '/admin/roles',
                     icon: KeyRound,
-                    isPlanned: true,
-                    phase: 'Phase 2',
+                    permission: 'roles.manage',
                 },
             ],
         },
     ];
 </script>
 
-<Sidebar collapsible="icon" variant="inset" class="border-r border-white/[0.08] bg-[#0A0D16]">
-    <SidebarHeader class="border-b border-white/[0.08] px-3 py-3">
+<Sidebar collapsible="icon" variant="inset" class="border-r border-sidebar-border bg-sidebar">
+    <SidebarHeader class="border-b border-sidebar-border px-3 py-3">
         <SidebarMenu>
             <SidebarMenuItem>
-                <SidebarMenuButton size="lg" asChild class="hover:bg-white/[0.05] rounded-lg transition-colors">
+                <SidebarMenuButton size="lg" asChild class="hover:bg-accent rounded-lg transition-colors">
                     {#snippet children(props)}
                         <Link
                             {...props}
@@ -172,7 +182,7 @@
         <NavMain groups={navigationGroups} />
     </SidebarContent>
 
-    <SidebarFooter class="border-t border-white/[0.08] p-2.5">
+    <SidebarFooter class="border-t border-sidebar-border p-2.5">
         <NavUser />
     </SidebarFooter>
 </Sidebar>

@@ -3,7 +3,19 @@
     <head>
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
-        <meta name="color-scheme" content="dark">
+        <meta name="color-scheme" content="light dark">
+
+        <script>
+            (function () {
+                const appearance = '{{ $appearance ?? "system" }}';
+                const stored = typeof localStorage !== 'undefined' ? localStorage.getItem('appearance') : null;
+                const mode = stored === 'light' || stored === 'dark' || stored === 'system' ? stored : appearance;
+                const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+                const isDark = mode === 'dark' || (mode === 'system' && prefersDark);
+                document.documentElement.classList.toggle('dark', isDark);
+                document.documentElement.style.colorScheme = isDark ? 'dark' : 'light';
+            })();
+        </script>
 
         <link rel="icon" href="/favicon.ico" sizes="any">
         <link rel="icon" href="/favicon.svg" type="image/svg+xml">

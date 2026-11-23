@@ -59,14 +59,14 @@
     .tr-empty-title {
         font-size: 1rem;
         font-weight: 600;
-        color: #f4f6fb;
+        color: var(--foreground);
     }
 
     .tr-empty-desc {
         max-width: 44ch;
         font-size: 0.875rem;
         line-height: 1.55;
-        color: #98a2b3;
+        color: var(--muted-foreground);
     }
 
     .tr-empty-action {

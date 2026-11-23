@@ -21,35 +21,35 @@
 
     const variantStyles: Record<BadgeType, { container: string; dot: string }> = {
         critical: {
-            container: 'bg-[#F43F5E]/12 text-[#FDA4AF] border-[#F43F5E]/30',
+            container: 'bg-[#F43F5E]/12 text-[#BE123C] dark:text-[#FDA4AF] border-[#F43F5E]/30',
             dot: 'bg-[#F43F5E]',
         },
         high: {
-            container: 'bg-[#FB923C]/12 text-[#FDBA74] border-[#FB923C]/30',
+            container: 'bg-[#FB923C]/12 text-[#C2410C] dark:text-[#FDBA74] border-[#FB923C]/30',
             dot: 'bg-[#FB923C]',
         },
         medium: {
-            container: 'bg-[#FBBF24]/12 text-[#FDE68A] border-[#FBBF24]/30',
+            container: 'bg-[#FBBF24]/15 text-[#A16207] dark:text-[#FDE68A] border-[#FBBF24]/35',
             dot: 'bg-[#FBBF24]',
         },
         low: {
-            container: 'bg-[#38BDF8]/12 text-[#7DD3FC] border-[#38BDF8]/30',
+            container: 'bg-[#38BDF8]/12 text-[#0369A1] dark:text-[#7DD3FC] border-[#38BDF8]/30',
             dot: 'bg-[#38BDF8]',
         },
         active: {
-            container: 'bg-[#34D399]/12 text-[#6EE7B7] border-[#34D399]/30',
+            container: 'bg-[#34D399]/14 text-[#047857] dark:text-[#6EE7B7] border-[#34D399]/35',
             dot: 'bg-[#34D399]',
         },
         planned: {
-            container: 'bg-white/[0.04] text-[#98A2B3] border-white/10',
+            container: 'bg-muted text-muted-foreground border-border',
             dot: 'bg-[#6B7280]',
         },
         system: {
-            container: 'bg-[#38BDF8]/10 text-[#BAE6FD] border-[#38BDF8]/25',
+            container: 'bg-[#38BDF8]/12 text-[#0369A1] dark:text-[#BAE6FD] border-[#38BDF8]/30',
             dot: 'bg-[#38BDF8]',
         },
         default: {
-            container: 'bg-white/[0.04] text-[#CBD5E1] border-white/10',
+            container: 'bg-muted text-secondary-foreground border-border',
             dot: 'bg-[#98A2B3]',
         },
     };

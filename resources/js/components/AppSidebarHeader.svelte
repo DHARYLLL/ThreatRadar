@@ -36,7 +36,7 @@
 </script>
 
 <header
-    class="sticky top-0 z-40 flex h-14 shrink-0 items-center justify-between border-b border-white/[0.08] bg-[#0A0D16]/92 backdrop-blur-md px-4 sm:px-6"
+    class="sticky top-0 z-40 flex h-14 shrink-0 items-center justify-between border-b border-border bg-sidebar/92 backdrop-blur-md px-4 sm:px-6"
 >
     <!-- Left: Sidebar trigger & Breadcrumbs -->
     <div class="flex items-center gap-3 min-w-0">

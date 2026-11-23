@@ -33,7 +33,7 @@
         position: sticky;
         inset-block-start: 0;
         z-index: 2;
-        background: #0b101b;
+        background: var(--tr-table-head);
     }
 
     .tr-table-region :global(th) {
@@ -42,16 +42,16 @@
         font-weight: 600;
         text-transform: uppercase;
         letter-spacing: 0.06em;
-        color: #6b7280;
-        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+        color: var(--muted-foreground);
+        border-bottom: 1px solid var(--border);
         white-space: nowrap;
     }
 
     .tr-table-region :global(td) {
         padding: 0.85rem 1.1rem;
         font-size: 0.875rem;
-        color: #f4f6fb;
-        border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+        color: var(--foreground);
+        border-bottom: 1px solid var(--border);
         vertical-align: middle;
     }
 
@@ -64,7 +64,7 @@
     }
 
     .tr-table-region :global(tbody tr:hover) {
-        background: rgba(56, 189, 248, 0.045);
+        background: var(--tr-row-hover);
     }
 
     @container (width < 640px) {
