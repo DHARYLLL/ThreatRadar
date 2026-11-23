@@ -21,12 +21,16 @@
 
 <script lang="ts">
     import { Link, router } from '@inertiajs/svelte';
+    import AlertTriangle from '@lucide/svelte/icons/alert-triangle';
+    import ArrowLeft from '@lucide/svelte/icons/arrow-left';
+    import CheckCircle2 from '@lucide/svelte/icons/check-circle-2';
+    import Flame from '@lucide/svelte/icons/flame';
+    import ShieldCheck from '@lucide/svelte/icons/shield-check';
+    import XCircle from '@lucide/svelte/icons/x-circle';
     import AppHead from '@/components/AppHead.svelte';
     import ThreatBadge from '@/components/threatradar/ThreatBadge.svelte';
     import { Button } from '@/components/ui/button';
-    import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
     import { show as showAsset } from '@/routes/operations/assets';
-    import { show as showIncident } from '@/routes/operations/incidents';
     import { escalate } from '@/routes/scans';
     import { show as showEvent } from '@/routes/threats/events';
     import { show as showFinding } from '@/routes/threats/findings';
@@ -103,7 +107,25 @@
     const securityHeaders = $derived(summary.security_headers ?? {});
     const ssl = $derived(summary.ssl ?? {});
     const virustotal = $derived(summary.virustotal ?? {});
-    const headerEntries = $derived(Object.entries((securityHeaders.headers ?? {}) as Record<string, { label: string; present: boolean; value: string | null }>));
+    const headerEntries = $derived(
+        Object.entries(
+            (securityHeaders.headers ?? {}) as Record<
+                string,
+                { label: string; present: boolean; value: string | null }
+            >,
+        ),
+    );
+
+    const numericScore = $derived(Math.min(100, Math.max(0, Number(scan.risk_score ?? 0))));
+    const scoreColor = $derived(
+        numericScore >= 80
+            ? '#F43F5E'
+            : numericScore >= 60
+              ? '#FB923C'
+              : numericScore >= 40
+                ? '#FBBF24'
+                : '#34D399',
+    );
 
     function getVerdictVariant(v: string): 'critical' | 'high' | 'medium' | 'low' | 'active' | 'default' {
         if (v === 'critical' || v === 'high' || v === 'medium' || v === 'low') return v;
@@ -112,7 +134,7 @@
     }
 
     function formatDate(iso: string | null): string {
-        if (!iso) return '—';
+        if (!iso) return '-';
         return new Date(iso).toLocaleString();
     }
 
@@ -126,537 +148,322 @@
                 onFinish: () => {
                     isEscalating = false;
                 },
-            }
+            },
         );
     }
 </script>
 
-<AppHead title={`${scan.scan_number} · ${scan.domain}`} />
+<AppHead title={`${scan.scan_number} | ${scan.domain}`} />
 
-<div class="report-shell">
-    <!-- Top Header -->
-    <div class="report-header">
-        <div>
-            <div class="badge-row">
-                <span class="scan-num">{scan.scan_number}</span>
-                <ThreatBadge variant={getVerdictVariant(scan.verdict)}>
-                    VERDICT: {scan.verdict.toUpperCase()}
+<div class="tr-page">
+    <!-- Forensic Report Header -->
+    <div class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between border-b border-white/[0.08] pb-5">
+        <div class="min-w-0 space-y-2">
+            <div class="flex flex-wrap items-center gap-2">
+                <span class="font-mono text-xs font-semibold text-[#38BDF8]">{scan.scan_number}</span>
+                <ThreatBadge variant={getVerdictVariant(scan.verdict)} size="sm">
+                    {scan.verdict}
                 </ThreatBadge>
-                <span class="score-pill">
-                    Risk Score: {scan.risk_score !== null ? Number(scan.risk_score).toFixed(2) : '0.00'} / 100
+                <span class="rounded-md border border-white/10 bg-white/[0.04] px-2 py-0.5 font-mono text-[11px] uppercase text-[#98A2B3]">
+                    {scan.status}
                 </span>
             </div>
-            <h1 class="report-title">{scan.normalized_url}</h1>
-            <p class="report-sub">
-                Domain: <span class="mono">{scan.domain}</span>
-                · Resolved IP: <span class="mono">{scan.resolved_ip ?? 'Unresolved'}</span>
-                · HTTP Status: <span class="mono">{scan.http_status_code ?? 'Offline'}</span>
-                · Completed: {formatDate(scan.completed_at ?? scan.created_at)}
+            <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-[#F4F6FB] break-all">
+                {scan.normalized_url}
+            </h1>
+            <p class="text-xs text-[#98A2B3] tr-tabular">
+                Domain: <span class="font-mono text-[#CBD5E1]">{scan.domain}</span>
+                <span class="mx-1.5 text-white/20">|</span>
+                Resolved IP: <span class="font-mono text-[#CBD5E1]">{scan.resolved_ip ?? 'Unresolved'}</span>
+                <span class="mx-1.5 text-white/20">|</span>
+                Completed: {formatDate(scan.completed_at ?? scan.created_at)}
             </p>
         </div>
 
-        <div class="header-actions">
-            <Button class="btn-primary" onclick={handleEscalate} disabled={isEscalating}>
-                {isEscalating ? 'Escalating...' : 'Escalate to Incident'}
-            </Button>
+        <div class="flex shrink-0 flex-wrap items-center gap-2">
             <Link href={index()}>
-                <Button variant="outline" class="btn-outline">Back to Scanner</Button>
+                <Button variant="secondary" size="sm">
+                    <ArrowLeft class="size-3.5" />
+                    <span>All Scans</span>
+                </Button>
             </Link>
+            <Button
+                variant="destructive"
+                size="sm"
+                onclick={handleEscalate}
+                disabled={isEscalating}
+            >
+                <Flame class="size-3.5" />
+                <span>{isEscalating ? 'Escalating...' : 'Escalate to Incident'}</span>
+            </Button>
         </div>
     </div>
 
-    <!-- Auto-Generated Threat Findings -->
-    <Card class="glass-card">
-        <CardHeader>
-            <CardTitle>Automated Threat Findings ({scan.findings?.length ?? 0})</CardTitle>
-        </CardHeader>
-        <CardContent>
-            {#if !scan.findings || scan.findings.length === 0}
-                <div class="safe-banner">
-                    No threat findings were triggered for this URL. All passive security checks and configured reputation lookups passed.
-                </div>
-            {:else}
-                <div class="findings-list">
-                    {#each scan.findings as f (f.id)}
-                        <div class="finding-item">
-                            <div class="finding-main">
-                                <div class="finding-top">
-                                    <span class="mono-tag">{f.finding_number}</span>
-                                    <ThreatBadge variant={f.severity} size="sm">{f.severity}</ThreatBadge>
-                                    {#if f.category}
-                                        <span class="cat-pill">{f.category.name}</span>
-                                    {/if}
-                                    {#if f.risk_assessments && f.risk_assessments.length > 0}
-                                        <span class="risk-pill">
-                                            R = {Number(f.risk_assessments[0].risk_score).toFixed(1)} ({f.risk_assessments[0].risk_level.toUpperCase()})
-                                        </span>
-                                    {/if}
-                                </div>
-                                <Link href={showFinding({ finding: f.id })} class="finding-title">
-                                    {f.title}
-                                </Link>
-                                <p class="finding-desc">{f.description}</p>
-                            </div>
-                            <div class="finding-actions">
-                                <Link href={showFinding({ finding: f.id })}>
-                                    <Button variant="outline" size="sm" class="btn-outline">Inspect Finding</Button>
-                                </Link>
-                            </div>
-                        </div>
-                    {/each}
-                </div>
-            {/if}
-        </CardContent>
-    </Card>
+    <!-- Risk Score Meter & Diagnostic Summary Rail -->
+    <div class="tr-panel p-5 grid grid-cols-1 gap-5 lg:grid-cols-12 items-center">
+        <div class="lg:col-span-5 space-y-2">
+            <div class="flex items-baseline justify-between">
+                <span class="text-xs font-semibold uppercase tracking-wider text-[#98A2B3]">
+                    Composite Risk Score
+                </span>
+                <span class="font-mono text-2xl font-bold tr-tabular" style="color: {scoreColor};">
+                    {numericScore.toFixed(1)} <span class="text-xs font-normal text-[#6B7280]">/ 100</span>
+                </span>
+            </div>
+            <div
+                class="h-2.5 w-full overflow-hidden rounded-full bg-white/[0.06]"
+                role="progressbar"
+                aria-label="Website scan risk score"
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={numericScore}
+            >
+                <div
+                    class="h-full rounded-full transition-all duration-300"
+                    style="width: {numericScore}%; background-color: {scoreColor};"
+                ></div>
+            </div>
+        </div>
 
-    <!-- 2-Column Technical Analyzer Grid -->
-    <div class="grid-layout">
-        <!-- SSL / TLS Certificate Audit -->
-        <Card class="glass-card">
-            <CardHeader>
-                <CardTitle>SSL / TLS Certificate Audit</CardTitle>
-            </CardHeader>
-            <CardContent>
-                <dl class="meta-list">
-                    <div class="meta-row">
-                        <dt>HTTPS Transport</dt>
-                        <dd>{ssl.uses_https ? 'Enabled (HTTPS)' : 'Disabled (Plaintext HTTP)'}</dd>
-                    </div>
-                    <div class="meta-row">
-                        <dt>Certificate Valid</dt>
-                        <dd>{ssl.valid ? 'Yes' : 'No'}</dd>
-                    </div>
-                    <div class="meta-row">
-                        <dt>Issuer</dt>
-                        <dd>{ssl.issuer ?? '—'}</dd>
-                    </div>
-                    <div class="meta-row">
-                        <dt>Subject</dt>
-                        <dd class="mono">{ssl.subject ?? '—'}</dd>
-                    </div>
-                    <div class="meta-row">
-                        <dt>Days Until Expiry</dt>
-                        <dd>{ssl.days_remaining !== null && ssl.days_remaining !== undefined ? `${ssl.days_remaining} days` : '—'}</dd>
-                    </div>
-                    <div class="meta-row">
-                        <dt>Audit Note</dt>
-                        <dd>{ssl.note ?? '—'}</dd>
-                    </div>
-                </dl>
-            </CardContent>
-        </Card>
+        <div class="lg:col-span-7 grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <div class="rounded-lg border border-white/[0.07] bg-[#090D16] p-3">
+                <div class="text-[11px] text-[#98A2B3]">HTTP Status</div>
+                <div class="mt-0.5 font-mono text-base font-semibold text-[#F4F6FB] tr-tabular">
+                    {scan.http_status_code ?? '-'}
+                </div>
+            </div>
+            <div class="rounded-lg border border-white/[0.07] bg-[#090D16] p-3">
+                <div class="text-[11px] text-[#98A2B3]">Findings</div>
+                <div class="mt-0.5 font-mono text-base font-semibold text-[#F4F6FB] tr-tabular">
+                    {scan.findings_count}
+                </div>
+            </div>
+            <div class="rounded-lg border border-white/[0.07] bg-[#090D16] p-3">
+                <div class="text-[11px] text-[#98A2B3]">Redirect Hops</div>
+                <div class="mt-0.5 font-mono text-base font-semibold text-[#F4F6FB] tr-tabular">
+                    {Array.isArray(http.redirect_chain) ? http.redirect_chain.length : 0}
+                </div>
+            </div>
+            <div class="rounded-lg border border-white/[0.07] bg-[#090D16] p-3">
+                <div class="text-[11px] text-[#98A2B3]">Linked Asset</div>
+                <div class="mt-0.5 truncate text-xs font-semibold">
+                    {#if scan.asset}
+                        <Link href={showAsset(scan.asset.id)} class="text-[#38BDF8] hover:underline">
+                            {scan.asset.asset_tag || scan.asset.name}
+                        </Link>
+                    {:else}
+                        <span class="text-[#6B7280]">Unlinked</span>
+                    {/if}
+                </div>
+            </div>
+        </div>
+    </div>
 
-        <!-- VirusTotal Threat Intelligence -->
-        <Card class="glass-card">
-            <CardHeader>
-                <CardTitle>VirusTotal Threat Intelligence</CardTitle>
-            </CardHeader>
-            <CardContent>
-                <dl class="meta-list">
-                    <div class="meta-row">
-                        <dt>Lookup Status</dt>
-                        <dd class="mono">{virustotal.status ?? 'not_configured'}</dd>
-                    </div>
-                    <div class="meta-row">
-                        <dt>Malicious Engines</dt>
-                        <dd class:text-red={(virustotal.malicious ?? 0) > 0}>{virustotal.malicious ?? 0}</dd>
-                    </div>
-                    <div class="meta-row">
-                        <dt>Suspicious Engines</dt>
-                        <dd>{virustotal.suspicious ?? 0}</dd>
-                    </div>
-                    <div class="meta-row">
-                        <dt>Harmless / Clean Engines</dt>
-                        <dd>{virustotal.harmless ?? 0}</dd>
-                    </div>
-                    <div class="meta-row">
-                        <dt>Status Note</dt>
-                        <dd>{virustotal.note ?? '—'}</dd>
-                    </div>
-                </dl>
-            </CardContent>
-        </Card>
+    <!-- Passive Inspection Grids -->
+    <div class="grid grid-cols-1 gap-5 lg:grid-cols-2">
+        <!-- SSL/TLS Certificate Audit -->
+        <section class="tr-panel p-5 space-y-4">
+            <div class="flex items-center justify-between border-b border-white/[0.08] pb-3">
+                <h2 class="text-sm font-semibold text-[#F4F6FB]">SSL / TLS Certificate</h2>
+                {#if ssl.valid}
+                    <span class="inline-flex items-center gap-1.5 text-xs font-medium text-[#34D399]">
+                        <CheckCircle2 class="size-4" /> Valid Certificate
+                    </span>
+                {:else if ssl.checked === false}
+                    <span class="inline-flex items-center gap-1.5 text-xs font-medium text-[#FBBF24]">
+                        <AlertTriangle class="size-4" /> Not Checked
+                    </span>
+                {:else}
+                    <span class="inline-flex items-center gap-1.5 text-xs font-medium text-[#FDA4AF]">
+                        <XCircle class="size-4" /> Invalid / Missing HTTPS
+                    </span>
+                {/if}
+            </div>
+
+            <dl class="space-y-2.5 text-sm">
+                <div class="flex justify-between gap-4 border-b border-white/[0.05] pb-2">
+                    <dt class="text-[#98A2B3]">Issuer</dt>
+                    <dd class="font-mono text-xs text-[#F4F6FB] text-right">{ssl.issuer ?? '-'}</dd>
+                </div>
+                <div class="flex justify-between gap-4 border-b border-white/[0.05] pb-2">
+                    <dt class="text-[#98A2B3]">Subject / CN</dt>
+                    <dd class="font-mono text-xs text-[#F4F6FB] text-right">{ssl.subject ?? '-'}</dd>
+                </div>
+                <div class="flex justify-between gap-4 border-b border-white/[0.05] pb-2">
+                    <dt class="text-[#98A2B3]">Valid Until</dt>
+                    <dd class="font-mono text-xs text-[#F4F6FB] text-right tr-tabular">{ssl.valid_to ?? '-'}</dd>
+                </div>
+                <div class="flex justify-between gap-4">
+                    <dt class="text-[#98A2B3]">Days Remaining</dt>
+                    <dd class="font-mono text-xs text-[#F4F6FB] tr-tabular">
+                        {ssl.days_until_expiry ?? '-'}
+                    </dd>
+                </div>
+            </dl>
+        </section>
 
         <!-- HTTP Security Headers Checklist -->
-        <Card class="glass-card">
-            <CardHeader>
-                <CardTitle>
-                    HTTP Security Headers ({securityHeaders.present_count ?? 0}/{securityHeaders.total_checked ?? 6} Present)
-                </CardTitle>
-            </CardHeader>
-            <CardContent>
-                <div class="header-list">
+        <section class="tr-panel p-5 space-y-4">
+            <div class="flex items-center justify-between border-b border-white/[0.08] pb-3">
+                <h2 class="text-sm font-semibold text-[#F4F6FB]">HTTP Security Headers</h2>
+                <span class="font-mono text-xs text-[#98A2B3] tr-tabular">
+                    {headerEntries.filter(([, h]) => h.present).length} / {headerEntries.length} Present
+                </span>
+            </div>
+
+            {#if headerEntries.length > 0}
+                <div class="divide-y divide-white/[0.05]">
                     {#each headerEntries as [key, h] (key)}
-                        <div class="header-item">
-                            <div>
-                                <div class="header-name">{h.label}</div>
-                                {#if h.value}
-                                    <div class="header-val mono">{h.value}</div>
+                        <div class="py-2 flex items-center justify-between gap-3 text-xs">
+                            <div class="flex items-center gap-2 min-w-0">
+                                {#if h.present}
+                                    <CheckCircle2 class="size-4 shrink-0 text-[#34D399]" />
+                                {:else}
+                                    <XCircle class="size-4 shrink-0 text-[#F43F5E]" />
                                 {/if}
+                                <span class="font-mono font-medium text-[#F4F6FB] truncate">{h.label}</span>
                             </div>
-                            <ThreatBadge variant={h.present ? 'active' : 'medium'} size="sm">
+                            <span class="shrink-0 font-mono text-[11px] {h.present ? 'text-[#6EE7B7]' : 'text-[#FDA4AF]'}">
                                 {h.present ? 'Present' : 'Missing'}
-                            </ThreatBadge>
+                            </span>
                         </div>
                     {/each}
                 </div>
-            </CardContent>
-        </Card>
+            {:else}
+                <p class="text-sm text-[#6B7280]">No HTTP security header telemetry captured.</p>
+            {/if}
+        </section>
 
-        <!-- Phishing Heuristics, Redirects & DNS -->
-        <Card class="glass-card">
-            <CardHeader>
-                <CardTitle>URL Heuristics, Redirects &amp; DNS</CardTitle>
-            </CardHeader>
-            <CardContent>
-                <dl class="meta-list">
-                    <div class="meta-row">
-                        <dt>Final Destination URL</dt>
-                        <dd class="mono">{scan.final_url ?? scan.normalized_url}</dd>
-                    </div>
-                    <div class="meta-row">
-                        <dt>Redirect Hops</dt>
-                        <dd>{http.redirect_count ?? 0}</dd>
-                    </div>
-                    <div class="meta-row">
-                        <dt>Server / Powered-By</dt>
-                        <dd class="mono">{http.server_banner ?? 'Hidden'} {http.powered_by ? `· ${http.powered_by}` : ''}</dd>
-                    </div>
-                    <div class="meta-row">
-                        <dt>SPF / DMARC Published</dt>
-                        <dd>SPF: {dns.has_spf ? 'Yes' : 'No'} · DMARC: {dns.has_dmarc ? 'Yes' : 'No'}</dd>
-                    </div>
-                    <div class="meta-row">
-                        <dt>Heuristic Flags</dt>
-                        <dd>{(heuristics.flags?.length ?? 0) > 0 ? `${heuristics.flags.length} flag(s)` : 'None (Clean URL structure)'}</dd>
-                    </div>
-                </dl>
+        <!-- DNS & Email Auth + Heuristics -->
+        <section class="tr-panel p-5 space-y-4">
+            <div class="border-b border-white/[0.08] pb-3">
+                <h2 class="text-sm font-semibold text-[#F4F6FB]">DNS, SPF &amp; URL Heuristics</h2>
+            </div>
+            <dl class="space-y-2.5 text-sm">
+                <div class="flex justify-between gap-4 border-b border-white/[0.05] pb-2">
+                    <dt class="text-[#98A2B3]">SPF Record</dt>
+                    <dd class="font-mono text-xs {dns.has_spf ? 'text-[#6EE7B7]' : 'text-[#FDE68A]'}">
+                        {dns.has_spf ? 'Configured' : 'Missing'}
+                    </dd>
+                </div>
+                <div class="flex justify-between gap-4 border-b border-white/[0.05] pb-2">
+                    <dt class="text-[#98A2B3]">DMARC Policy</dt>
+                    <dd class="font-mono text-xs {dns.has_dmarc ? 'text-[#6EE7B7]' : 'text-[#FDE68A]'}">
+                        {dns.has_dmarc ? 'Configured' : 'Missing'}
+                    </dd>
+                </div>
+                <div class="flex justify-between gap-4 border-b border-white/[0.05] pb-2">
+                    <dt class="text-[#98A2B3]">Final Destination</dt>
+                    <dd class="max-w-[260px] truncate font-mono text-xs text-[#CBD5E1]">
+                        {scan.final_url ?? scan.normalized_url}
+                    </dd>
+                </div>
+                <div class="flex justify-between gap-4">
+                    <dt class="text-[#98A2B3]">Heuristic Flags</dt>
+                    <dd class="font-mono text-xs text-[#F4F6FB] tr-tabular">
+                        {Array.isArray(heuristics.flags) ? heuristics.flags.length : 0} flag(s)
+                    </dd>
+                </div>
+            </dl>
+        </section>
 
-                {#if heuristics.flags && heuristics.flags.length > 0}
-                    <ul class="flag-list">
-                        {#each heuristics.flags as flag, idx (idx)}
-                            <li>{flag}</li>
-                        {/each}
-                    </ul>
-                {/if}
-            </CardContent>
-        </Card>
+        <!-- VirusTotal Threat Intelligence -->
+        <section class="tr-panel p-5 space-y-4">
+            <div class="flex items-center justify-between border-b border-white/[0.08] pb-3">
+                <h2 class="text-sm font-semibold text-[#F4F6FB]">VirusTotal Intelligence</h2>
+                <span class="font-mono text-xs text-[#98A2B3] uppercase">
+                    {virustotal.status ?? 'Not Configured'}
+                </span>
+            </div>
+            {#if virustotal.status === 'completed' || virustotal.malicious !== undefined}
+                <div class="grid grid-cols-3 gap-3">
+                    <div class="rounded-lg border border-white/[0.07] bg-[#090D16] p-3 text-center">
+                        <div class="font-mono text-xl font-bold text-[#FDA4AF] tr-tabular">{virustotal.malicious ?? 0}</div>
+                        <div class="text-[11px] text-[#98A2B3]">Malicious</div>
+                    </div>
+                    <div class="rounded-lg border border-white/[0.07] bg-[#090D16] p-3 text-center">
+                        <div class="font-mono text-xl font-bold text-[#FDE68A] tr-tabular">{virustotal.suspicious ?? 0}</div>
+                        <div class="text-[11px] text-[#98A2B3]">Suspicious</div>
+                    </div>
+                    <div class="rounded-lg border border-white/[0.07] bg-[#090D16] p-3 text-center">
+                        <div class="font-mono text-xl font-bold text-[#6EE7B7] tr-tabular">{virustotal.harmless ?? 0}</div>
+                        <div class="text-[11px] text-[#98A2B3]">Harmless</div>
+                    </div>
+                </div>
+            {:else}
+                <p class="text-sm leading-relaxed text-[#98A2B3]">
+                    {virustotal.message ?? 'VirusTotal API key is not configured. Configure a VirusTotal connector in Integrations to enrich scans with multi-engine threat verdicts.'}
+                </p>
+            {/if}
+        </section>
+    </div>
 
-        <!-- Linked Website Asset -->
-        <Card class="glass-card">
-            <CardHeader>
-                <CardTitle>Auto-Linked Website Asset</CardTitle>
-            </CardHeader>
-            <CardContent>
-                {#if scan.asset}
-                    <div class="relation-box">
-                        <div>
-                            <Link href={showAsset({ asset: scan.asset.id })} class="link-accent">
-                                {scan.asset.name} ({scan.asset.asset_tag ?? `AST-${scan.asset.id}`})
+    <!-- Auto-Generated Threat Findings -->
+    <section class="tr-panel overflow-hidden">
+        <div class="flex items-center justify-between border-b border-white/[0.08] px-5 py-3.5">
+            <h2 class="text-sm font-semibold text-[#F4F6FB]">
+                Auto-Generated Threat Findings ({scan.findings?.length ?? 0})
+            </h2>
+        </div>
+
+        {#if scan.findings && scan.findings.length > 0}
+            <div class="divide-y divide-white/[0.06]">
+                {#each scan.findings as f (f.id)}
+                    <div class="p-5 flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4 hover:bg-[#38BDF8]/[0.03] transition-colors">
+                        <div class="space-y-1.5 min-w-0">
+                            <div class="flex flex-wrap items-center gap-2">
+                                <span class="font-mono text-xs font-semibold text-[#38BDF8]">{f.finding_number}</span>
+                                <ThreatBadge variant={f.severity} size="sm">{f.severity}</ThreatBadge>
+                                {#if f.category}
+                                    <span class="rounded-md border border-white/10 bg-white/[0.04] px-2 py-0.5 text-[11px] text-[#CBD5E1]">
+                                        {f.category.name}
+                                    </span>
+                                {/if}
+                            </div>
+                            <h3 class="text-sm font-semibold text-[#F4F6FB]">{f.title}</h3>
+                            <p class="text-xs leading-relaxed text-[#98A2B3] max-w-[72ch]">{f.description}</p>
+                        </div>
+                        <div class="shrink-0">
+                            <Link href={showFinding(f.id)}>
+                                <Button variant="secondary" size="sm">Inspect Finding</Button>
                             </Link>
-                            <div class="relation-sub mono">
-                                {scan.asset.hostname ?? ''} {scan.asset.ip_address ? `· ${scan.asset.ip_address}` : ''}
+                        </div>
+                    </div>
+                {/each}
+            </div>
+        {:else}
+            <div class="p-8 text-center flex flex-col items-center gap-2 text-sm text-[#98A2B3]">
+                <ShieldCheck class="size-6 text-[#34D399]" />
+                <span>No security findings triggered during this passive scan.</span>
+            </div>
+        {/if}
+    </section>
+
+    <!-- Linked Raw Security Events -->
+    {#if scan.security_events && scan.security_events.length > 0}
+        <section class="tr-panel overflow-hidden">
+            <div class="border-b border-white/[0.08] px-5 py-3.5">
+                <h2 class="text-sm font-semibold text-[#F4F6FB]">
+                    Raw Telemetry Events ({scan.security_events.length})
+                </h2>
+            </div>
+            <div class="divide-y divide-white/[0.06]">
+                {#each scan.security_events as ev (ev.id)}
+                    <div class="px-5 py-3 flex items-center justify-between gap-3">
+                        <div class="min-w-0">
+                            <div class="font-mono text-xs font-semibold text-[#CBD5E1]">
+                                {ev.external_event_id ?? `EVT-${ev.id}`}
+                            </div>
+                            <div class="text-xs text-[#6B7280]">
+                                {ev.event_source?.name ?? 'Scanner'} · {ev.event_type} · {formatDate(ev.received_at)}
                             </div>
                         </div>
-                        <ThreatBadge variant={scan.asset.criticality} size="sm">
-                            {scan.asset.criticality}
-                        </ThreatBadge>
+                        <Link href={showEvent(ev.id)}>
+                            <Button variant="ghost" size="sm" class="text-[#38BDF8]">View JSONB</Button>
+                        </Link>
                     </div>
-                {:else}
-                    <p class="muted">No linked asset record.</p>
-                {/if}
-            </CardContent>
-        </Card>
-
-        <!-- Raw Security Events -->
-        <Card class="glass-card">
-            <CardHeader>
-                <CardTitle>Raw Telemetry Events ({scan.security_events?.length ?? 0})</CardTitle>
-            </CardHeader>
-            <CardContent>
-                {#if !scan.security_events || scan.security_events.length === 0}
-                    <p class="muted">No telemetry events recorded.</p>
-                {:else}
-                    <div class="event-stack">
-                        {#each scan.security_events as ev (ev.id)}
-                            <div class="relation-box">
-                                <div>
-                                    <Link href={showEvent({ event: ev.id })} class="link-accent">
-                                        {ev.event_type}
-                                    </Link>
-                                    <div class="relation-sub">
-                                        {ev.event_source?.name ?? 'Scanner Source'} · {ev.external_event_id ?? `EVT-${ev.id}`}
-                                    </div>
-                                </div>
-                                <Link href={showEvent({ event: ev.id })}>
-                                    <Button variant="outline" size="sm" class="btn-outline">View JSONB</Button>
-                                </Link>
-                            </div>
-                        {/each}
-                    </div>
-                {/if}
-            </CardContent>
-        </Card>
-    </div>
+                {/each}
+            </div>
+        </section>
+    {/if}
 </div>
-
-<style>
-    .report-shell {
-        display: flex;
-        flex-direction: column;
-        gap: 1.25rem;
-        padding: 1.5rem;
-        max-width: 1360px;
-        margin: 0 auto;
-    }
-
-    .report-header {
-        display: flex;
-        flex-wrap: wrap;
-        justify-content: space-between;
-        align-items: flex-start;
-        gap: 1rem;
-    }
-
-    .badge-row {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        gap: 0.65rem;
-        margin-bottom: 0.45rem;
-    }
-
-    .scan-num {
-        font-family: monospace;
-        font-size: 0.8125rem;
-        padding: 0.2rem 0.6rem;
-        border-radius: 0.4rem;
-        background: rgba(93, 240, 168, 0.12);
-        color: #5df0a8;
-        border: 1px solid rgba(93, 240, 168, 0.25);
-    }
-
-    .score-pill {
-        font-family: monospace;
-        font-size: 0.8125rem;
-        padding: 0.2rem 0.65rem;
-        border-radius: 999px;
-        background: rgba(154, 166, 196, 0.14);
-        color: #f3f6ff;
-    }
-
-    .report-title {
-        font-size: 1.35rem;
-        font-weight: 700;
-        color: #f3f6ff;
-        word-break: break-all;
-    }
-
-    .report-sub {
-        font-size: 0.85rem;
-        color: #9aa6c4;
-        margin-top: 0.25rem;
-    }
-
-    .mono {
-        font-family: monospace;
-        color: #f3f6ff;
-    }
-
-    .header-actions {
-        display: flex;
-        gap: 0.65rem;
-    }
-
-    :global(.btn-primary) {
-        background: #5df0a8 !important;
-        color: #04060f !important;
-        font-weight: 600 !important;
-        border: none !important;
-    }
-
-    :global(.btn-outline) {
-        background: transparent !important;
-        border-color: rgba(154, 166, 196, 0.25) !important;
-        color: #f3f6ff !important;
-    }
-
-    :global(.glass-card) {
-        background: rgba(12, 18, 38, 0.55) !important;
-        backdrop-filter: blur(16px);
-        -webkit-backdrop-filter: blur(16px);
-        border: 1px solid rgba(154, 166, 196, 0.14) !important;
-        color: #f3f6ff !important;
-    }
-
-    .safe-banner {
-        padding: 1rem;
-        border-radius: 0.6rem;
-        background: rgba(93, 240, 168, 0.08);
-        border: 1px solid rgba(93, 240, 168, 0.25);
-        color: #d6fbe9;
-        font-size: 0.875rem;
-    }
-
-    .findings-list {
-        display: flex;
-        flex-direction: column;
-        gap: 0.85rem;
-    }
-
-    .finding-item {
-        display: flex;
-        justify-content: space-between;
-        align-items: flex-start;
-        gap: 1rem;
-        padding: 1rem;
-        border-radius: 0.65rem;
-        background: rgba(4, 6, 15, 0.5);
-        border: 1px solid rgba(154, 166, 196, 0.14);
-    }
-
-    .finding-top {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        gap: 0.5rem;
-        margin-bottom: 0.35rem;
-    }
-
-    .mono-tag {
-        font-family: monospace;
-        font-size: 0.75rem;
-        color: #9aa6c4;
-    }
-
-    .cat-pill,
-    .risk-pill {
-        font-size: 0.75rem;
-        padding: 0.15rem 0.55rem;
-        border-radius: 999px;
-        background: rgba(154, 166, 196, 0.12);
-        color: #f3f6ff;
-    }
-
-    :global(.finding-title) {
-        font-size: 1rem;
-        font-weight: 600;
-        color: #f3f6ff;
-        text-decoration: none;
-    }
-
-    :global(.finding-title:hover) {
-        color: #5df0a8;
-    }
-
-    .finding-desc {
-        font-size: 0.85rem;
-        color: #9aa6c4;
-        margin-top: 0.35rem;
-        white-space: pre-line;
-    }
-
-    .grid-layout {
-        display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 1.25rem;
-    }
-
-    @media (max-width: 900px) {
-        .grid-layout {
-            grid-template-columns: 1fr;
-        }
-    }
-
-    .meta-list {
-        display: flex;
-        flex-direction: column;
-        gap: 0.7rem;
-    }
-
-    .meta-row {
-        display: flex;
-        justify-content: space-between;
-        gap: 1rem;
-        padding-bottom: 0.55rem;
-        border-bottom: 1px solid rgba(154, 166, 196, 0.08);
-        font-size: 0.85rem;
-    }
-
-    .meta-row dt {
-        color: #9aa6c4;
-    }
-
-    .meta-row dd {
-        color: #f3f6ff;
-        font-weight: 500;
-        text-align: right;
-        word-break: break-all;
-    }
-
-    .text-red {
-        color: #ef4444 !important;
-        font-weight: 700 !important;
-    }
-
-    .header-list,
-    .event-stack {
-        display: flex;
-        flex-direction: column;
-        gap: 0.55rem;
-    }
-
-    .header-item,
-    .relation-box {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        gap: 1rem;
-        padding: 0.65rem 0.8rem;
-        border-radius: 0.5rem;
-        background: rgba(4, 6, 15, 0.45);
-        border: 1px solid rgba(154, 166, 196, 0.1);
-    }
-
-    .header-name {
-        font-size: 0.85rem;
-        font-weight: 500;
-        color: #f3f6ff;
-    }
-
-    .header-val {
-        font-size: 0.75rem;
-        color: #9aa6c4;
-        max-width: 340px;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-    }
-
-    .flag-list {
-        margin-top: 0.85rem;
-        padding-left: 1.2rem;
-        font-size: 0.8125rem;
-        color: #fcd34d;
-        display: flex;
-        flex-direction: column;
-        gap: 0.3rem;
-    }
-
-    :global(.link-accent) {
-        color: #5df0a8;
-        font-weight: 600;
-        text-decoration: none;
-    }
-
-    :global(.link-accent:hover) {
-        text-decoration: underline;
-    }
-
-    .relation-sub,
-    .muted {
-        font-size: 0.75rem;
-        color: #9aa6c4;
-        margin-top: 0.15rem;
-    }
-</style>

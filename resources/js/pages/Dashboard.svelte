@@ -4,11 +4,11 @@
     export const layout = {
         breadcrumbs: [
             {
-                title: 'Security Operations',
+                title: 'Platform',
                 href: dashboard(),
             },
             {
-                title: 'Command Center',
+                title: 'Dashboard',
                 href: dashboard(),
             },
         ],
@@ -17,12 +17,21 @@
 
 <script lang="ts">
     import { Link, router } from '@inertiajs/svelte';
+    import ArrowRight from '@lucide/svelte/icons/arrow-right';
+    import Flame from '@lucide/svelte/icons/flame';
+    import Globe from '@lucide/svelte/icons/globe';
+    import Search from '@lucide/svelte/icons/search';
+    import Shield from '@lucide/svelte/icons/shield';
     import AppHead from '@/components/AppHead.svelte';
-    import PlanetCanvas from '@/components/threatradar/PlanetCanvas.svelte';
+    import PageHeader from '@/components/threatradar/PageHeader.svelte';
     import ThreatBadge from '@/components/threatradar/ThreatBadge.svelte';
+    import { Button } from '@/components/ui/button';
     import { toUrl } from '@/lib/utils';
     import { home } from '@/routes';
-    import { index as scansIndex, store as storeScan } from '@/routes/scans';
+    import { index as scansIndex, show as showScan, store as storeScan } from '@/routes/scans';
+    import { index as findingsIndex, show as showFinding } from '@/routes/threats/findings';
+    import { index as eventsIndex, show as showEvent } from '@/routes/threats/events';
+    import { index as incidentsIndex, show as showIncident } from '@/routes/operations/incidents';
 
     let quickScanUrl = $state('');
     let isQuickScanning = $state(false);
@@ -82,7 +91,19 @@
         detected_at: string;
     }
 
+    interface RecentScan {
+        id: number;
+        scan_number: string;
+        normalized_url: string;
+        domain: string;
+        verdict: string;
+        risk_score: number | null;
+        findings_count: number;
+        completed_at: string | null;
+    }
+
     interface ThreatStats {
+        total_scans?: number;
         total_events?: number;
         total_findings?: number;
         critical_findings?: number;
@@ -109,6 +130,7 @@
             closed: number;
         };
         event_trend?: TrendPoint[];
+        recent_scans?: RecentScan[];
         recent_events?: RecentEvent[];
         recent_findings?: RecentFinding[];
         recent_incidents?: RecentIncident[];
@@ -145,874 +167,423 @@
 
     const severityTiers = $derived([
         {
-            label: 'Critical (80–100)',
+            label: 'Critical (80-100)',
             count: stats.critical_findings ?? 0,
-            pct:
-                totalFindings > 0
-                    ? `${Math.round(((stats.critical_findings ?? 0) / totalFindings) * 100)}%`
-                    : '0%',
-            color: '#ef4444',
+            pct: totalFindings > 0 ? Math.round(((stats.critical_findings ?? 0) / totalFindings) * 100) : 0,
+            color: '#F43F5E',
         },
         {
-            label: 'High (60–79.99)',
+            label: 'High (60-79.99)',
             count: stats.high_findings ?? 0,
-            pct:
-                totalFindings > 0
-                    ? `${Math.round(((stats.high_findings ?? 0) / totalFindings) * 100)}%`
-                    : '0%',
-            color: '#f97316',
+            pct: totalFindings > 0 ? Math.round(((stats.high_findings ?? 0) / totalFindings) * 100) : 0,
+            color: '#FB923C',
         },
         {
-            label: 'Medium (40–59.99)',
+            label: 'Medium (40-59.99)',
             count: stats.medium_findings ?? 0,
-            pct:
-                totalFindings > 0
-                    ? `${Math.round(((stats.medium_findings ?? 0) / totalFindings) * 100)}%`
-                    : '0%',
-            color: '#f59e0b',
+            pct: totalFindings > 0 ? Math.round(((stats.medium_findings ?? 0) / totalFindings) * 100) : 0,
+            color: '#FBBF24',
         },
         {
-            label: 'Low (20–39.99)',
+            label: 'Low (0-39.99)',
             count: stats.low_findings ?? 0,
-            pct:
-                totalFindings > 0
-                    ? `${Math.round(((stats.low_findings ?? 0) / totalFindings) * 100)}%`
-                    : '0%',
-            color: '#38bdf8',
+            pct: totalFindings > 0 ? Math.round(((stats.low_findings ?? 0) / totalFindings) * 100) : 0,
+            color: '#38BDF8',
         },
     ]);
 
-    const categoryLabels: Record<string, string> = {
-        phishing: 'Phishing',
-        malware: 'Malware',
-        brute_force: 'Brute Force',
-        vulnerability: 'Vulnerabilities',
-        data_exposure: 'Data Exposure',
-    };
-
-    const categories = $derived(
-        stats.findings_by_category && stats.findings_by_category.length > 0
-            ? stats.findings_by_category
-            : [
-                  { id: 1, name: 'phishing', description: 'Deceptive messaging & credential harvesting.', findings_count: 0 },
-                  { id: 2, name: 'malware', description: 'Ransomware, trojans, and hostile binaries.', findings_count: 0 },
-                  { id: 3, name: 'brute_force', description: 'Credential stuffing & authentication bursts.', findings_count: 0 },
-                  { id: 4, name: 'vulnerability', description: 'Known CVEs & unpatched exposures.', findings_count: 0 },
-                  { id: 5, name: 'data_exposure', description: 'Leaked secrets & exposed endpoints.', findings_count: 0 },
-              ],
-    );
-
-    const riskDistribution = $derived([
-        { label: 'Critical', count: stats.risk_distribution?.critical ?? 0, color: '#ef4444' },
-        { label: 'High', count: stats.risk_distribution?.high ?? 0, color: '#f97316' },
-        { label: 'Medium', count: stats.risk_distribution?.medium ?? 0, color: '#f59e0b' },
-        { label: 'Low', count: stats.risk_distribution?.low ?? 0, color: '#38bdf8' },
+    const incidentStages = $derived([
+        { label: 'Open', count: stats.incident_status_overview?.open ?? 0, tone: 'text-[#FDA4AF]' },
+        { label: 'Investigating', count: stats.incident_status_overview?.investigating ?? 0, tone: 'text-[#FDBA74]' },
+        { label: 'Contained', count: stats.incident_status_overview?.contained ?? 0, tone: 'text-[#FDE68A]' },
+        { label: 'Remediating', count: stats.incident_status_overview?.remediating ?? 0, tone: 'text-[#7DD3FC]' },
+        { label: 'Resolved', count: stats.incident_status_overview?.resolved ?? 0, tone: 'text-[#6EE7B7]' },
+        { label: 'Closed', count: stats.incident_status_overview?.closed ?? 0, tone: 'text-[#98A2B3]' },
     ]);
 
-    const incidentStatuses = $derived([
-        { label: 'Open', count: stats.incident_status_overview?.open ?? 0 },
-        { label: 'Investigating', count: stats.incident_status_overview?.investigating ?? 0 },
-        { label: 'Contained', count: stats.incident_status_overview?.contained ?? 0 },
-        { label: 'Remediating', count: stats.incident_status_overview?.remediating ?? 0 },
-        { label: 'Resolved', count: stats.incident_status_overview?.resolved ?? 0 },
-        { label: 'Closed', count: stats.incident_status_overview?.closed ?? 0 },
-    ]);
+    function getVerdictVariant(v: string): 'critical' | 'high' | 'medium' | 'low' | 'active' | 'default' {
+        const lower = String(v).toLowerCase();
+        if (lower === 'critical' || lower === 'high' || lower === 'medium' || lower === 'low') return lower;
+        if (lower === 'safe') return 'active';
+        return 'default';
+    }
 
-    function formatDate(iso: string): string {
-        if (!iso) return '—';
-        const d = new Date(iso);
-        return Number.isNaN(d.getTime())
-            ? iso
-            : d.toLocaleString(undefined, {
-                  month: 'short',
-                  day: 'numeric',
-                  hour: '2-digit',
-                  minute: '2-digit',
-              });
+    function formatDate(iso: string | null): string {
+        if (!iso) return '-';
+        return new Date(iso).toLocaleDateString(undefined, {
+            month: 'short',
+            day: 'numeric',
+            hour: '2-digit',
+            minute: '2-digit',
+        });
+    }
+
+    function formatStatus(s: string): string {
+        return s.replaceAll('_', ' ').replace(/\b\w/g, (c) => c.toUpperCase());
     }
 </script>
 
-<AppHead title="ThreatRadar — SOC Command Center" />
+<AppHead title="SOC Dashboard" />
 
-<div class="soc-shell">
-    <PlanetCanvas />
+<div class="tr-page">
+    <PageHeader
+        title="Security Operations Dashboard"
+        description="Real-time posture across website scans, normalized threat findings, empirical risk distribution, and active incident response."
+    >
+        {#snippet actions()}
+            <Link href={toUrl(home())}>
+                <Button variant="secondary" size="sm">Public Portal</Button>
+            </Link>
+            <Link href={toUrl(scansIndex())}>
+                <Button size="sm">
+                    <Globe class="size-3.5" />
+                    <span>Open Link Scanner</span>
+                </Button>
+            </Link>
+        {/snippet}
+    </PageHeader>
 
-    <div class="soc-page">
-        <!-- Top Hero / Live Telemetry Showcase -->
-        <section class="soc-showcase">
-            <div class="showcase-copy">
-                <span class="eyebrow">SOC Command Center · PostgreSQL 18.7</span>
-                <h1>
-                    Real-time threat altitude,<br /><em>deterministic</em> control
-                </h1>
-                <p>
-                    Live situational overview derived strictly from stored PostgreSQL records.
-                    Threat findings are prioritized via
-                    <strong>R = (0.40L + 0.40I + 0.20A) × 20</strong> across five core categories.
-                </p>
-                <div class="hero-actions">
-                    <Link href={toUrl(scansIndex())} class="btn btn-primary">
-                        <span>Open Link Scanner</span>
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <path d="M5 12h14" />
-                            <path d="m12 5 7 7-7 7" />
-                        </svg>
-                    </Link>
-                    <a href="#activity" class="btn btn-outline">Inspect Live Activity</a>
-                    <Link href={toUrl(home())} class="btn btn-outline">Public Portal</Link>
+    <!-- Inline Quick URL Scan Strip -->
+    <form
+        onsubmit={handleDashboardQuickScan}
+        class="tr-panel p-4 flex flex-col sm:flex-row sm:items-center gap-3"
+    >
+        <div class="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#98A2B3] shrink-0">
+            <Globe class="size-4 text-[#38BDF8]" />
+            <span>Quick Scan</span>
+        </div>
+        <div class="relative flex-1">
+            <Search class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 size-4 text-[#6B7280]" />
+            <label for="dashboard-scan-url" class="sr-only">Website URL to scan</label>
+            <input
+                id="dashboard-scan-url"
+                type="text"
+                bind:value={quickScanUrl}
+                placeholder="Paste a website URL to run an immediate passive scan (e.g. https://example.com)..."
+                required
+                class="h-9 w-full rounded-lg border border-white/14 bg-[#07090F] pl-9 pr-3 font-mono text-sm text-[#F4F6FB] placeholder:text-[#6B7280] focus-visible:border-[#38BDF8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#38BDF8]/25"
+            />
+        </div>
+        <Button type="submit" disabled={isQuickScanning} class="shrink-0">
+            <span>{isQuickScanning ? 'Scanning...' : 'Scan Website'}</span>
+            <ArrowRight class="size-3.5" />
+        </Button>
+    </form>
+
+    <!-- 6-Metric Operational Rail -->
+    <section aria-label="Key operational metrics" class="tr-panel grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 divide-y md:divide-y-0 md:divide-x divide-white/[0.07] overflow-hidden">
+        <article class="p-4 sm:p-5 space-y-1">
+            <div class="text-xs font-medium text-[#98A2B3]">Website Scans</div>
+            <div class="font-mono text-2xl font-bold text-[#38BDF8] tr-tabular">
+                {stats.total_scans ?? 0}
+            </div>
+            <div class="text-[11px] text-[#6B7280]">Automated URL audits</div>
+        </article>
+        <article class="p-4 sm:p-5 space-y-1">
+            <div class="text-xs font-medium text-[#98A2B3]">Security Events</div>
+            <div class="font-mono text-2xl font-bold text-[#F4F6FB] tr-tabular">
+                {stats.total_events ?? 0}
+            </div>
+            <div class="text-[11px] text-[#6B7280]">Raw JSONB telemetry</div>
+        </article>
+        <article class="p-4 sm:p-5 space-y-1">
+            <div class="text-xs font-medium text-[#98A2B3]">Threat Findings</div>
+            <div class="font-mono text-2xl font-bold text-[#F4F6FB] tr-tabular">
+                {stats.total_findings ?? 0}
+            </div>
+            <div class="text-[11px] text-[#6B7280]">Across 5 categories</div>
+        </article>
+        <article class="p-4 sm:p-5 space-y-1">
+            <div class="text-xs font-medium text-[#98A2B3]">Critical &amp; High</div>
+            <div class="font-mono text-2xl font-bold text-[#FDA4AF] tr-tabular">
+                {criticalAndHigh}
+            </div>
+            <div class="text-[11px] text-[#6B7280]">Priority remediation</div>
+        </article>
+        <article class="p-4 sm:p-5 space-y-1">
+            <div class="text-xs font-medium text-[#98A2B3]">Active Incidents</div>
+            <div class="font-mono text-2xl font-bold text-[#FDBA74] tr-tabular">
+                {stats.active_incidents ?? 0}
+            </div>
+            <div class="text-[11px] text-[#6B7280]">Open response queue</div>
+        </article>
+        <article class="p-4 sm:p-5 space-y-1">
+            <div class="text-xs font-medium text-[#98A2B3]">Monitored Assets</div>
+            <div class="font-mono text-2xl font-bold text-[#6EE7B7] tr-tabular">
+                {stats.total_assets ?? 0}
+            </div>
+            <div class="text-[11px] text-[#6B7280]">Registered web targets</div>
+        </article>
+    </section>
+
+    <!-- Primary Telemetry Grid -->
+    <div class="grid grid-cols-1 gap-5 lg:grid-cols-12">
+        <!-- 7-Day Telemetry Trend -->
+        <section class="tr-panel p-5 lg:col-span-7 flex flex-col justify-between gap-5">
+            <div class="flex items-center justify-between gap-2">
+                <div>
+                    <h2 class="text-sm font-semibold text-[#F4F6FB]">7-Day Event Ingestion</h2>
+                    <p class="text-xs text-[#6B7280]">Daily raw security events recorded by passive analyzers and VirusTotal</p>
                 </div>
-
-                <form
-                    onsubmit={handleDashboardQuickScan}
-                    style="margin-top: 1.25rem; display: flex; gap: 0.6rem; flex-wrap: wrap; max-width: 560px;"
-                >
-                    <input
-                        type="text"
-                        bind:value={quickScanUrl}
-                        placeholder="Quick scan a website URL (e.g. https://example.com)..."
-                        required
-                        style="flex: 1; min-width: 220px; height: 2.65rem; padding: 0 1rem; border-radius: 999px; background: rgba(4, 6, 15, 0.72); border: 1px solid rgba(93, 240, 168, 0.35); color: #f3f6ff; font-size: 0.875rem; outline: none;"
-                    />
-                    <button
-                        type="submit"
-                        class="btn btn-primary"
-                        disabled={isQuickScanning}
-                        style="height: 2.65rem; cursor: pointer;"
-                    >
-                        <span>{isQuickScanning ? 'Scanning...' : 'Scan Now'}</span>
-                    </button>
-                </form>
+                <Link href={toUrl(eventsIndex())} class="text-xs font-medium text-[#38BDF8] hover:underline">
+                    View Events
+                </Link>
             </div>
 
-            <!-- Glassmorphic Telemetry Panel: 7-Day Event Trend + Findings by Severity -->
-            <div class="dashboard">
-                <div class="dash-top">
-                    <span class="dash-title">7-Day Security-Event Trend &amp; Severity</span>
-                    <span class="dash-live">
-                        <span class="dash-dot"></span>
-                        Live DB Query
-                    </span>
-                </div>
-
-                <div class="dash-bars">
-                    {#each trendPoints as pt, idx (pt.label + idx)}
-                        <div class="dash-bar-col" title={`${pt.label}: ${pt.count} event(s)`}>
-                            <span class="dash-bar-count">{pt.count}</span>
-                            <div class="dash-bar-track">
-                                <div
-                                    class="dash-bar"
-                                    style="height:{pt.count > 0 ? Math.max(12, Math.round((pt.count / maxTrendCount) * 100)) : 4}%; opacity:{pt.count > 0 ? 1 : 0.28}"
-                                ></div>
-                            </div>
-                            <span class="dash-bar-day">{pt.label}</span>
+            <div class="grid grid-cols-7 items-end gap-2.5 h-44 pt-4">
+                {#each trendPoints as pt, idx (pt.label)}
+                    {@const heightPct = Math.max(8, Math.round((pt.count / maxTrendCount) * 100))}
+                    <div class="flex h-full flex-col items-center justify-end gap-2">
+                        <span class="font-mono text-[11px] text-[#98A2B3] tr-tabular">{pt.count}</span>
+                        <div class="w-full flex-1 flex items-end rounded-md bg-white/[0.03] p-1">
+                            <div
+                                class="trend-bar w-full rounded-sm bg-gradient-to-t from-[#0066F5] to-[#38BDF8]"
+                                style="height: {heightPct}%; animation-delay: {idx * 65}ms;"
+                            ></div>
                         </div>
-                    {/each}
-                </div>
+                        <span class="text-[11px] text-[#6B7280]">{pt.label}</span>
+                    </div>
+                {/each}
+            </div>
+        </section>
 
-                <div class="dash-rows">
-                    {#each severityTiers as row (row.label)}
-                        <div class="dash-row">
-                            <span class="dash-label">{row.label} ({row.count})</span>
-                            <div class="dash-track">
-                                <div
-                                    class="dash-fill"
-                                    style="width:{row.pct}; background:linear-gradient(90deg, {row.color}, #5df0a8)"
-                                ></div>
-                            </div>
+        <!-- Severity Breakdown -->
+        <section class="tr-panel p-5 lg:col-span-5 flex flex-col justify-between gap-5">
+            <div class="flex items-center justify-between gap-2">
+                <div>
+                    <h2 class="text-sm font-semibold text-[#F4F6FB]">Findings by Severity</h2>
+                    <p class="text-xs text-[#6B7280]">R = (0.40L + 0.40I + 0.20A) × 20</p>
+                </div>
+                <Link href={toUrl(findingsIndex())} class="text-xs font-medium text-[#38BDF8] hover:underline">
+                    All Findings
+                </Link>
+            </div>
+
+            <div class="space-y-4">
+                {#each severityTiers as tier, idx (tier.label)}
+                    <div class="space-y-1.5">
+                        <div class="flex items-center justify-between text-xs">
+                            <span class="font-medium text-[#CBD5E1]">{tier.label}</span>
+                            <span class="font-mono text-[#98A2B3] tr-tabular">
+                                <strong class="text-[#F4F6FB]">{tier.count}</strong> ({tier.pct}%)
+                            </span>
+                        </div>
+                        <div class="h-2 w-full overflow-hidden rounded-full bg-white/[0.05]">
+                            <div
+                                class="severity-fill h-full rounded-full"
+                                style="width: {tier.pct}%; background-color: {tier.color}; animation-delay: {120 + idx * 80}ms;"
+                            ></div>
+                        </div>
+                    </div>
+                {/each}
+            </div>
+
+            <!-- Incident Lifecycle Summary -->
+            <div class="border-t border-white/[0.08] pt-4">
+                <div class="mb-2.5 flex items-center justify-between text-xs">
+                    <span class="font-medium text-[#98A2B3]">Incident Lifecycle</span>
+                    <Link href={toUrl(incidentsIndex())} class="text-[#38BDF8] hover:underline">Manage</Link>
+                </div>
+                <div class="grid grid-cols-3 gap-2">
+                    {#each incidentStages as st (st.label)}
+                        <div class="rounded-lg border border-white/[0.06] bg-[#090D16] px-2.5 py-2 flex items-center justify-between">
+                            <span class="text-[11px] text-[#98A2B3] truncate">{st.label}</span>
+                            <span class="font-mono text-xs font-bold tr-tabular {st.tone}">{st.count}</span>
                         </div>
                     {/each}
                 </div>
             </div>
         </section>
+    </div>
 
-        <!-- 5 Core Metric Counters -->
-        <section class="stats-5">
-            <div class="stat">
-                <div class="stat-value">{stats.total_events ?? 0}</div>
-                <div class="stat-label">Total security events</div>
-            </div>
-            <div class="stat">
-                <div class="stat-value">{stats.total_findings ?? 0}</div>
-                <div class="stat-label">Total threat findings</div>
-            </div>
-            <div class="stat">
-                <div class="stat-value stat-value-warn">{criticalAndHigh}</div>
-                <div class="stat-label">Critical &amp; high-risk findings</div>
-            </div>
-            <div class="stat">
-                <div class="stat-value">{stats.active_incidents ?? 0}</div>
-                <div class="stat-label">Active incidents</div>
-            </div>
-            <div class="stat">
-                <div class="stat-value">{stats.total_assets ?? 0}</div>
-                <div class="stat-label">Managed assets</div>
-            </div>
-        </section>
-
-        <!-- Findings by Category, Risk Distribution & Incident Status Overview -->
-        <section class="matrix-grid">
-            <!-- Findings by Category -->
-            <div class="card">
-                <div class="panel-head">
-                    <h3>Findings by Category</h3>
-                    <span class="pill-tag">{categories.length} Categories</span>
+    <!-- Recent Website Scans & Recent Threat Findings -->
+    <div class="grid grid-cols-1 gap-5 lg:grid-cols-2">
+        <!-- Recent Website Scans -->
+        <section class="tr-panel overflow-hidden flex flex-col">
+            <div class="flex items-center justify-between border-b border-white/[0.08] px-5 py-3.5">
+                <div class="flex items-center gap-2">
+                    <Globe class="size-4 text-[#38BDF8]" />
+                    <h2 class="text-sm font-semibold text-[#F4F6FB]">Recent Website Scans</h2>
                 </div>
-                <div class="list-rows">
-                    {#each categories as cat (cat.id)}
-                        <div class="list-row">
-                            <div>
-                                <div class="row-title">{categoryLabels[cat.name] ?? cat.name}</div>
-                                <div class="row-sub">{cat.description ?? ''}</div>
+                <Link href={toUrl(scansIndex())} class="text-xs font-medium text-[#38BDF8] hover:underline">
+                    View all
+                </Link>
+            </div>
+
+            {#if stats.recent_scans && stats.recent_scans.length > 0}
+                <div class="divide-y divide-white/[0.06]">
+                    {#each stats.recent_scans as s (s.id)}
+                        <Link
+                            href={showScan({ scan: s.id })}
+                            class="flex items-center justify-between gap-3 px-5 py-3 transition-colors hover:bg-[#38BDF8]/[0.04]"
+                        >
+                            <div class="min-w-0 space-y-0.5">
+                                <div class="flex items-center gap-2">
+                                    <span class="font-mono text-xs font-semibold text-[#38BDF8]">{s.scan_number}</span>
+                                    <span class="truncate text-sm font-medium text-[#F4F6FB]">{s.domain}</span>
+                                </div>
+                                <div class="text-xs text-[#6B7280] tr-tabular">
+                                    {s.findings_count} finding(s) · {formatDate(s.completed_at)}
+                                </div>
                             </div>
-                            <span class="row-count">{cat.findings_count}</span>
-                        </div>
+                            <div class="flex shrink-0 items-center gap-2.5">
+                                <span class="font-mono text-xs font-semibold text-[#CBD5E1] tr-tabular">
+                                    {s.risk_score !== null ? Number(s.risk_score).toFixed(0) : '-'}
+                                </span>
+                                <ThreatBadge variant={getVerdictVariant(s.verdict)} size="sm">
+                                    {s.verdict}
+                                </ThreatBadge>
+                            </div>
+                        </Link>
                     {/each}
                 </div>
+            {:else}
+                <div class="p-8 text-center text-sm text-[#6B7280]">
+                    No website scans recorded yet. Submit a URL above to run your first scan.
+                </div>
+            {/if}
+        </section>
+
+        <!-- Recent Threat Findings -->
+        <section class="tr-panel overflow-hidden flex flex-col">
+            <div class="flex items-center justify-between border-b border-white/[0.08] px-5 py-3.5">
+                <div class="flex items-center gap-2">
+                    <Shield class="size-4 text-[#38BDF8]" />
+                    <h2 class="text-sm font-semibold text-[#F4F6FB]">Recent Threat Findings</h2>
+                </div>
+                <Link href={toUrl(findingsIndex())} class="text-xs font-medium text-[#38BDF8] hover:underline">
+                    View all
+                </Link>
             </div>
 
-            <!-- Risk Distribution & Incident Status Overview -->
-            <div class="stack-col">
-                <div class="card">
-                    <div class="panel-head">
-                        <h3>Risk Distribution</h3>
-                        <span class="pill-tag">R = (0.4L + 0.4I + 0.2A) × 20</span>
-                    </div>
-                    <div class="mini-grid-4">
-                        {#each riskDistribution as r (r.label)}
-                            <div class="mini-tile">
-                                <span class="mini-dot" style="background:{r.color}"></span>
-                                <span class="mini-num">{r.count}</span>
-                                <span class="mini-lbl">{r.label}</span>
+            {#if stats.recent_findings && stats.recent_findings.length > 0}
+                <div class="divide-y divide-white/[0.06]">
+                    {#each stats.recent_findings as f (f.id)}
+                        <Link
+                            href={showFinding(f.id)}
+                            class="flex items-center justify-between gap-3 px-5 py-3 transition-colors hover:bg-[#38BDF8]/[0.04]"
+                        >
+                            <div class="min-w-0 space-y-0.5">
+                                <div class="flex items-center gap-2">
+                                    <span class="font-mono text-xs font-semibold text-[#98A2B3]">{f.finding_number}</span>
+                                    <span class="truncate text-sm font-medium text-[#F4F6FB]">{f.title}</span>
+                                </div>
+                                <div class="text-xs text-[#6B7280]">
+                                    {f.category_name ?? 'General'} · {formatStatus(f.status)} · {formatDate(f.detected_at)}
+                                </div>
                             </div>
-                        {/each}
-                    </div>
+                            <ThreatBadge variant={f.severity} size="sm" class="shrink-0">
+                                {f.severity}
+                            </ThreatBadge>
+                        </Link>
+                    {/each}
                 </div>
+            {:else}
+                <div class="p-8 text-center text-sm text-[#6B7280]">
+                    No threat findings detected yet.
+                </div>
+            {/if}
+        </section>
+    </div>
 
-                <div class="card">
-                    <div class="panel-head">
-                        <h3>Incident Status Overview</h3>
-                        <span class="pill-tag">
-                            {stats.total_roles ?? 4} Roles · {stats.total_permissions ?? 19} Perms
+    <!-- Bottom Row: Threat Categories & Recent Incidents -->
+    <div class="grid grid-cols-1 gap-5 lg:grid-cols-2">
+        <section class="tr-panel overflow-hidden">
+            <div class="border-b border-white/[0.08] px-5 py-3.5">
+                <h2 class="text-sm font-semibold text-[#F4F6FB]">Threat Category Coverage</h2>
+            </div>
+            <div class="divide-y divide-white/[0.06]">
+                {#each stats.findings_by_category ?? [] as cat (cat.id)}
+                    <div class="flex items-center justify-between gap-4 px-5 py-3">
+                        <div class="min-w-0">
+                            <div class="text-sm font-medium text-[#F4F6FB]">{cat.name}</div>
+                            {#if cat.description}
+                                <div class="truncate text-xs text-[#6B7280]">{cat.description}</div>
+                            {/if}
+                        </div>
+                        <span class="font-mono text-sm font-semibold text-[#38BDF8] tr-tabular">
+                            {cat.findings_count}
                         </span>
                     </div>
-                    <div class="mini-grid-3">
-                        {#each incidentStatuses as st (st.label)}
-                            <div class="status-pill">
-                                <span class="status-name">{st.label}</span>
-                                <span class="status-val">{st.count}</span>
-                            </div>
-                        {/each}
-                    </div>
-                </div>
+                {/each}
             </div>
         </section>
 
-        <!-- Recent Events, Recent Findings & Recent Incident Activity -->
-        <section class="activity-grid" id="activity">
-            <div class="card">
-                <div class="panel-head">
-                    <h3>Recent Security Events</h3>
-                    <span class="pill-tag">{stats.recent_events?.length ?? 0}</span>
+        <section class="tr-panel overflow-hidden">
+            <div class="flex items-center justify-between border-b border-white/[0.08] px-5 py-3.5">
+                <div class="flex items-center gap-2">
+                    <Flame class="size-4 text-[#FB923C]" />
+                    <h2 class="text-sm font-semibold text-[#F4F6FB]">Recent Incidents</h2>
                 </div>
-                {#if stats.recent_events && stats.recent_events.length > 0}
-                    <div class="feed-list">
-                        {#each stats.recent_events as ev (ev.id)}
-                            <div class="feed-item">
-                                <div class="feed-title">{ev.event_type}</div>
-                                <div class="feed-meta">
-                                    <span>{ev.source_name ?? 'Manual / Internal'}</span>
-                                    <span>{formatDate(ev.occurred_at)}</span>
-                                </div>
-                            </div>
-                        {/each}
-                    </div>
-                {:else}
-                    <p class="empty-note">No security events recorded yet.</p>
-                {/if}
+                <Link href={toUrl(incidentsIndex())} class="text-xs font-medium text-[#38BDF8] hover:underline">
+                    View all
+                </Link>
             </div>
 
-            <div class="card">
-                <div class="panel-head">
-                    <h3>Recent Threat Findings</h3>
-                    <span class="pill-tag">{stats.recent_findings?.length ?? 0}</span>
-                </div>
-                {#if stats.recent_findings && stats.recent_findings.length > 0}
-                    <div class="feed-list">
-                        {#each stats.recent_findings as f (f.id)}
-                            <div class="feed-item">
-                                <div class="feed-top">
-                                    <span class="feed-title">{f.finding_number} · {f.title}</span>
-                                    <ThreatBadge variant={f.severity} size="sm">{f.severity}</ThreatBadge>
+            {#if stats.recent_incidents && stats.recent_incidents.length > 0}
+                <div class="divide-y divide-white/[0.06]">
+                    {#each stats.recent_incidents as inc (inc.id)}
+                        <Link
+                            href={showIncident(inc.id)}
+                            class="flex items-center justify-between gap-3 px-5 py-3 transition-colors hover:bg-[#38BDF8]/[0.04]"
+                        >
+                            <div class="min-w-0 space-y-0.5">
+                                <div class="flex items-center gap-2">
+                                    <span class="font-mono text-xs font-semibold text-[#FB923C]">{inc.incident_number}</span>
+                                    <span class="truncate text-sm font-medium text-[#F4F6FB]">{inc.title}</span>
                                 </div>
-                                <div class="feed-meta">
-                                    <span>{categoryLabels[f.category_name ?? ''] ?? f.category_name ?? 'Uncategorized'} · {f.status}</span>
-                                    <span>{formatDate(f.detected_at)}</span>
+                                <div class="text-xs text-[#6B7280]">
+                                    {formatStatus(inc.status)} · {formatDate(inc.detected_at)}
                                 </div>
                             </div>
-                        {/each}
-                    </div>
-                {:else}
-                    <p class="empty-note">No threat findings recorded yet.</p>
-                {/if}
-            </div>
-
-            <div class="card">
-                <div class="panel-head">
-                    <h3>Recent Incidents</h3>
-                    <span class="pill-tag">{stats.recent_incidents?.length ?? 0}</span>
+                            <ThreatBadge variant={inc.severity} size="sm" class="shrink-0">
+                                {inc.severity}
+                            </ThreatBadge>
+                        </Link>
+                    {/each}
                 </div>
-                {#if stats.recent_incidents && stats.recent_incidents.length > 0}
-                    <div class="feed-list">
-                        {#each stats.recent_incidents as inc (inc.id)}
-                            <div class="feed-item">
-                                <div class="feed-top">
-                                    <span class="feed-title">{inc.incident_number} · {inc.title}</span>
-                                    <ThreatBadge variant={inc.severity} size="sm">{inc.severity}</ThreatBadge>
-                                </div>
-                                <div class="feed-meta">
-                                    <span class="capitalize">{inc.status}</span>
-                                    <span>{formatDate(inc.detected_at)}</span>
-                                </div>
-                            </div>
-                        {/each}
-                    </div>
-                {:else}
-                    <p class="empty-note">No incidents recorded yet.</p>
-                {/if}
-            </div>
+            {:else}
+                <div class="p-8 text-center text-sm text-[#6B7280]">
+                    No active incidents recorded. Escalate findings from a scan report when coordinated response is required.
+                </div>
+            {/if}
         </section>
     </div>
 </div>
 
 <style>
-    :global([data-slot='sidebar-inset']) {
-        background: transparent !important;
+    .trend-bar {
+        transform-origin: bottom;
+        animation: trBarGrow 0.75s cubic-bezier(0.22, 0.7, 0.2, 1) backwards;
     }
 
-    .soc-shell {
-        position: relative;
-        min-height: calc(100vh - 4rem);
-        font-family: 'Inter', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
-        color: #f3f6ff;
+    .severity-fill {
+        transform-origin: left;
+        animation: trBarFill 0.85s cubic-bezier(0.22, 0.7, 0.2, 1) backwards;
     }
 
-    .soc-page {
-        position: relative;
-        z-index: 1;
-        max-width: 1180px;
-        margin: 0 auto;
-        padding: clamp(28px, 4vw, 52px) 24px clamp(64px, 8vw, 100px);
-        display: flex;
-        flex-direction: column;
-        gap: 28px;
-    }
-
-    .eyebrow {
-        display: inline-block;
-        font-size: 12px;
-        font-weight: 600;
-        letter-spacing: 0.18em;
-        text-transform: uppercase;
-        color: #5df0a8;
-        margin-bottom: 14px;
-    }
-
-    .soc-showcase {
-        display: grid;
-        grid-template-columns: 1fr 1.08fr;
-        gap: clamp(28px, 5vw, 56px);
-        align-items: center;
-    }
-
-    .showcase-copy h1 {
-        font-size: clamp(28px, 4vw, 46px);
-        font-weight: 800;
-        line-height: 1.06;
-        letter-spacing: -0.03em;
-        text-shadow: 0 2px 40px rgba(0, 0, 0, 0.6);
-    }
-
-    .showcase-copy h1 em {
-        font-style: normal;
-        background: linear-gradient(180deg, #5df0a8, #2fd38a);
-        -webkit-background-clip: text;
-        background-clip: text;
-        color: transparent;
-    }
-
-    .showcase-copy p {
-        margin: 16px 0 28px;
-        color: #9aa6c4;
-        font-size: 16px;
-        line-height: 1.65;
-        text-shadow: 0 1px 24px rgba(0, 0, 0, 0.55);
-    }
-
-    .showcase-copy p strong {
-        color: #f3f6ff;
-        font-weight: 600;
-    }
-
-    .hero-actions {
-        display: flex;
-        align-items: center;
-        gap: 12px;
-        flex-wrap: wrap;
-    }
-
-    .soc-shell :global(.btn) {
-        display: inline-flex;
-        align-items: center;
-        gap: 9px;
-        font-size: 14px;
-        font-weight: 600;
-        padding: 12px 22px;
-        border-radius: 999px;
-        border: 1px solid transparent;
-        cursor: pointer;
-        transition:
-            transform 0.18s ease,
-            box-shadow 0.25s ease,
-            background 0.2s ease;
-        white-space: nowrap;
-        text-decoration: none;
-    }
-
-    .soc-shell :global(.btn svg) {
-        width: 17px;
-        height: 17px;
-    }
-
-    .soc-shell :global(.btn-primary) {
-        color: #032018;
-        background: linear-gradient(180deg, #5df0a8, #2fd38a);
-        box-shadow:
-            0 10px 30px -8px rgba(93, 240, 168, 0.55),
-            inset 0 1px 0 rgba(255, 255, 255, 0.4);
-    }
-
-    .soc-shell :global(.btn-primary:hover) {
-        transform: translateY(-2px);
-        box-shadow: 0 16px 38px -8px rgba(93, 240, 168, 0.7);
-    }
-
-    .soc-shell :global(.btn-outline) {
-        color: #f3f6ff;
-        background: rgba(255, 255, 255, 0.04);
-        border-color: rgba(150, 175, 230, 0.22);
-        backdrop-filter: blur(10px);
-    }
-
-    .soc-shell :global(.btn-outline:hover) {
-        background: rgba(255, 255, 255, 0.09);
-        transform: translateY(-2px);
-    }
-
-    .dashboard {
-        position: relative;
-        padding: 22px;
-        border-radius: 26px;
-        background: rgba(16, 24, 48, 0.65);
-        border: 1px solid rgba(150, 175, 230, 0.22);
-        box-shadow: 0 30px 80px -30px rgba(0, 0, 0, 0.75);
-        backdrop-filter: blur(18px);
-    }
-
-    .dashboard::after {
-        content: '';
-        position: absolute;
-        inset: 0;
-        border-radius: inherit;
-        padding: 1px;
-        background: linear-gradient(160deg, rgba(93, 240, 168, 0.35), transparent 40%);
-        -webkit-mask:
-            linear-gradient(#fff 0 0) content-box,
-            linear-gradient(#fff 0 0);
-        mask:
-            linear-gradient(#fff 0 0) content-box,
-            linear-gradient(#fff 0 0);
-        -webkit-mask-composite: xor;
-        mask-composite: exclude;
-        pointer-events: none;
-    }
-
-    .dash-top {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        margin-bottom: 16px;
-        gap: 8px;
-    }
-
-    .dash-title {
-        font-weight: 700;
-        font-size: 14px;
-        color: #f3f6ff;
-    }
-
-    .dash-live {
-        display: inline-flex;
-        align-items: center;
-        gap: 7px;
-        font-size: 11.5px;
-        font-weight: 600;
-        color: #5df0a8;
-        background: rgba(93, 240, 168, 0.1);
-        border: 1px solid rgba(93, 240, 168, 0.24);
-        padding: 4px 10px;
-        border-radius: 999px;
-    }
-
-    .dash-dot {
-        width: 7px;
-        height: 7px;
-        border-radius: 50%;
-        background: #5df0a8;
-        box-shadow: 0 0 10px #5df0a8;
-    }
-
-    .dash-bars {
-        display: grid;
-        grid-template-columns: repeat(7, 1fr);
-        gap: 10px;
-        height: 145px;
-        padding: 12px 14px 10px;
-        background: rgba(0, 0, 0, 0.25);
-        border: 1px solid rgba(150, 175, 230, 0.12);
-        border-radius: 14px;
-        margin-bottom: 18px;
-    }
-
-    .dash-bar-col {
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        gap: 4px;
-        height: 100%;
-    }
-
-    .dash-bar-count {
-        font-size: 10.5px;
-        color: #9aa6c4;
-        font-weight: 600;
-    }
-
-    .dash-bar-track {
-        flex: 1;
-        width: 100%;
-        display: flex;
-        align-items: flex-end;
-    }
-
-    .dash-bar {
-        width: 100%;
-        background: linear-gradient(180deg, #5df0a8, rgba(47, 211, 138, 0.25));
-        border-radius: 6px 6px 3px 3px;
-        transition: height 0.5s ease;
-    }
-
-    .dash-bar-day {
-        font-size: 10px;
-        color: #6b7796;
-    }
-
-    .dash-rows {
-        display: flex;
-        flex-direction: column;
-        gap: 11px;
-    }
-
-    .dash-row {
-        display: grid;
-        grid-template-columns: 165px 1fr;
-        align-items: center;
-        gap: 12px;
-        font-size: 12.5px;
-        color: #9aa6c4;
-    }
-
-    .dash-track {
-        height: 8px;
-        border-radius: 999px;
-        background: rgba(255, 255, 255, 0.06);
-        overflow: hidden;
-    }
-
-    .dash-fill {
-        height: 100%;
-        border-radius: 999px;
-        transition: width 0.5s ease;
-    }
-
-    .stats-5 {
-        display: grid;
-        grid-template-columns: repeat(5, 1fr);
-        gap: 14px;
-    }
-
-    .stat {
-        text-align: center;
-        padding: 24px 14px;
-        border-radius: 18px;
-        background: rgba(12, 18, 38, 0.55);
-        border: 1px solid rgba(150, 175, 230, 0.12);
-        backdrop-filter: blur(12px);
-    }
-
-    .stat-value {
-        font-size: clamp(26px, 3.2vw, 38px);
-        font-weight: 800;
-        line-height: 1.05;
-        background: linear-gradient(180deg, #fff, #5df0a8);
-        -webkit-background-clip: text;
-        background-clip: text;
-        color: transparent;
-    }
-
-    .stat-value-warn {
-        background: linear-gradient(180deg, #fff, #f97316);
-        -webkit-background-clip: text;
-        background-clip: text;
-        color: transparent;
-    }
-
-    .stat-label {
-        font-size: 13px;
-        color: #9aa6c4;
-        margin-top: 8px;
-    }
-
-    .matrix-grid {
-        display: grid;
-        grid-template-columns: 1.15fr 1fr;
-        gap: 18px;
-        align-items: start;
-    }
-
-    .stack-col {
-        display: flex;
-        flex-direction: column;
-        gap: 18px;
-    }
-
-    .activity-grid {
-        display: grid;
-        grid-template-columns: repeat(3, 1fr);
-        gap: 18px;
-    }
-
-    .card {
-        position: relative;
-        overflow: hidden;
-        padding: 24px;
-        border-radius: 18px;
-        background: rgba(12, 18, 38, 0.55);
-        border: 1px solid rgba(150, 175, 230, 0.12);
-        backdrop-filter: blur(14px);
-        transition:
-            border-color 0.25s ease,
-            background 0.25s ease;
-    }
-
-    .card:hover {
-        border-color: rgba(150, 175, 230, 0.22);
-        background: rgba(16, 24, 48, 0.65);
-    }
-
-    .panel-head {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 8px;
-        padding-bottom: 14px;
-        margin-bottom: 14px;
-        border-bottom: 1px solid rgba(150, 175, 230, 0.1);
-    }
-
-    .panel-head h3 {
-        font-size: 15px;
-        font-weight: 700;
-        color: #f3f6ff;
-    }
-
-    .pill-tag {
-        font-size: 11px;
-        font-weight: 600;
-        color: #9aa6c4;
-        background: rgba(255, 255, 255, 0.04);
-        border: 1px solid rgba(150, 175, 230, 0.14);
-        padding: 3px 9px;
-        border-radius: 999px;
-    }
-
-    .list-rows {
-        display: flex;
-        flex-direction: column;
-        gap: 10px;
-    }
-
-    .list-row {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 14px;
-        padding: 10px 12px;
-        border-radius: 12px;
-        background: rgba(6, 10, 24, 0.45);
-        border: 1px solid rgba(150, 175, 230, 0.08);
-    }
-
-    .row-title {
-        font-size: 13.5px;
-        font-weight: 600;
-        color: #f3f6ff;
-    }
-
-    .row-sub {
-        font-size: 11.5px;
-        color: #6b7796;
-        margin-top: 2px;
-    }
-
-    .row-count {
-        font-size: 15px;
-        font-weight: 700;
-        color: #5df0a8;
-        min-width: 24px;
-        text-align: right;
-    }
-
-    .mini-grid-4 {
-        display: grid;
-        grid-template-columns: repeat(4, 1fr);
-        gap: 10px;
-    }
-
-    .mini-tile {
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        padding: 12px 8px;
-        border-radius: 12px;
-        background: rgba(6, 10, 24, 0.45);
-        border: 1px solid rgba(150, 175, 230, 0.08);
-        gap: 4px;
-    }
-
-    .mini-dot {
-        width: 8px;
-        height: 8px;
-        border-radius: 50%;
-    }
-
-    .mini-num {
-        font-size: 20px;
-        font-weight: 800;
-        color: #f3f6ff;
-    }
-
-    .mini-lbl {
-        font-size: 11px;
-        color: #9aa6c4;
-    }
-
-    .mini-grid-3 {
-        display: grid;
-        grid-template-columns: repeat(3, 1fr);
-        gap: 10px;
-    }
-
-    .status-pill {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        padding: 10px 12px;
-        border-radius: 10px;
-        background: rgba(6, 10, 24, 0.45);
-        border: 1px solid rgba(150, 175, 230, 0.08);
-        font-size: 12px;
-    }
-
-    .status-name {
-        color: #9aa6c4;
-    }
-
-    .status-val {
-        font-weight: 700;
-        color: #f3f6ff;
-    }
-
-    .feed-list {
-        display: flex;
-        flex-direction: column;
-        gap: 10px;
-    }
-
-    .feed-item {
-        padding: 10px 12px;
-        border-radius: 12px;
-        background: rgba(6, 10, 24, 0.45);
-        border: 1px solid rgba(150, 175, 230, 0.08);
-        display: flex;
-        flex-direction: column;
-        gap: 5px;
-    }
-
-    .feed-top {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 8px;
-    }
-
-    .feed-title {
-        font-size: 13px;
-        font-weight: 600;
-        color: #f3f6ff;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-    }
-
-    .feed-meta {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 8px;
-        font-size: 11.5px;
-        color: #6b7796;
-    }
-
-    .empty-note {
-        font-size: 13px;
-        color: #6b7796;
-        padding: 18px 0;
-        text-align: center;
-    }
-
-    @media (max-width: 1024px) {
-        .soc-showcase,
-        .matrix-grid {
-            grid-template-columns: 1fr;
+    @keyframes trBarGrow {
+        from {
+            transform: scaleY(0);
         }
-        .stats-5 {
-            grid-template-columns: repeat(3, 1fr);
-        }
-        .activity-grid {
-            grid-template-columns: 1fr;
+        to {
+            transform: scaleY(1);
         }
     }
 
-    @media (max-width: 640px) {
-        .stats-5 {
-            grid-template-columns: repeat(2, 1fr);
+    @keyframes trBarFill {
+        from {
+            transform: scaleX(0);
         }
-        .mini-grid-4,
-        .mini-grid-3 {
-            grid-template-columns: repeat(2, 1fr);
+        to {
+            transform: scaleX(1);
         }
-        .dash-row {
-            grid-template-columns: 120px 1fr;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .trend-bar,
+        .severity-fill {
+            animation: none;
         }
     }
 </style>
