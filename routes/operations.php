@@ -7,7 +7,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
-Route::middleware(['auth', 'verified'])->prefix('operations')->name('operations.')->group(function () {
+Route::middleware(['auth', 'verified', 'active'])->prefix('operations')->name('operations.')->group(function () {
     Route::prefix('incidents')->name('incidents.')->group(function () {
         Route::get('/', function (Request $request) {
             $search = $request->input('search');
@@ -74,7 +74,7 @@ Route::middleware(['auth', 'verified'])->prefix('operations')->name('operations.
                     'severity' => $severity,
                 ],
             ]);
-        })->name('index');
+        })->middleware('permission:incidents.view')->name('index');
 
         Route::get('/create', function () {
             $findings = DB::table('threat_findings')
@@ -85,9 +85,9 @@ Route::middleware(['auth', 'verified'])->prefix('operations')->name('operations.
             return Inertia::render('operations/incidents/Create', [
                 'findings' => $findings,
             ]);
-        })->name('create');
+        })->middleware('permission:incidents.manage|threats.manage')->name('create');
 
-        Route::post('/', [IncidentsController::class, 'store'])->name('store');
+        Route::post('/', [IncidentsController::class, 'store'])->middleware('permission:incidents.manage|threats.manage')->name('store');
 
         Route::get('/{incident}', function (int $incident) {
             $record = DB::table('incidents')
@@ -154,7 +154,7 @@ Route::middleware(['auth', 'verified'])->prefix('operations')->name('operations.
                 'actions' => $actions,
                 'users' => $users,
             ]);
-        })->name('show');
+        })->whereNumber('incident')->middleware('permission:incidents.view')->name('show');
 
         Route::get('/{incident}/edit', function (int $incident) {
             $record = DB::table('incidents')->where('id', $incident)->first();
@@ -163,12 +163,12 @@ Route::middleware(['auth', 'verified'])->prefix('operations')->name('operations.
             return Inertia::render('operations/incidents/Edit', [
                 'incident' => $record,
             ]);
-        })->name('edit');
+        })->whereNumber('incident')->middleware('permission:incidents.manage')->name('edit');
 
-        Route::put('/{incident}', [IncidentsController::class, 'update'])->whereNumber('incident')->name('update');
-        Route::post('/{incident}/actions', [IncidentsController::class, 'storeAction'])->whereNumber('incident')->name('actions.store');
-        Route::post('/{incident}/assignments', [IncidentsController::class, 'assignResponder'])->whereNumber('incident')->name('assignments.store');
-        Route::post('/{incident}/assignments/{assignment}/unassign', [IncidentsController::class, 'unassignResponder'])->whereNumber(['incident', 'assignment'])->name('assignments.unassign');
+        Route::put('/{incident}', [IncidentsController::class, 'update'])->whereNumber('incident')->middleware('permission:incidents.manage')->name('update');
+        Route::post('/{incident}/actions', [IncidentsController::class, 'storeAction'])->whereNumber('incident')->middleware('permission:incidents.respond')->name('actions.store');
+        Route::post('/{incident}/assignments', [IncidentsController::class, 'assignResponder'])->whereNumber('incident')->middleware('permission:incidents.manage')->name('assignments.store');
+        Route::post('/{incident}/assignments/{assignment}/unassign', [IncidentsController::class, 'unassignResponder'])->whereNumber(['incident', 'assignment'])->middleware('permission:incidents.manage')->name('assignments.unassign');
     });
 
     Route::prefix('assets')->name('assets.')->group(function () {
@@ -234,7 +234,7 @@ Route::middleware(['auth', 'verified'])->prefix('operations')->name('operations.
                     'status' => $status,
                 ],
             ]);
-        })->name('index');
+        })->middleware('permission:assets.view')->name('index');
 
         Route::get('/types', function () {
             $types = DB::table('asset_types')
@@ -253,9 +253,9 @@ Route::middleware(['auth', 'verified'])->prefix('operations')->name('operations.
             return Inertia::render('operations/assets/Types', [
                 'types' => $types,
             ]);
-        })->name('types');
+        })->middleware('permission:assets.view')->name('types');
 
-        Route::post('/types', [AssetsController::class, 'storeType'])->name('types.store');
+        Route::post('/types', [AssetsController::class, 'storeType'])->middleware('permission:assets.manage')->name('types.store');
 
         Route::get('/create', function () {
             $assetTypes = DB::table('asset_types')->orderBy('name')->get();
@@ -265,9 +265,9 @@ Route::middleware(['auth', 'verified'])->prefix('operations')->name('operations.
                 'assetTypes' => $assetTypes,
                 'users' => $users,
             ]);
-        })->name('create');
+        })->middleware('permission:assets.manage')->name('create');
 
-        Route::post('/', [AssetsController::class, 'store'])->name('store');
+        Route::post('/', [AssetsController::class, 'store'])->middleware('permission:assets.manage')->name('store');
 
         Route::get('/{asset}', function (int $asset) {
             $record = DB::table('assets')
@@ -313,7 +313,7 @@ Route::middleware(['auth', 'verified'])->prefix('operations')->name('operations.
                 'findings' => $findings,
                 'urlScans' => $urlScans,
             ]);
-        })->name('show');
+        })->whereNumber('asset')->middleware('permission:assets.view')->name('show');
 
         Route::get('/{asset}/edit', function (int $asset) {
             $record = DB::table('assets')->where('id', $asset)->first();
@@ -327,8 +327,8 @@ Route::middleware(['auth', 'verified'])->prefix('operations')->name('operations.
                 'assetTypes' => $assetTypes,
                 'users' => $users,
             ]);
-        })->name('edit');
+        })->whereNumber('asset')->middleware('permission:assets.manage')->name('edit');
 
-        Route::put('/{asset}', [AssetsController::class, 'update'])->whereNumber('asset')->name('update');
+        Route::put('/{asset}', [AssetsController::class, 'update'])->whereNumber('asset')->middleware('permission:assets.manage')->name('update');
     });
 });

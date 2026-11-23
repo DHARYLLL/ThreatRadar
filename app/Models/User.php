@@ -37,6 +37,29 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
     use HasFactory, Notifiable, PasskeyAuthenticatable, TwoFactorAuthenticatable;
 
     /**
+     * The model's default values for attributes.
+     *
+     * @var array<string, mixed>
+     */
+    protected $attributes = [
+        'is_active' => true,
+    ];
+
+    /**
+     * Cached role names for the current request lifecycle.
+     *
+     * @var list<string>|null
+     */
+    protected ?array $cachedRoleNames = null;
+
+    /**
+     * Cached permission names for the current request lifecycle.
+     *
+     * @var list<string>|null
+     */
+    protected ?array $cachedPermissionNames = null;
+
+    /**
      * Get the attributes that should be cast.
      *
      * @return array<string, string>
@@ -60,5 +83,80 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
     {
         return $this->belongsToMany(Role::class, 'user_roles')
             ->withPivot(['assigned_by', 'assigned_at']);
+    }
+
+    /**
+     * Get the distinct role names assigned to the user.
+     *
+     * @return list<string>
+     */
+    public function roleNames(): array
+    {
+        if ($this->cachedRoleNames === null) {
+            $this->cachedRoleNames = $this->roles()
+                ->orderBy('roles.name')
+                ->pluck('roles.name')
+                ->values()
+                ->all();
+        }
+
+        return $this->cachedRoleNames;
+    }
+
+    /**
+     * Get the distinct permission names granted through assigned roles.
+     *
+     * @return list<string>
+     */
+    public function permissionNames(): array
+    {
+        if ($this->cachedPermissionNames === null) {
+            $this->cachedPermissionNames = Permission::query()
+                ->whereHas('roles.users', function ($query): void {
+                    $query->where('users.id', $this->id);
+                })
+                ->orderBy('name')
+                ->pluck('name')
+                ->unique()
+                ->values()
+                ->all();
+        }
+
+        return $this->cachedPermissionNames;
+    }
+
+    /**
+     * Determine whether the user holds a specific role.
+     */
+    public function hasRole(string $role): bool
+    {
+        return in_array($role, $this->roleNames(), true);
+    }
+
+    /**
+     * Determine whether the user holds a specific permission.
+     */
+    public function hasPermission(string $permission): bool
+    {
+        return in_array($permission, $this->permissionNames(), true);
+    }
+
+    /**
+     * Determine whether the user holds any of the given permissions.
+     *
+     * @param  list<string>  $permissions
+     */
+    public function hasAnyPermission(array $permissions): bool
+    {
+        return array_intersect($permissions, $this->permissionNames()) !== [];
+    }
+
+    /**
+     * Clear memoized role and permission caches on the model instance.
+     */
+    public function flushAuthorizationCache(): void
+    {
+        $this->cachedRoleNames = null;
+        $this->cachedPermissionNames = null;
     }
 }

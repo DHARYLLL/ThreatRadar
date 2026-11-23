@@ -9,18 +9,18 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
-Route::middleware(['auth', 'verified'])->prefix('threats')->name('threats.')->group(function () {
+Route::middleware(['auth', 'verified', 'active'])->prefix('threats')->name('threats.')->group(function () {
     Route::prefix('findings')->name('findings.')->group(function () {
-        Route::get('/', [FindingsController::class, 'index'])->name('index');
-        Route::get('/{finding}', [FindingsController::class, 'show'])->whereNumber('finding')->name('show');
-        Route::get('/{finding}/edit', [FindingsController::class, 'edit'])->whereNumber('finding')->name('edit');
-        Route::put('/{finding}', [FindingsController::class, 'update'])->whereNumber('finding')->name('update');
-        Route::delete('/{finding}', [FindingsController::class, 'destroy'])->whereNumber('finding')->name('destroy');
+        Route::get('/', [FindingsController::class, 'index'])->middleware('permission:threats.view')->name('index');
+        Route::get('/{finding}', [FindingsController::class, 'show'])->whereNumber('finding')->middleware('permission:threats.view')->name('show');
+        Route::get('/{finding}/edit', [FindingsController::class, 'edit'])->whereNumber('finding')->middleware('permission:threats.manage')->name('edit');
+        Route::put('/{finding}', [FindingsController::class, 'update'])->whereNumber('finding')->middleware('permission:threats.manage')->name('update');
+        Route::delete('/{finding}', [FindingsController::class, 'destroy'])->whereNumber('finding')->middleware('permission:threats.manage')->name('destroy');
     });
 
-    Route::prefix('events')->name('events.')->group(function () {
+    Route::prefix('events')->name('events.')->middleware('permission:threats.view')->group(function () {
         Route::get('/', [EventsController::class, 'index'])->name('index');
-        Route::get('/{event}', [EventsController::class, 'show'])->name('show');
+        Route::get('/{event}', [EventsController::class, 'show'])->whereNumber('event')->name('show');
     });
 
     Route::prefix('correlation')->name('correlation.')->group(function () {
@@ -72,7 +72,7 @@ Route::middleware(['auth', 'verified'])->prefix('threats')->name('threats.')->gr
                     'status' => $status,
                 ],
             ]);
-        })->name('index');
+        })->middleware('permission:correlation.view')->name('index');
 
         Route::get('/{group}', function (int $group) {
             $record = DB::table('correlation_groups')
@@ -118,11 +118,11 @@ Route::middleware(['auth', 'verified'])->prefix('threats')->name('threats.')->gr
                 'findings' => $findings,
                 'availableFindings' => $availableFindings,
             ]);
-        })->whereNumber('group')->name('show');
+        })->whereNumber('group')->middleware('permission:correlation.view')->name('show');
 
-        Route::patch('/{group}/review', [CorrelationController::class, 'updateReview'])->whereNumber('group')->name('review');
-        Route::post('/{group}/findings', [CorrelationController::class, 'attachFinding'])->whereNumber('group')->name('findings.attach');
-        Route::delete('/{group}/findings/{finding}', [CorrelationController::class, 'detachFinding'])->whereNumber(['group', 'finding'])->name('findings.detach');
+        Route::patch('/{group}/review', [CorrelationController::class, 'updateReview'])->whereNumber('group')->middleware('permission:correlation.manage')->name('review');
+        Route::post('/{group}/findings', [CorrelationController::class, 'attachFinding'])->whereNumber('group')->middleware('permission:correlation.manage')->name('findings.attach');
+        Route::delete('/{group}/findings/{finding}', [CorrelationController::class, 'detachFinding'])->whereNumber(['group', 'finding'])->middleware('permission:correlation.manage')->name('findings.detach');
     });
 
     Route::prefix('risk')->name('risk.')->group(function () {
@@ -171,7 +171,7 @@ Route::middleware(['auth', 'verified'])->prefix('threats')->name('threats.')->gr
                     'level' => $level,
                 ],
             ]);
-        })->name('index');
+        })->middleware('permission:risk.view')->name('index');
 
         Route::get('/create', function (Request $request) {
             $findings = DB::table('threat_findings')
@@ -196,9 +196,9 @@ Route::middleware(['auth', 'verified'])->prefix('threats')->name('threats.')->gr
                 'findingAssets' => $findingAssets,
                 'initialFindingId' => $request->input('finding_id'),
             ]);
-        })->name('create');
+        })->middleware('permission:risk.assess')->name('create');
 
-        Route::post('/', [RiskAssessmentsController::class, 'store'])->name('store');
+        Route::post('/', [RiskAssessmentsController::class, 'store'])->middleware('permission:risk.assess')->name('store');
 
         Route::get('/{assessment}', function (int $assessment) {
             $record = DB::table('risk_assessments')
@@ -237,6 +237,6 @@ Route::middleware(['auth', 'verified'])->prefix('threats')->name('threats.')->gr
                 'assessment' => $record,
                 'history' => $history,
             ]);
-        })->name('show');
+        })->whereNumber('assessment')->middleware('permission:risk.view')->name('show');
     });
 });

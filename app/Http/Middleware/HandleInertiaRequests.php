@@ -40,6 +40,8 @@ class HandleInertiaRequests extends Middleware
             'name' => config('app.name'),
             'auth' => [
                 'user' => $request->user(),
+                'roles' => fn (): array => $request->user()?->roleNames() ?? [],
+                'permissions' => fn (): array => $request->user()?->permissionNames() ?? [],
             ],
             'flash' => [
                 'success' => fn () => $request->session()->get('success'),

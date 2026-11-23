@@ -89,7 +89,7 @@ class PermissionSeeder extends Seeder
             [
                 'name' => 'integrations.view',
                 'module' => 'integrations',
-                'description' => 'View configured integrations, event sources, and Wazuh agents.',
+                'description' => 'View configured threat intelligence integrations and event sources.',
             ],
             [
                 'name' => 'integrations.manage',

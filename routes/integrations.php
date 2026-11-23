@@ -7,7 +7,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
-Route::middleware(['auth', 'verified'])->prefix('integrations')->name('integrations.')->group(function () {
+Route::middleware(['auth', 'verified', 'active'])->prefix('integrations')->name('integrations.')->group(function () {
     // 1. Integrations (Threat Intelligence connectors - VirusTotal)
     Route::get('/', function (Request $request) {
         $search = $request->input('search');
@@ -48,13 +48,13 @@ Route::middleware(['auth', 'verified'])->prefix('integrations')->name('integrati
                 'status' => $status,
             ],
         ]);
-    })->name('index');
+    })->middleware('permission:integrations.view')->name('index');
 
     Route::get('/create', function () {
         return Inertia::render('integrations/connectors/Create');
-    })->name('create');
+    })->middleware('permission:integrations.manage')->name('create');
 
-    Route::post('/', [ConnectorsController::class, 'store'])->name('store');
+    Route::post('/', [ConnectorsController::class, 'store'])->middleware('permission:integrations.manage')->name('store');
 
     // 2. Event Sources (placed before /{integration} numeric route)
     Route::prefix('sources')->name('sources.')->group(function () {
@@ -100,7 +100,7 @@ Route::middleware(['auth', 'verified'])->prefix('integrations')->name('integrati
                     'type' => $type,
                 ],
             ]);
-        })->name('index');
+        })->middleware('permission:integrations.view')->name('index');
 
         Route::get('/create', function () {
             $integrations = DB::table('integrations')->select('id', 'name', 'provider')->orderBy('name')->get();
@@ -108,9 +108,9 @@ Route::middleware(['auth', 'verified'])->prefix('integrations')->name('integrati
             return Inertia::render('integrations/sources/Create', [
                 'integrations' => $integrations,
             ]);
-        })->name('create');
+        })->middleware('permission:integrations.manage')->name('create');
 
-        Route::post('/', [EventSourcesController::class, 'store'])->name('store');
+        Route::post('/', [EventSourcesController::class, 'store'])->middleware('permission:integrations.manage')->name('store');
 
         Route::get('/{source}', function (int $source) {
             $record = DB::table('event_sources')
@@ -136,7 +136,7 @@ Route::middleware(['auth', 'verified'])->prefix('integrations')->name('integrati
                 'source' => $record,
                 'recentEvents' => $recentEvents,
             ]);
-        })->name('show');
+        })->whereNumber('source')->middleware('permission:integrations.view')->name('show');
 
         Route::get('/{source}/edit', function (int $source) {
             $record = DB::table('event_sources')->where('id', $source)->first();
@@ -148,9 +148,9 @@ Route::middleware(['auth', 'verified'])->prefix('integrations')->name('integrati
                 'source' => $record,
                 'integrations' => $integrations,
             ]);
-        })->name('edit');
+        })->whereNumber('source')->middleware('permission:integrations.manage')->name('edit');
 
-        Route::put('/{source}', [EventSourcesController::class, 'update'])->name('update');
+        Route::put('/{source}', [EventSourcesController::class, 'update'])->whereNumber('source')->middleware('permission:integrations.manage')->name('update');
     });
 
     // Integration details & edit (numeric constraint so /sources never collides)
@@ -181,7 +181,7 @@ Route::middleware(['auth', 'verified'])->prefix('integrations')->name('integrati
             'integration' => $record,
             'sources' => $sources,
         ]);
-    })->whereNumber('integration')->name('show');
+    })->whereNumber('integration')->middleware('permission:integrations.view')->name('show');
 
     Route::get('/{integration}/edit', function (int $integration) {
         $record = DB::table('integrations')
@@ -201,8 +201,8 @@ Route::middleware(['auth', 'verified'])->prefix('integrations')->name('integrati
         return Inertia::render('integrations/connectors/Edit', [
             'integration' => $record,
         ]);
-    })->whereNumber('integration')->name('edit');
+    })->whereNumber('integration')->middleware('permission:integrations.manage')->name('edit');
 
-    Route::put('/{integration}', [ConnectorsController::class, 'update'])->whereNumber('integration')->name('update');
-    Route::post('/{integration}/test', [ConnectorsController::class, 'testConnection'])->whereNumber('integration')->name('test');
+    Route::put('/{integration}', [ConnectorsController::class, 'update'])->whereNumber('integration')->middleware('permission:integrations.manage')->name('update');
+    Route::post('/{integration}/test', [ConnectorsController::class, 'testConnection'])->whereNumber('integration')->middleware('permission:integrations.manage')->name('test');
 });

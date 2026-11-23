@@ -1,5 +1,7 @@
 <?php
 
+use App\Http\Middleware\EnsureUserHasPermission;
+use App\Http\Middleware\EnsureUserIsActive;
 use App\Http\Middleware\HandleAppearance;
 use App\Http\Middleware\HandleInertiaRequests;
 use Illuminate\Foundation\Application;
@@ -20,10 +22,16 @@ return Application::configure(basePath: dirname(__DIR__))
             Route::middleware('web')->group(base_path('routes/threats.php'));
             Route::middleware('web')->group(base_path('routes/operations.php'));
             Route::middleware('web')->group(base_path('routes/integrations.php'));
+            Route::middleware('web')->group(base_path('routes/admin.php'));
         },
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->encryptCookies(except: ['appearance', 'sidebar_state']);
+
+        $middleware->alias([
+            'active' => EnsureUserIsActive::class,
+            'permission' => EnsureUserHasPermission::class,
+        ]);
 
         $middleware->web(append: [
             HandleAppearance::class,
