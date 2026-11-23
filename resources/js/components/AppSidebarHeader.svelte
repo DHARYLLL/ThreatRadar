@@ -10,7 +10,6 @@
     import {
         DropdownMenu,
         DropdownMenuContent,
-        DropdownMenuGroup,
         DropdownMenuItem,
         DropdownMenuLabel,
         DropdownMenuSeparator,
@@ -30,46 +29,41 @@
     const user = $derived(page.props.auth?.user);
 
     function handleQuickAlertCheck() {
-        toast.success('Security Feeds Operational', {
-            description: 'All 5 threat categories active. Real-time telemetry ingestion online.',
+        toast.success('Website scanner engine operational', {
+            description: 'SSRF guard, passive analyzers, and VirusTotal lookup pipeline ready.',
         });
     }
 </script>
 
 <header
-    class="flex h-16 shrink-0 items-center justify-between border-b border-[rgba(150,175,230,0.1)] bg-[#04060F]/85 backdrop-blur-xl px-4 sm:px-6 transition-[width,height] ease-linear group-has-data-[collapsible=icon]/sidebar-wrapper:h-14 sticky top-0 z-40"
+    class="sticky top-0 z-40 flex h-14 shrink-0 items-center justify-between border-b border-white/[0.08] bg-[#0A0D16]/92 backdrop-blur-md px-4 sm:px-6"
 >
-    <!-- Left: Navigation trigger & Breadcrumbs/Page Title -->
+    <!-- Left: Sidebar trigger & Breadcrumbs -->
     <div class="flex items-center gap-3 min-w-0">
-        <SidebarTrigger class="-ml-1 text-[#9AA6C4] hover:bg-[rgba(16,24,48,0.6)] hover:text-[#5DF0A8] transition-colors" />
+        <SidebarTrigger class="-ml-1 text-[#98A2B3] hover:bg-white/[0.06] hover:text-[#F4F6FB] transition-colors" />
         {#if breadcrumbs && breadcrumbs.length > 0}
             <div class="hidden sm:block">
                 <Breadcrumbs {breadcrumbs} />
             </div>
-            <div class="sm:hidden font-mono font-medium text-xs text-[#F3F6FF] truncate">
+            <div class="sm:hidden text-sm font-semibold text-[#F4F6FB] truncate">
                 {breadcrumbs[breadcrumbs.length - 1]?.title ?? 'ThreatRadar'}
             </div>
         {:else}
-            <span class="font-mono text-xs font-semibold tracking-wider text-[#F3F6FF]">
-                ThreatRadar
+            <span class="text-sm font-semibold text-[#F4F6FB]">
+                Threat<span class="text-[#38BDF8]">Radar</span>
             </span>
         {/if}
     </div>
 
-    <!-- Right: Operational Status, Notifications & User Profile Menu -->
-    <div class="flex items-center gap-2.5 sm:gap-3.5 shrink-0">
-        <!-- Live System Status Pill -->
+    <!-- Right: Scanner Status, Notifications & Operator Menu -->
+    <div class="flex items-center gap-2 sm:gap-3 shrink-0">
         <div
-            class="hidden md:inline-flex items-center gap-2 px-3 py-1 rounded-full border border-[rgba(93,240,168,0.25)] bg-[rgba(93,240,168,0.06)] text-xs font-mono text-[#5DF0A8] shadow-sm shadow-[#5DF0A8]/5"
+            class="hidden md:inline-flex items-center gap-2 px-2.5 py-1 rounded-md border border-white/[0.08] bg-[#0E131F] text-xs font-medium text-[#CBD5E1]"
         >
-            <span class="relative flex size-2">
-                <span class="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#5DF0A8] opacity-75"></span>
-                <span class="relative inline-flex size-2 rounded-full bg-[#5DF0A8]"></span>
-            </span>
-            <span class="tracking-wide">RADAR ACTIVE</span>
+            <span class="size-1.5 rounded-full bg-[#34D399]" aria-hidden="true"></span>
+            <span>Scanner Online</span>
         </div>
 
-        <!-- Notifications Entry Point -->
         <DropdownMenu>
             <DropdownMenuTrigger asChild>
                 {#snippet children(props)}
@@ -77,54 +71,55 @@
                         {...props}
                         variant="ghost"
                         size="icon"
-                        class="relative size-9 text-[#9AA6C4] hover:bg-[rgba(16,24,48,0.6)] hover:text-[#5DF0A8] border border-transparent hover:border-[rgba(150,175,230,0.15)] transition-all rounded-lg"
-                        aria-label="Threat notifications"
+                        class="relative size-9 text-[#98A2B3] hover:bg-white/[0.06] hover:text-[#F4F6FB] rounded-lg"
+                        aria-label="System status notifications"
                     >
                         <Bell class="size-4" />
-                        <span class="absolute top-1.5 right-1.5 size-2 rounded-full bg-[#5DF0A8] ring-2 ring-[#04060F]"></span>
+                        <span class="absolute top-2 right-2 size-1.5 rounded-full bg-[#38BDF8]"></span>
                     </Button>
                 {/snippet}
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" class="w-80 border-[rgba(150,175,230,0.15)] bg-[#060A18]/95 backdrop-blur-xl text-[#F3F6FF] shadow-2xl p-0">
-                <DropdownMenuLabel class="border-b border-[rgba(150,175,230,0.1)] px-4 py-3 flex items-center justify-between font-mono text-xs">
-                    <span class="font-semibold tracking-wider text-[#5DF0A8] uppercase">Alert Center</span>
-                    <span class="text-[10px] text-[#6B7796]">Live Ingestion</span>
+            <DropdownMenuContent align="end" class="w-80 p-0">
+                <DropdownMenuLabel class="border-b border-white/[0.08] px-3.5 py-2.5 flex items-center justify-between text-xs">
+                    <span class="font-semibold text-[#F4F6FB]">System Status</span>
+                    <span class="font-mono text-[11px] text-[#34D399]">Operational</span>
                 </DropdownMenuLabel>
-                <div class="p-3 space-y-2 text-xs">
-                    <div class="p-2.5 rounded-lg bg-[rgba(16,24,48,0.65)] border border-[rgba(150,175,230,0.12)] flex items-start gap-2.5">
-                        <CheckCircle2 class="size-4 text-[#5DF0A8] shrink-0 mt-0.5" />
+                <div class="p-2.5 space-y-2 text-xs">
+                    <div class="p-2.5 rounded-lg bg-[#0E131F] border border-white/[0.08] flex items-start gap-2.5">
+                        <CheckCircle2 class="size-4 text-[#34D399] shrink-0 mt-0.5" />
                         <div class="space-y-0.5">
-                            <p class="font-medium text-[#F3F6FF]">ThreatRadar Telemetry Engine</p>
-                            <p class="text-[11px] text-[#9AA6C4]">Listening for event streams across all 5 core threat categories.</p>
+                            <p class="font-medium text-[#F4F6FB]">Website Scanner Engine</p>
+                            <p class="text-[11px] text-[#98A2B3]">SSRF guard and 5 passive analyzers ready.</p>
                         </div>
                     </div>
-                    <div class="p-2.5 rounded-lg bg-[rgba(12,18,38,0.55)] border border-[rgba(150,175,230,0.1)] flex items-start gap-2.5">
-                        <Radio class="size-4 text-[#6B7796] shrink-0 mt-0.5" />
+                    <div class="p-2.5 rounded-lg bg-[#0E131F] border border-white/[0.08] flex items-start gap-2.5">
+                        <Radio class="size-4 text-[#38BDF8] shrink-0 mt-0.5" />
                         <div class="space-y-0.5">
-                            <p class="font-medium text-[#F3F6FF]">Wazuh Integration Gateway</p>
-                            <p class="text-[11px] text-[#6B7796]">Connector staged for external agent telemetry streams.</p>
+                            <p class="font-medium text-[#F4F6FB]">VirusTotal Intelligence</p>
+                            <p class="text-[11px] text-[#98A2B3]">Configure API keys and run tests in Integrations.</p>
                         </div>
                     </div>
                 </div>
                 <DropdownMenuSeparator />
-                <DropdownMenuItem asChild>
-                    {#snippet children(props)}
-                        <button
-                            type="button"
-                            class="flex w-full items-center justify-center text-center font-mono text-xs text-[#5DF0A8] hover:bg-[rgba(93,240,168,0.08)] cursor-pointer py-2 rounded-sm transition-colors"
-                            onclick={() => {
-                                props.onClick?.();
-                                handleQuickAlertCheck();
-                            }}
-                        >
-                            Run Health Diagnostic
-                        </button>
-                    {/snippet}
-                </DropdownMenuItem>
+                <div class="p-1.5">
+                    <DropdownMenuItem asChild>
+                        {#snippet children(props)}
+                            <button
+                                type="button"
+                                class="flex w-full items-center justify-center rounded-md py-1.5 text-xs font-medium text-[#38BDF8] hover:bg-[#38BDF8]/12 cursor-pointer transition-colors"
+                                onclick={() => {
+                                    props.onClick?.();
+                                    handleQuickAlertCheck();
+                                }}
+                            >
+                                Run Health Diagnostic
+                            </button>
+                        {/snippet}
+                    </DropdownMenuItem>
+                </div>
             </DropdownMenuContent>
         </DropdownMenu>
 
-        <!-- User Profile Dropdown Menu in Header -->
         {#if user}
             <DropdownMenu>
                 <DropdownMenuTrigger asChild>
@@ -132,34 +127,33 @@
                         <Button
                             {...props}
                             variant="ghost"
-                            class="flex items-center gap-2 p-1.5 h-auto text-[#F3F6FF] hover:bg-[rgba(16,24,48,0.6)] hover:text-[#5DF0A8] rounded-lg border border-transparent hover:border-[rgba(150,175,230,0.2)] transition-all"
+                            class="flex items-center gap-2 px-2 py-1 h-9 text-[#F4F6FB] hover:bg-white/[0.06] rounded-lg"
                             aria-label="User account menu"
                         >
-                            <Avatar class="size-8 rounded-md border border-[rgba(150,175,230,0.25)]">
+                            <Avatar class="size-7 rounded-md border border-white/12">
                                 {#if user.avatar}
                                     <AvatarImage src={user.avatar} alt={user.name} />
                                 {/if}
-                                <AvatarFallback class="bg-[rgba(16,24,48,0.8)] text-[#5DF0A8] text-xs font-mono font-bold rounded-md">
+                                <AvatarFallback class="bg-[#141B2B] text-[#38BDF8] text-[11px] font-semibold rounded-md">
                                     {getInitials(user.name)}
                                 </AvatarFallback>
                             </Avatar>
-                            <div class="hidden lg:grid text-left text-xs leading-none">
-                                <span class="font-medium text-[#F3F6FF] truncate max-w-[120px]">{user.name}</span>
-                                <span class="text-[10px] text-[#5DF0A8] font-mono mt-0.5">Authorized</span>
-                            </div>
+                            <span class="hidden lg:inline text-xs font-medium text-[#F4F6FB] truncate max-w-[130px]">
+                                {user.name}
+                            </span>
                         </Button>
                     {/snippet}
                 </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" class="w-56 border-[rgba(150,175,230,0.15)] bg-[#060A18]/95 backdrop-blur-xl text-[#F3F6FF] shadow-2xl">
+                <DropdownMenuContent align="end" class="w-56">
                     <UserMenuContent {user} />
                 </DropdownMenuContent>
             </DropdownMenu>
         {:else}
             <a
                 href="/login"
-                class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[rgba(150,175,230,0.2)] bg-[rgba(16,24,48,0.6)] text-xs font-mono font-medium text-[#F3F6FF] hover:bg-[rgba(16,24,48,0.9)] hover:border-[#5DF0A8]/40 transition-all"
+                class="inline-flex items-center px-3 py-1.5 rounded-lg border border-white/14 bg-[#141B2B] text-xs font-medium text-[#F4F6FB] hover:bg-[#1B2438] hover:border-white/24 transition-colors"
             >
-                <span>Sign In</span>
+                Sign in
             </a>
         {/if}
     </div>

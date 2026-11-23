@@ -51,15 +51,15 @@
                     {#if item.isPlanned}
                         <SidebarMenuButton
                             tooltip={`${item.title} (${item.phase ?? item.badge ?? 'Planned'})`}
-                            class="group text-[#9AA6C4] hover:text-[#F3F6FF] hover:bg-[rgba(16,24,48,0.45)] cursor-pointer transition-all rounded-md px-2.5 py-1.5"
+                            class="group text-[#6B7280] hover:text-[#CBD5E1] hover:bg-white/[0.04] cursor-pointer transition-colors rounded-lg px-2.5 py-1.5"
                             onclick={(e: MouseEvent) => handlePlannedClick(e, item)}
                         >
                             {#if item.icon}
-                                <item.icon class="size-4 shrink-0 text-[#6B7796] group-hover:text-[#9AA6C4] transition-colors" />
+                                <item.icon class="size-4 shrink-0 text-[#6B7280] group-hover:text-[#98A2B3] transition-colors" />
                             {/if}
-                            <span class="truncate text-xs font-medium">{item.title}</span>
+                            <span class="truncate text-[13px] font-medium">{item.title}</span>
                             <span
-                                class="ml-auto text-[9px] font-mono tracking-wider uppercase px-1.5 py-0.5 rounded border border-[rgba(150,175,230,0.12)] bg-[rgba(12,18,38,0.6)] text-[#6B7796] font-medium shrink-0 group-hover:text-[#9AA6C4]"
+                                class="ml-auto text-[10px] font-mono uppercase px-1.5 py-0.5 rounded-md border border-white/[0.08] bg-white/[0.03] text-[#6B7280] shrink-0"
                             >
                                 {item.phase ? item.phase.replace('Phase ', 'P') : (item.badge ?? 'PLANNED')}
                             </span>
@@ -69,20 +69,27 @@
                             asChild
                             isActive={url.isCurrentUrl(item.href, url.currentUrl)}
                             tooltip={item.title}
-                            class="group text-[#9AA6C4] hover:text-[#F3F6FF] hover:bg-[rgba(16,24,48,0.5)] data-[active=true]:bg-[rgba(93,240,168,0.08)] data-[active=true]:text-[#5DF0A8] data-[active=true]:font-medium transition-all rounded-md px-2.5 py-1.5 border border-transparent data-[active=true]:border-[rgba(93,240,168,0.2)]"
+                            class="group relative text-[#98A2B3] hover:text-[#F4F6FB] hover:bg-white/[0.05] data-[active=true]:bg-[#38BDF8]/12 data-[active=true]:text-[#F4F6FB] data-[active=true]:font-semibold transition-colors rounded-lg px-2.5 py-1.5 border border-transparent data-[active=true]:border-[#38BDF8]/25"
                         >
                             {#snippet children(props)}
                                 <Link
                                     {...props}
                                     href={toUrl(item.href)}
+                                    aria-current={url.isCurrentUrl(item.href, url.currentUrl) ? 'page' : undefined}
                                     class={props.class}
                                 >
-                                    {#if item.icon}
-                                        <item.icon class="size-4 shrink-0 text-[#6B7796] group-hover:text-[#9AA6C4] group-data-[active=true]:text-[#5DF0A8] transition-colors" />
+                                    {#if url.isCurrentUrl(item.href, url.currentUrl)}
+                                        <span
+                                            aria-hidden="true"
+                                            class="absolute left-0.5 top-1.5 bottom-1.5 w-0.5 rounded-full bg-[#38BDF8]"
+                                        ></span>
                                     {/if}
-                                    <span class="truncate text-xs">{item.title}</span>
+                                    {#if item.icon}
+                                        <item.icon class="size-4 shrink-0 text-[#6B7280] group-hover:text-[#CBD5E1] group-data-[active=true]:text-[#38BDF8] transition-colors" />
+                                    {/if}
+                                    <span class="truncate text-[13px]">{item.title}</span>
                                     {#if item.badge}
-                                        <span class="ml-auto text-[9px] font-mono px-1.5 py-0.5 rounded bg-[#5DF0A8]/10 text-[#5DF0A8] border border-[#5DF0A8]/20">
+                                        <span class="ml-auto text-[10px] font-mono px-1.5 py-0.5 rounded-md bg-[#38BDF8]/12 text-[#38BDF8] border border-[#38BDF8]/25">
                                             {item.badge}
                                         </span>
                                     {/if}

@@ -149,11 +149,11 @@
     ];
 </script>
 
-<Sidebar collapsible="icon" variant="inset" class="border-r border-[rgba(150,175,230,0.1)] bg-[#04060F]">
-    <SidebarHeader class="border-b border-[rgba(150,175,230,0.1)] p-3">
+<Sidebar collapsible="icon" variant="inset" class="border-r border-white/[0.08] bg-[#0A0D16]">
+    <SidebarHeader class="border-b border-white/[0.08] px-3 py-3">
         <SidebarMenu>
             <SidebarMenuItem>
-                <SidebarMenuButton size="lg" asChild class="hover:bg-[rgba(16,24,48,0.5)] transition-colors">
+                <SidebarMenuButton size="lg" asChild class="hover:bg-white/[0.05] rounded-lg transition-colors">
                     {#snippet children(props)}
                         <Link
                             {...props}
@@ -168,20 +168,11 @@
         </SidebarMenu>
     </SidebarHeader>
 
-    <SidebarContent class="scrollbar-thin scrollbar-thumb-[rgba(150,175,230,0.15)] scrollbar-track-transparent">
+    <SidebarContent class="px-1.5 py-2">
         <NavMain groups={navigationGroups} />
     </SidebarContent>
 
-    <SidebarFooter class="border-t border-[rgba(150,175,230,0.1)] p-2 space-y-2">
-        <div class="px-2.5 py-1.5 rounded-lg bg-[rgba(12,18,38,0.6)] border border-[rgba(150,175,230,0.12)] text-[10.5px] font-mono text-[#9AA6C4] flex items-center justify-between">
-            <span class="flex items-center gap-1.5">
-                <span class="size-1.5 rounded-full bg-[#5DF0A8] animate-pulse"></span>
-                ThreatRadar SOC
-            </span>
-            <span class="text-[9px] uppercase px-1.5 py-0.5 rounded bg-[#5DF0A8]/10 text-[#5DF0A8] border border-[#5DF0A8]/25 font-mono font-medium">
-                v1.0-dev
-            </span>
-        </div>
+    <SidebarFooter class="border-t border-white/[0.08] p-2.5">
         <NavUser />
     </SidebarFooter>
 </Sidebar>

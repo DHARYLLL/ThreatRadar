@@ -52,13 +52,13 @@
         </SidebarMenuItem>
     </SidebarMenu>
 {:else}
-    <div class="px-2.5 py-1.5 rounded-lg bg-[rgba(16,24,48,0.5)] border border-[rgba(150,175,230,0.12)] flex items-center justify-between text-xs font-mono text-[#9AA6C4]">
+    <div class="px-2.5 py-2 rounded-lg bg-[#0E131F] border border-white/[0.08] flex items-center justify-between text-xs text-[#98A2B3]">
         <span class="flex items-center gap-1.5">
-            <span class="size-1.5 rounded-full bg-[#5DF0A8]"></span>
-            <span class="text-[11px]">Guest / Preview</span>
+            <span class="size-1.5 rounded-full bg-[#38BDF8]"></span>
+            <span class="text-xs font-medium">Guest session</span>
         </span>
-        <a href="/login" class="text-[11px] text-[#5DF0A8] hover:underline font-medium">
-            Sign In
+        <a href="/login" class="text-xs text-[#38BDF8] hover:underline font-semibold">
+            Sign in
         </a>
     </div>
 {/if}
