@@ -53,7 +53,7 @@ test('authenticated user can scan a website url and auto-generate assets, events
         ),
     ]);
 
-    $user = User::factory()->create();
+    $user = User::factory()->withRole('security_analyst')->create();
 
     $response = $this->actingAs($user)->post(route('scans.store'), [
         'url' => 'http://xn--pple-43d.xyz/login',
@@ -111,7 +111,7 @@ test('authenticated user can escalate a completed url scan into an incident', fu
         'http://phish-login.top/*' => Http::response('<html><input type="password"></html>', 200),
     ]);
 
-    $user = User::factory()->create();
+    $user = User::factory()->withRole('security_analyst')->create();
 
     $this->actingAs($user)->post(route('scans.store'), [
         'url' => 'http://phish-login.top/signin',

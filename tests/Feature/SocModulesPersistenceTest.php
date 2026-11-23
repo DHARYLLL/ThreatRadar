@@ -24,7 +24,7 @@ afterEach(function () {
 });
 
 test('authenticated user can create, update without wiping secret, and live-test VirusTotal integration', function () {
-    $user = User::factory()->create();
+    $user = User::factory()->withRole('administrator')->create();
 
     $this->actingAs($user)->post(route('integrations.store'), [
         'name' => 'Primary VirusTotal',
@@ -76,7 +76,7 @@ test('authenticated user can create, update without wiping secret, and live-test
 });
 
 test('authenticated user can create and update event sources', function () {
-    $user = User::factory()->create();
+    $user = User::factory()->withRole('administrator')->create();
 
     $this->actingAs($user)->post(route('integrations.sources.store'), [
         'name' => 'Custom Threat Feed',
@@ -101,8 +101,8 @@ test('authenticated user can create and update event sources', function () {
 });
 
 test('authenticated user can declare incidents, update status, log actions, and manage responder assignments', function () {
-    $user = User::factory()->create();
-    $responder = User::factory()->create();
+    $user = User::factory()->withRole('administrator')->create();
+    $responder = User::factory()->withRole('incident_responder')->create();
     $category = ThreatCategory::firstOrCreate(['name' => 'Phishing'], ['description' => 'Phishing']);
     $finding = ThreatFinding::create([
         'threat_category_id' => $category->id,
@@ -168,7 +168,7 @@ test('authenticated user can declare incidents, update status, log actions, and 
 });
 
 test('authenticated user can manage asset types and assets', function () {
-    $user = User::factory()->create();
+    $user = User::factory()->withRole('administrator')->create();
 
     $this->actingAs($user)->post(route('operations.assets.types.store'), [
         'name' => 'Edge Portal '.uniqid(),
@@ -207,7 +207,7 @@ test('authenticated user can manage asset types and assets', function () {
 });
 
 test('automated scans propose correlation groups for analyst review and support historical risk reassessment', function () {
-    $user = User::factory()->create();
+    $user = User::factory()->withRole('security_analyst')->create();
     foreach (['Phishing', 'Malware', 'Brute Force', 'Vulnerability', 'Data Exposure'] as $name) {
         ThreatCategory::firstOrCreate(['name' => $name], ['description' => $name]);
     }
