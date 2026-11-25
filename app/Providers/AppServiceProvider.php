@@ -14,6 +14,7 @@ use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
 
@@ -33,9 +34,39 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->configureDefaults();
+        $this->configureHttpClientCaBundle();
         $this->configureTrustedProxies();
         $this->configureAuthorizationGates();
         $this->configureAuthAuditListeners();
+    }
+
+    /**
+     * Fall back to a system CA bundle when PHP's php.ini lacks curl.cainfo/openssl.cafile.
+     */
+    protected function configureHttpClientCaBundle(): void
+    {
+        $curlCaInfo = trim((string) ini_get('curl.cainfo'));
+        $openSslCaFile = trim((string) ini_get('openssl.cafile'));
+
+        if ($curlCaInfo !== '' || $openSslCaFile !== '') {
+            return;
+        }
+
+        $candidates = array_filter([
+            getenv('SSL_CERT_FILE') ?: null,
+            getenv('CURL_CA_BUNDLE') ?: null,
+            'C:\\Program Files\\Git\\mingw64\\etc\\ssl\\certs\\ca-bundle.crt',
+            'C:\\Program Files\\Git\\usr\\ssl\\certs\\ca-bundle.crt',
+            'C:\\php\\extras\\ssl\\cacert.pem',
+        ]);
+
+        foreach ($candidates as $path) {
+            if (is_string($path) && $path !== '' && is_file($path)) {
+                Http::globalOptions(['verify' => $path]);
+
+                return;
+            }
+        }
     }
 
     /**
