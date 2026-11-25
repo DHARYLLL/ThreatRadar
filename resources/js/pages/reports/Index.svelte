@@ -99,7 +99,9 @@
     const userPermissions = $derived(page.props.auth?.permissions ?? []);
     const canExport = $derived(can(userPermissions, 'reports.export'));
 
+    const loadedDataset = $derived(filters.dataset || 'overview');
     let dataset = $state(filters.dataset || 'overview');
+    let isSwitchingTab = $state(false);
     let dateFrom = $state(filters.date_from || '');
     let dateTo = $state(filters.date_to || '');
     let severity = $state(filters.severity || '');
@@ -134,8 +136,7 @@
     let isFirstRun = true;
 
     const applyFilters = debounce(() => {
-        if (isFirstRun) {
-            isFirstRun = false;
+        if (isSwitchingTab) {
             return;
         }
         router.get(index.url(), buildParams(), {
@@ -146,7 +147,6 @@
     }, 260);
 
     $effect(() => {
-        void dataset;
         void dateFrom;
         void dateTo;
         void severity;
@@ -155,15 +155,32 @@
         void verdict;
         void categoryId;
         void criticality;
+
+        if (isFirstRun) {
+            isFirstRun = false;
+            return;
+        }
+
+        if (isSwitchingTab) {
+            return;
+        }
+
         applyFilters();
     });
 
     function switchTab(nextDataset: string) {
+        if (nextDataset === dataset && nextDataset === loadedDataset) {
+            return;
+        }
+        isSwitchingTab = true;
         dataset = nextDataset;
         status = '';
         router.get(index.url(), { ...buildParams(), dataset: nextDataset }, {
             preserveState: true,
             replace: true,
+            onFinish: () => {
+                isSwitchingTab = false;
+            },
         });
     }
 
@@ -424,7 +441,7 @@
         </div>
     </section>
 
-    {#if dataset === 'overview'}
+    {#if loadedDataset === 'overview'}
         {@const maxVerdictCount = Math.max(1, ...['critical', 'high', 'medium', 'low', 'safe'].map((v) => overview.scans_by_verdict[v] ?? 0))}
         {@const maxCategoryCount = Math.max(1, ...overview.findings_by_category.map((c) => c.total))}
         <!-- Analytical Breakdown Panels -->
@@ -551,7 +568,11 @@
         </section>
     {:else if records}
         <!-- Active Dataset Table -->
-        <div class="tr-panel overflow-hidden">
+        <div
+            class="tr-panel overflow-hidden transition-opacity duration-150"
+            class:opacity-60={isSwitchingTab || dataset !== loadedDataset}
+            aria-busy={isSwitchingTab || dataset !== loadedDataset}
+        >
             {#if records.data.length === 0}
                 <EmptyState
                     title="No Matching Records"
@@ -565,7 +586,7 @@
                     {/snippet}
                 </EmptyState>
             {:else}
-                {#if dataset === 'scans'}
+                {#if loadedDataset === 'scans'}
                     <ResponsiveTable label="URL Scans Report">
                         <table>
                             <thead>
@@ -605,7 +626,7 @@
                             </tbody>
                         </table>
                     </ResponsiveTable>
-                {:else if dataset === 'findings'}
+                {:else if loadedDataset === 'findings'}
                     <ResponsiveTable label="Threat Findings Report">
                         <table>
                             <thead>
@@ -642,7 +663,7 @@
                             </tbody>
                         </table>
                     </ResponsiveTable>
-                {:else if dataset === 'incidents'}
+                {:else if loadedDataset === 'incidents'}
                     <ResponsiveTable label="Security Incidents Report">
                         <table>
                             <thead>
@@ -677,7 +698,7 @@
                             </tbody>
                         </table>
                     </ResponsiveTable>
-                {:else if dataset === 'assets'}
+                {:else if loadedDataset === 'assets'}
                     <ResponsiveTable label="Monitored Assets Report">
                         <table>
                             <thead>

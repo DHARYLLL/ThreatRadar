@@ -88,12 +88,14 @@
         };
     } = $props();
 
-    let search = $state(filters.search || '');
-    let severity = $state(filters.severity || '');
-    let status = $state(filters.status || '');
-    let category = $state(filters.category || '');
-    let sort = $state(filters.sort || '');
-    let direction = $state(filters.direction || 'desc');
+    const filterMap = !Array.isArray(filters) && filters ? filters : {};
+
+    let search = $state(typeof filterMap.search === 'string' ? filterMap.search : '');
+    let severity = $state(typeof filterMap.severity === 'string' ? filterMap.severity : '');
+    let status = $state(typeof filterMap.status === 'string' ? filterMap.status : '');
+    let category = $state(filterMap.category != null ? String(filterMap.category) : '');
+    let sort = $state(typeof filterMap.sort === 'string' ? filterMap.sort : '');
+    let direction = $state(typeof filterMap.direction === 'string' && filterMap.direction ? filterMap.direction : 'desc');
 
     const severityOptions = [
         { value: '', label: 'All Severities' },
@@ -119,6 +121,8 @@
         { value: 'detected_at', label: 'Detected Date' },
     ];
 
+    let isFirstRun = true;
+
     const applyFilters = debounce(() => {
         router.get(
             index(),
@@ -128,11 +132,12 @@
                 status: status || undefined,
                 category: category || undefined,
                 sort: sort || undefined,
-                direction: direction || undefined,
+                direction: sort ? direction || 'desc' : undefined,
             },
             {
                 preserveState: true,
                 preserveScroll: true,
+                replace: true,
             },
         );
     }, 300);
@@ -144,7 +149,6 @@
             sort = newSort;
             direction = 'desc';
         }
-        applyFilters();
     }
 
     function formatDate(iso: string | null): string {
@@ -166,6 +170,18 @@
     }
 
     $effect(() => {
+        void search;
+        void severity;
+        void status;
+        void category;
+        void sort;
+        void direction;
+
+        if (isFirstRun) {
+            isFirstRun = false;
+            return;
+        }
+
         applyFilters();
     });
 </script>

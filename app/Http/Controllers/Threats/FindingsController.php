@@ -17,6 +17,7 @@ class FindingsController extends Controller
     public function __construct(
         public AuditLogger $auditLogger,
     ) {}
+
     public function index(Request $request): Response
     {
         $findings = ThreatFinding::query()
@@ -26,19 +27,9 @@ class FindingsController extends Controller
             ->filterByStatus($request->input('status'))
             ->filterByCategory($request->input('category'))
             ->when($request->input('sort'), function ($query, $sort) use ($request) {
-                $direction = $request->input('direction', 'desc');
                 $direction = strtolower((string) $request->input('direction', 'desc')) === 'asc' ? 'asc' : 'desc';
                 match ($sort) {
                     'finding_number' => $query->orderBy('finding_number', $direction),
-                    'severity' => $query->orderByRaw("
-                        CASE severity
-                            WHEN 'critical' THEN 1
-                            WHEN 'high' THEN 2
-                            WHEN 'medium' THEN 3
-                            WHEN 'low' THEN 4
-                            ELSE 5
-                        END {$direction}
-                    "),
                     'severity' => $query->orderByRaw(
                         $direction === 'asc'
                             ? "CASE severity WHEN 'critical' THEN 1 WHEN 'high' THEN 2 WHEN 'medium' THEN 3 WHEN 'low' THEN 4 ELSE 5 END asc"
@@ -58,7 +49,14 @@ class FindingsController extends Controller
         return Inertia::render('threats/findings/Index', [
             'findings' => $findings,
             'categories' => $categories,
-            'filters' => $request->only(['search', 'severity', 'status', 'category', 'sort', 'direction']),
+            'filters' => [
+                'search' => $request->input('search'),
+                'severity' => $request->input('severity'),
+                'status' => $request->input('status'),
+                'category' => $request->input('category'),
+                'sort' => $request->input('sort'),
+                'direction' => $request->input('direction', 'desc'),
+            ],
         ]);
     }
 
