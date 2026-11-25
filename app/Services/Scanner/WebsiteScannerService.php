@@ -254,8 +254,8 @@ class WebsiteScannerService
                     'risk_score' => $scan->risk_score,
                     'findings_count' => $scan->findings_count,
                 ]),
-                'ip_address' => request()?->ip(),
-                'user_agent' => request()?->userAgent(),
+                'ip_address' => request()->ip(),
+                'user_agent' => request()->userAgent(),
                 'created_at' => now(),
             ]);
 

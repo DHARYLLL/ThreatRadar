@@ -2,12 +2,25 @@
 
 namespace App\Models;
 
+use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\Pivot;
 
+/**
+ * @property int $id
+ * @property string $name
+ * @property string|null $description
+ * @property bool $is_system_role
+ * @property CarbonImmutable|null $created_at
+ * @property CarbonImmutable|null $updated_at
+ * @property-read Pivot|null $pivot
+ */
 class Role extends Model
 {
+    /** @use HasFactory<Factory<static>> */
     use HasFactory;
 
     /**
@@ -35,6 +48,8 @@ class Role extends Model
 
     /**
      * The permissions that belong to the role.
+     *
+     * @return BelongsToMany<Permission, $this>
      */
     public function permissions(): BelongsToMany
     {
@@ -43,6 +58,8 @@ class Role extends Model
 
     /**
      * The users that belong to the role.
+     *
+     * @return BelongsToMany<User, $this, Pivot>
      */
     public function users(): BelongsToMany
     {

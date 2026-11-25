@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\SecurityEvent;
 use App\Models\ThreatCategory;
 use App\Models\ThreatFinding;
+use App\Services\Audit\AuditLogger;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -13,6 +14,9 @@ use Inertia\Response;
 
 class FindingsController extends Controller
 {
+    public function __construct(
+        public AuditLogger $auditLogger,
+    ) {}
     public function index(Request $request): Response
     {
         $findings = ThreatFinding::query()
@@ -23,6 +27,7 @@ class FindingsController extends Controller
             ->filterByCategory($request->input('category'))
             ->when($request->input('sort'), function ($query, $sort) use ($request) {
                 $direction = $request->input('direction', 'desc');
+                $direction = strtolower((string) $request->input('direction', 'desc')) === 'asc' ? 'asc' : 'desc';
                 match ($sort) {
                     'finding_number' => $query->orderBy('finding_number', $direction),
                     'severity' => $query->orderByRaw("
@@ -34,6 +39,11 @@ class FindingsController extends Controller
                             ELSE 5
                         END {$direction}
                     "),
+                    'severity' => $query->orderByRaw(
+                        $direction === 'asc'
+                            ? "CASE severity WHEN 'critical' THEN 1 WHEN 'high' THEN 2 WHEN 'medium' THEN 3 WHEN 'low' THEN 4 ELSE 5 END asc"
+                            : "CASE severity WHEN 'critical' THEN 1 WHEN 'high' THEN 2 WHEN 'medium' THEN 3 WHEN 'low' THEN 4 ELSE 5 END desc"
+                    ),
                     'detected_at' => $query->orderBy('detected_at', $direction),
                     default => $query->orderBy('created_at', 'desc'),
                 };
@@ -134,16 +144,37 @@ class FindingsController extends Controller
             'detected_at' => ['nullable', 'date'],
         ]);
 
+        $oldValues = $finding->only(['title', 'threat_category_id', 'severity', 'status']);
         $finding->update($validated);
+
+        $this->auditLogger->record(
+            action: 'finding.updated',
+            entityType: 'threat_findings',
+            entityId: $finding->id,
+            oldValues: $oldValues,
+            newValues: $finding->only(['title', 'threat_category_id', 'severity', 'status']),
+            request: $request,
+        );
 
         return redirect()
             ->route('threats.findings.show', $finding)
             ->with('success', 'Threat finding updated successfully.');
     }
 
-    public function destroy(ThreatFinding $finding): RedirectResponse
+    public function destroy(Request $request, ThreatFinding $finding): RedirectResponse
     {
+        $snapshot = $finding->only(['finding_number', 'title', 'severity', 'status']);
+        $findingId = $finding->id;
         $finding->delete();
+
+        $this->auditLogger->record(
+            action: 'finding.deleted',
+            entityType: 'threat_findings',
+            entityId: $findingId,
+            oldValues: $snapshot,
+            newValues: null,
+            request: $request,
+        );
 
         return redirect()
             ->route('threats.findings.index')

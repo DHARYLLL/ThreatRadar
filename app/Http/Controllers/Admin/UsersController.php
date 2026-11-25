@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\StoreUserRequest;
 use App\Http\Requests\Admin\UpdateUserRequest;
+use App\Models\Permission;
 use App\Models\Role;
 use App\Models\User;
 use App\Services\Audit\AuditLogger;
@@ -150,7 +151,7 @@ class UsersController extends Controller
             ->unique('id')
             ->sortBy(['module', 'name'])
             ->values()
-            ->map(fn ($p): array => [
+            ->map(fn (Permission $p): array => [
                 'id' => $p->id,
                 'name' => $p->name,
                 'module' => $p->module,
@@ -173,7 +174,7 @@ class UsersController extends Controller
                     'name' => $role->name,
                     'description' => $role->description,
                     'is_system_role' => $role->is_system_role,
-                    'assigned_at' => $role->pivot?->assigned_at,
+                    'assigned_at' => $role->pivot?->getAttribute('assigned_at'),
                 ])->values()->all(),
             ],
             'effectivePermissions' => $effectivePermissions,
@@ -278,7 +279,12 @@ class UsersController extends Controller
             return back()->with('error', 'You cannot deactivate your own account.');
         }
 
-        $currentRoleIds = $user->roles()->pluck('roles.id')->all();
+        $currentRoleIds = array_values(
+            $user->roles()
+                ->pluck('roles.id')
+                ->map(static fn (mixed $id): int => (int) $id)
+                ->all()
+        );
         if (! $nextActive && $this->wouldEliminateLastActiveAdministrator($user, false, $currentRoleIds)) {
             return back()->with('error', 'Cannot deactivate the last active Administrator account.');
         }
@@ -309,20 +315,21 @@ class UsersController extends Controller
      */
     private function roleOptions(): array
     {
-        return Role::query()
-            ->withCount('permissions')
-            ->orderByDesc('is_system_role')
-            ->orderBy('name')
-            ->get()
-            ->map(fn (Role $r): array => [
-                'id' => $r->id,
-                'name' => $r->name,
-                'description' => $r->description,
-                'is_system_role' => $r->is_system_role,
-                'permissions_count' => (int) $r->permissions_count,
-            ])
-            ->values()
-            ->all();
+        return array_values(
+            Role::query()
+                ->withCount('permissions')
+                ->orderByDesc('is_system_role')
+                ->orderBy('name')
+                ->get()
+                ->map(fn (Role $r): array => [
+                    'id' => $r->id,
+                    'name' => $r->name,
+                    'description' => $r->description,
+                    'is_system_role' => $r->is_system_role,
+                    'permissions_count' => (int) $r->permissions_count,
+                ])
+                ->all()
+        );
     }
 
     /**

@@ -2,14 +2,39 @@
 
 namespace App\Models;
 
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
+/**
+ * @property int $id
+ * @property string $scan_number
+ * @property int|null $submitted_by_user_id
+ * @property int|null $asset_id
+ * @property string $submitted_url
+ * @property string $normalized_url
+ * @property string|null $final_url
+ * @property string $domain
+ * @property string|null $resolved_ip
+ * @property int|null $http_status_code
+ * @property string $status
+ * @property string $verdict
+ * @property float|null $risk_score
+ * @property int $findings_count
+ * @property array<string, mixed>|null $scan_summary
+ * @property string|null $error_message
+ * @property CarbonImmutable|null $started_at
+ * @property CarbonImmutable|null $completed_at
+ * @property CarbonImmutable|null $created_at
+ * @property CarbonImmutable|null $updated_at
+ */
 class UrlScan extends Model
 {
+    /** @use HasFactory<Factory<static>> */
     use HasFactory;
 
     /**
@@ -50,26 +75,42 @@ class UrlScan extends Model
         ];
     }
 
+    /**
+     * @return BelongsTo<User, $this>
+     */
     public function submitter(): BelongsTo
     {
         return $this->belongsTo(User::class, 'submitted_by_user_id');
     }
 
+    /**
+     * @return BelongsTo<Asset, $this>
+     */
     public function asset(): BelongsTo
     {
         return $this->belongsTo(Asset::class, 'asset_id');
     }
 
+    /**
+     * @return HasMany<SecurityEvent, $this>
+     */
     public function securityEvents(): HasMany
     {
         return $this->hasMany(SecurityEvent::class, 'url_scan_id');
     }
 
+    /**
+     * @return HasMany<ThreatFinding, $this>
+     */
     public function findings(): HasMany
     {
         return $this->hasMany(ThreatFinding::class, 'url_scan_id');
     }
 
+    /**
+     * @param  Builder<UrlScan>  $query
+     * @return Builder<UrlScan>
+     */
     public function scopeSearch(Builder $query, ?string $search): Builder
     {
         if (! $search) {
@@ -84,6 +125,10 @@ class UrlScan extends Model
         });
     }
 
+    /**
+     * @param  Builder<UrlScan>  $query
+     * @return Builder<UrlScan>
+     */
     public function scopeFilterByVerdict(Builder $query, ?string $verdict): Builder
     {
         if (! $verdict) {
@@ -93,6 +138,10 @@ class UrlScan extends Model
         return $query->where('verdict', $verdict);
     }
 
+    /**
+     * @param  Builder<UrlScan>  $query
+     * @return Builder<UrlScan>
+     */
     public function scopeFilterByStatus(Builder $query, ?string $status): Builder
     {
         if (! $status) {
@@ -120,6 +169,11 @@ class UrlScan extends Model
 
         $sequence = $lastScan ? ((int) substr($lastScan->scan_number, -4)) + 1 : 1;
 
-        return sprintf('SCN-%d-%04d', $year, $sequence);
+        do {
+            $candidate = sprintf('SCN-%d-%04d', $year, $sequence);
+            $sequence++;
+        } while (static::where('scan_number', $candidate)->exists());
+
+        return $candidate;
     }
 }

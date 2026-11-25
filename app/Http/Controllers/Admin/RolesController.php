@@ -7,6 +7,7 @@ use App\Http\Requests\Admin\StoreRoleRequest;
 use App\Http\Requests\Admin\UpdateRoleRequest;
 use App\Models\Permission;
 use App\Models\Role;
+use App\Models\User;
 use App\Services\Audit\AuditLogger;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -126,12 +127,12 @@ class RolesController extends Controller
             'users' => $role->users
                 ->sortBy('name')
                 ->values()
-                ->map(fn ($u): array => [
+                ->map(fn (User $u): array => [
                     'id' => $u->id,
                     'name' => $u->name,
                     'email' => $u->email,
                     'is_active' => (bool) $u->is_active,
-                    'assigned_at' => $u->pivot?->assigned_at,
+                    'assigned_at' => $u->pivot?->getAttribute('assigned_at'),
                 ])
                 ->all(),
         ]);
@@ -260,23 +261,26 @@ class RolesController extends Controller
      */
     private function groupedPermissions(): array
     {
-        return Permission::query()
-            ->orderBy('module')
-            ->orderBy('name')
-            ->get(['id', 'name', 'module', 'description'])
-            ->groupBy('module')
-            ->map(function ($items, string $module): array {
-                return [
-                    'module' => $module,
-                    'label' => ucwords(str_replace('_', ' ', $module)),
-                    'permissions' => $items->map(fn (Permission $p): array => [
-                        'id' => $p->id,
-                        'name' => $p->name,
-                        'description' => $p->description,
-                    ])->values()->all(),
-                ];
-            })
-            ->values()
-            ->all();
+        return array_values(
+            Permission::query()
+                ->orderBy('module')
+                ->orderBy('name')
+                ->get(['id', 'name', 'module', 'description'])
+                ->groupBy('module')
+                ->map(function ($items, string $module): array {
+                    return [
+                        'module' => $module,
+                        'label' => ucwords(str_replace('_', ' ', $module)),
+                        'permissions' => array_values(
+                            $items->map(fn (Permission $p): array => [
+                                'id' => $p->id,
+                                'name' => $p->name,
+                                'description' => $p->description,
+                            ])->all()
+                        ),
+                    ];
+                })
+                ->all()
+        );
     }
 }

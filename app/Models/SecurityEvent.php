@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -9,6 +11,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class SecurityEvent extends Model
 {
+    /** @use HasFactory<Factory<static>> */
     use HasFactory;
 
     protected $fillable = [
@@ -28,42 +31,62 @@ class SecurityEvent extends Model
         'raw_payload' => 'array',
     ];
 
+    /**
+     * @return BelongsTo<UrlScan, $this>
+     */
     public function urlScan(): BelongsTo
     {
         return $this->belongsTo(UrlScan::class, 'url_scan_id');
     }
 
+    /**
+     * @return BelongsTo<EventSource, $this>
+     */
     public function eventSource(): BelongsTo
     {
         return $this->belongsTo(EventSource::class, 'event_source_id');
     }
 
+    /**
+     * @return BelongsTo<User, $this>
+     */
     public function creator(): BelongsTo
     {
         return $this->belongsTo(User::class, 'created_by');
     }
 
+    /**
+     * @return HasMany<ThreatFinding, $this>
+     */
     public function findings(): HasMany
     {
         return $this->hasMany(ThreatFinding::class, 'security_event_id');
     }
 
-    public function scopeSearch($query, ?string $search)
+    /**
+     * @param  Builder<SecurityEvent>  $query
+     * @return Builder<SecurityEvent>
+     */
+    public function scopeSearch(Builder $query, ?string $search): Builder
     {
         if (! $search) {
             return $query;
         }
 
-        return $query->where(function ($q) use ($search) {
+        return $query->where(function (Builder $q) use ($search): void {
             $q->where('external_event_id', 'like', "%{$search}%")
                 ->orWhere('event_type', 'like', "%{$search}%")
-                ->orWhereHas('eventSource', function ($sourceQuery) use ($search) {
+                ->orWhereHas('eventSource', function (Builder $sourceQuery) use ($search): void {
                     $sourceQuery->where('name', 'like', "%{$search}%");
                 });
         });
     }
 
-    public function scopeFilterBySource($query, ?int $sourceId)
+    /**
+     * @param  Builder<SecurityEvent>  $query
+     * @return Builder<SecurityEvent>
+     */
+    public function scopeFilterBySource(Builder $query, ?int $sourceId): Builder
     {
         if (! $sourceId) {
             return $query;
@@ -72,7 +95,11 @@ class SecurityEvent extends Model
         return $query->where('event_source_id', $sourceId);
     }
 
-    public function scopeFilterByType($query, ?string $type)
+    /**
+     * @param  Builder<SecurityEvent>  $query
+     * @return Builder<SecurityEvent>
+     */
+    public function scopeFilterByType(Builder $query, ?string $type): Builder
     {
         if (! $type) {
             return $query;

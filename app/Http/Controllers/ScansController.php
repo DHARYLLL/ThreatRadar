@@ -2,7 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\ThreatFinding;
 use App\Models\UrlScan;
+use App\Services\Audit\AuditLogger;
 use App\Services\Scanner\WebsiteScannerService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -14,7 +16,8 @@ use InvalidArgumentException;
 class ScansController extends Controller
 {
     public function __construct(
-        public WebsiteScannerService $scanner
+        public WebsiteScannerService $scanner,
+        public AuditLogger $auditLogger,
     ) {}
 
     public function index(Request $request): Response
@@ -116,7 +119,7 @@ class ScansController extends Controller
             'findings_count' => $scan->findings_count,
             'completed_at' => $scan->completed_at?->toIso8601String(),
             'summary' => $scan->scan_summary,
-            'findings' => $scan->findings->map(static fn ($finding): array => [
+            'findings' => $scan->findings->map(static fn (ThreatFinding $finding): array => [
                 'title' => $finding->title,
                 'description' => $finding->description,
                 'severity' => $finding->severity,
@@ -147,7 +150,7 @@ class ScansController extends Controller
 
         $userId = $request->user()->id;
 
-        $incidentId = DB::transaction(function () use ($scan, $userId): int {
+        $incidentId = DB::transaction(function () use ($scan, $userId, $request): int {
             $year = now()->year;
             $count = DB::table('incidents')->count() + 1;
             $incidentNumber = sprintf('INC-%d-%04d', $year, $count);
@@ -200,6 +203,21 @@ class ScansController extends Controller
                 'description' => sprintf('Incident escalated from Website Scan %s (%s).', $scan->scan_number, $scan->normalized_url),
                 'created_at' => now(),
             ]);
+
+            $this->auditLogger->record(
+                action: 'scan.escalated',
+                entityType: 'url_scans',
+                entityId: $scan->id,
+                oldValues: null,
+                newValues: [
+                    'scan_number' => $scan->scan_number,
+                    'incident_id' => $id,
+                    'incident_number' => $incidentNumber,
+                    'findings_linked' => $scan->findings->count(),
+                ],
+                request: $request,
+                userId: $userId,
+            );
 
             return $id;
         });

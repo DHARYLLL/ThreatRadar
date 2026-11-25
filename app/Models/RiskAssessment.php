@@ -37,11 +37,17 @@ class RiskAssessment extends Model
         ];
     }
 
+    /**
+     * @return BelongsTo<ThreatFinding, $this>
+     */
     public function finding(): BelongsTo
     {
         return $this->belongsTo(ThreatFinding::class, 'finding_id');
     }
 
+    /**
+     * @return BelongsTo<User, $this>
+     */
     public function assessor(): BelongsTo
     {
         return $this->belongsTo(User::class, 'assessed_by');
