@@ -33,44 +33,53 @@
     {...update.form()}
     transform={(data) => ({ ...data, token, email })}
     resetOnSuccess={['password', 'password_confirmation']}
+    class="flex flex-col gap-5"
 >
     {#snippet children({ errors, processing })}
-        <div class="grid gap-6">
-            <div class="grid gap-2">
-                <Label for="email">Email</Label>
+        <div class="grid gap-4">
+            <div class="grid gap-1.5">
+                <Label for="email" class="text-xs font-medium text-[#CBD5E1]">
+                    Email address
+                </Label>
                 <Input
                     id="email"
                     type="email"
                     name="email"
                     autocomplete="email"
                     value={email}
-                    class="mt-1 block w-full"
+                    class="h-10 opacity-80"
                     readonly
                 />
-                <InputError message={errors.email} class="mt-2" />
+                <InputError message={errors.email} />
             </div>
 
-            <div class="grid gap-2">
-                <Label for="password">Password</Label>
+            <div class="grid gap-1.5">
+                <Label for="password" class="text-xs font-medium text-[#CBD5E1]">
+                    New password
+                </Label>
                 <PasswordInput
                     id="password"
                     name="password"
+                    required
                     autocomplete="new-password"
-                    class="mt-1 block w-full"
-                    placeholder="Password"
+                    class="h-10"
+                    placeholder="Create a new password"
                     passwordrules={passwordRules}
                 />
                 <InputError message={errors.password} />
             </div>
 
-            <div class="grid gap-2">
-                <Label for="password_confirmation">Confirm password</Label>
+            <div class="grid gap-1.5">
+                <Label for="password_confirmation" class="text-xs font-medium text-[#CBD5E1]">
+                    Confirm password
+                </Label>
                 <PasswordInput
                     id="password_confirmation"
                     name="password_confirmation"
+                    required
                     autocomplete="new-password"
-                    class="mt-1 block w-full"
-                    placeholder="Confirm password"
+                    class="h-10"
+                    placeholder="Confirm your new password"
                     passwordrules={passwordRules}
                 />
                 <InputError message={errors.password_confirmation} />
@@ -78,12 +87,12 @@
 
             <Button
                 type="submit"
-                class="mt-4 w-full"
+                class="mt-1 h-10 w-full"
                 disabled={processing}
                 data-test="reset-password-button"
             >
                 {#if processing}<Spinner />{/if}
-                Reset password
+                <span>{processing ? 'Resetting password...' : 'Reset password'}</span>
             </Button>
         </div>
     {/snippet}

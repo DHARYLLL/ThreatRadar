@@ -26,12 +26,14 @@
 <Form
     {...store.form()}
     resetOnSuccess={['password', 'password_confirmation']}
-    class="flex flex-col gap-6"
+    class="flex flex-col gap-5"
 >
     {#snippet children({ errors, processing })}
-        <div class="grid gap-6">
-            <div class="grid gap-2">
-                <Label for="name">Name</Label>
+        <div class="grid gap-4">
+            <div class="grid gap-1.5">
+                <Label for="name" class="text-xs font-medium text-[#CBD5E1]">
+                    Full name
+                </Label>
                 <Input
                     id="name"
                     type="text"
@@ -39,12 +41,15 @@
                     autocomplete="name"
                     name="name"
                     placeholder="Full name"
+                    class="h-10"
                 />
                 <InputError message={errors.name} />
             </div>
 
-            <div class="grid gap-2">
-                <Label for="email">Email address</Label>
+            <div class="grid gap-1.5">
+                <Label for="email" class="text-xs font-medium text-[#CBD5E1]">
+                    Email address
+                </Label>
                 <Input
                     id="email"
                     type="email"
@@ -52,52 +57,61 @@
                     autocomplete="email"
                     name="email"
                     placeholder="email@example.com"
+                    class="h-10"
                 />
                 <InputError message={errors.email} />
             </div>
 
-            <div class="grid gap-2">
-                <Label for="password">Password</Label>
+            <div class="grid gap-1.5">
+                <Label for="password" class="text-xs font-medium text-[#CBD5E1]">
+                    Password
+                </Label>
                 <PasswordInput
                     id="password"
                     required
                     autocomplete="new-password"
                     name="password"
-                    placeholder="Password"
+                    placeholder="Create a password"
                     passwordrules={passwordRules}
+                    class="h-10"
                 />
                 <InputError message={errors.password} />
             </div>
 
-            <div class="grid gap-2">
-                <Label for="password_confirmation">Confirm password</Label>
+            <div class="grid gap-1.5">
+                <Label for="password_confirmation" class="text-xs font-medium text-[#CBD5E1]">
+                    Confirm password
+                </Label>
                 <PasswordInput
                     id="password_confirmation"
                     required
                     autocomplete="new-password"
                     name="password_confirmation"
-                    placeholder="Confirm password"
+                    placeholder="Confirm your password"
                     passwordrules={passwordRules}
+                    class="h-10"
                 />
                 <InputError message={errors.password_confirmation} />
             </div>
 
             <Button
                 type="submit"
-                class="mt-2 w-full"
+                class="mt-1 h-10 w-full"
                 disabled={processing}
                 data-test="register-user-button"
             >
                 {#if processing}<Spinner />{/if}
-                Create account
+                <span>{processing ? 'Creating account...' : 'Create account'}</span>
             </Button>
+
+            <p class="text-center text-[11px] leading-relaxed text-[#6B7280]">
+                New accounts start with read-only Manager access until an Administrator assigns an operational role.
+            </p>
         </div>
 
-        <div class="text-center text-sm text-muted-foreground">
+        <div class="border-t border-white/[0.08] pt-4 text-center text-sm text-[#98A2B3]">
             Already have an account?
-            <TextLink href={login()} class="underline underline-offset-4">
-                Log in
-            </TextLink>
+            <TextLink href={login()} class="ml-1">Log in</TextLink>
         </div>
     {/snippet}
 </Form>

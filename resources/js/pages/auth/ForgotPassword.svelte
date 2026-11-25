@@ -27,42 +27,47 @@
 <AppHead title="Forgot password" />
 
 {#if status}
-    <div class="mb-4 text-center text-sm font-medium text-green-600">
+    <div
+        role="status"
+        class="mb-5 rounded-lg border border-[#34D399]/30 bg-[#34D399]/10 px-3.5 py-2.5 text-center text-xs font-medium text-[#6EE7B7]"
+    >
         {status}
     </div>
 {/if}
 
-<div class="space-y-6">
-    <Form {...email.form()}>
-        {#snippet children({ errors, processing })}
-            <div class="grid gap-2">
-                <Label for="email">Email address</Label>
+<Form {...email.form()} class="flex flex-col gap-5">
+    {#snippet children({ errors, processing })}
+        <div class="grid gap-4">
+            <div class="grid gap-1.5">
+                <Label for="email" class="text-xs font-medium text-[#CBD5E1]">
+                    Email address
+                </Label>
                 <Input
                     id="email"
                     type="email"
                     name="email"
-                    autocomplete="off"
+                    required
+                    autocomplete="email"
                     placeholder="email@example.com"
+                    class="h-10"
                 />
                 <InputError message={errors.email} />
             </div>
 
-            <div class="my-6 flex items-center justify-start">
-                <Button
-                    type="submit"
-                    class="w-full"
-                    disabled={processing}
-                    data-test="email-password-reset-link-button"
-                >
-                    {#if processing}<Spinner />{/if}
-                    Email password reset link
-                </Button>
-            </div>
-        {/snippet}
-    </Form>
+            <Button
+                type="submit"
+                class="mt-1 h-10 w-full"
+                disabled={processing}
+                data-test="email-password-reset-link-button"
+            >
+                {#if processing}<Spinner />{/if}
+                <span>{processing ? 'Sending link...' : 'Email password reset link'}</span>
+            </Button>
+        </div>
 
-    <div class="space-x-1 text-center text-sm text-muted-foreground">
-        <span>Or, return to</span>
-        <TextLink href={login()}>log in</TextLink>
-    </div>
-</div>
+        <div class="border-t border-white/[0.08] pt-4 text-center text-sm text-[#98A2B3]">
+            Or, return to
+            <TextLink href={login()} class="ml-1">Log in</TextLink>
+        </div>
+    {/snippet}
+</Form>

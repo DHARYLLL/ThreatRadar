@@ -33,7 +33,10 @@
 <AppHead title="Log in" />
 
 {#if status}
-    <div class="mb-4 text-center text-sm font-medium text-green-600">
+    <div
+        role="status"
+        class="mb-5 rounded-lg border border-[#34D399]/30 bg-[#34D399]/10 px-3.5 py-2.5 text-center text-xs font-medium text-[#6EE7B7]"
+    >
         {status}
     </div>
 {/if}
@@ -43,12 +46,14 @@
 <Form
     {...store.form()}
     resetOnSuccess={['password']}
-    class="flex flex-col gap-6"
+    class="flex flex-col gap-5"
 >
     {#snippet children({ errors, processing })}
-        <div class="grid gap-6">
-            <div class="grid gap-2">
-                <Label for="email">Email address</Label>
+        <div class="grid gap-4">
+            <div class="grid gap-1.5">
+                <Label for="email" class="text-xs font-medium text-[#CBD5E1]">
+                    Email address
+                </Label>
                 <Input
                     id="email"
                     type="email"
@@ -56,50 +61,55 @@
                     required
                     autocomplete="email"
                     placeholder="email@example.com"
+                    class="h-10"
                 />
                 <InputError message={errors.email} />
             </div>
 
-            <div class="grid gap-2">
-                <div class="flex items-center justify-between">
-                    <Label for="password">Password</Label>
-                    {#if canResetPassword}
-                        <TextLink href={request()} class="text-sm">
-                            Forgot your password?
-                        </TextLink>
-                    {/if}
-                </div>
+            <div class="grid gap-1.5">
+                <Label for="password" class="text-xs font-medium text-[#CBD5E1]">
+                    Password
+                </Label>
                 <PasswordInput
                     id="password"
                     name="password"
                     required
                     autocomplete="current-password"
-                    placeholder="Password"
+                    placeholder="Enter your password"
+                    class="h-10"
                 />
                 <InputError message={errors.password} />
             </div>
 
-            <div class="flex items-center justify-between">
-                <Label for="remember" class="flex items-center space-x-3">
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-0.5">
+                <Label
+                    for="remember"
+                    class="flex cursor-pointer items-center gap-2.5 text-xs font-normal text-[#98A2B3]"
+                >
                     <Checkbox id="remember" name="remember" />
-                    <span>Remember me</span>
+                    <span>Remember me on this device</span>
                 </Label>
+                {#if canResetPassword}
+                    <TextLink href={request()} class="text-xs">
+                        Forgot password?
+                    </TextLink>
+                {/if}
             </div>
 
             <Button
                 type="submit"
-                class="mt-4 w-full"
+                class="mt-1 h-10 w-full"
                 disabled={processing}
                 data-test="login-button"
             >
                 {#if processing}<Spinner />{/if}
-                Log in
+                <span>{processing ? 'Signing in...' : 'Log in'}</span>
             </Button>
         </div>
 
-        <div class="text-center text-sm text-muted-foreground">
+        <div class="border-t border-white/[0.08] pt-4 text-center text-sm text-[#98A2B3]">
             Don't have an account?
-            <TextLink href={register()}>Sign up</TextLink>
+            <TextLink href={register()} class="ml-1">Create an account</TextLink>
         </div>
     {/snippet}
 </Form>

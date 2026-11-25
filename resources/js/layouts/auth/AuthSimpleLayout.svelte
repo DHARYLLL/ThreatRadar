@@ -1,5 +1,6 @@
 <script lang="ts">
     import { Link } from '@inertiajs/svelte';
+    import ArrowLeft from '@lucide/svelte/icons/arrow-left';
     import type { Snippet } from 'svelte';
     import AppLogoIcon from '@/components/AppLogoIcon.svelte';
     import { home } from '@/routes';
@@ -15,17 +16,17 @@
     } = $props();
 </script>
 
-<div class="relative flex min-h-svh flex-col items-center justify-center bg-[#07090F] px-4 py-10 sm:px-6">
+<div class="dark relative flex min-h-svh flex-col items-center justify-center bg-[#07090F] px-4 py-10 text-[#F4F6FB] sm:px-6">
     <div
         aria-hidden="true"
         class="pointer-events-none fixed inset-x-0 top-0 h-80 bg-[radial-gradient(ellipse_60%_55%_at_50%_0%,rgba(0,102,245,0.16),transparent_70%)]"
     ></div>
 
-    <div class="relative z-10 w-full max-w-[420px] space-y-6">
+    <div class="relative z-10 w-full max-w-[440px] space-y-6">
         <div class="flex flex-col items-center gap-3 text-center">
             <Link
                 href={home()}
-                class="inline-flex items-center gap-2.5 rounded-xl px-2 py-1 focus-visible:outline-none"
+                class="inline-flex items-center gap-2.5 rounded-xl px-2 py-1 transition-opacity hover:opacity-90 focus-visible:outline-none"
             >
                 <div class="flex size-11 items-center justify-center rounded-xl border border-white/12 bg-[#0E1629] shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]">
                     <AppLogoIcon class="size-8" />
@@ -47,7 +48,7 @@
                     {title}
                 </h1>
                 {#if description}
-                    <p class="text-sm text-[#98A2B3]">
+                    <p class="text-sm leading-relaxed text-[#98A2B3]">
                         {description}
                     </p>
                 {/if}
@@ -56,8 +57,17 @@
             {@render children?.()}
         </div>
 
-        <p class="text-center text-xs text-[#6B7280]">
-            Authorized operator access. Sessions and actions are audited.
-        </p>
+        <div class="flex flex-col items-center gap-2 text-center">
+            <p class="text-xs text-[#6B7280]">
+                Authorized operator access. Sessions and actions are audited.
+            </p>
+            <Link
+                href={home()}
+                class="inline-flex items-center gap-1.5 text-xs font-medium text-[#98A2B3] transition-colors hover:text-[#38BDF8]"
+            >
+                <ArrowLeft class="size-3.5" />
+                <span>Back to Scanner Portal</span>
+            </Link>
+        </div>
     </div>
 </div>
