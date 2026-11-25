@@ -76,15 +76,15 @@ class DemoDataSeeder extends Seeder
 
         // 2. Event Source
         DB::table('event_sources')->updateOrInsert(
-            ['name' => 'Wazuh SIEM Collector (Demo)'],
+            ['name' => 'ThreatRadar URL Scanner (Demo)'],
             [
-                'source_type' => 'wazuh',
-                'description' => 'Simulated Wazuh manager telemetry feed.',
+                'source_type' => 'url_scanner',
+                'description' => 'Simulated website scanner telemetry feed.',
                 'created_at' => $now,
                 'updated_at' => $now,
             ]
         );
-        $sourceId = DB::table('event_sources')->where('name', 'Wazuh SIEM Collector (Demo)')->value('id');
+        $sourceId = DB::table('event_sources')->where('name', 'ThreatRadar URL Scanner (Demo)')->value('id');
 
         // 3. Security Events (spread across last 7 days for real trend bars)
         $events = [

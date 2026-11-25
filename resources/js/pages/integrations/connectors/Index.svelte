@@ -148,7 +148,7 @@
         <div>
             <h1 class="page-title">Integrations</h1>
             <p class="page-subtitle">
-                Manage external SIEM connectors, Wazuh managers, and webhook
+                Manage external Threat Intelligence API connectors and webhook
                 endpoints
             </p>
         </div>

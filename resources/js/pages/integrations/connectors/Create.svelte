@@ -100,7 +100,7 @@
                 <Input
                     id="name"
                     type="text"
-                    placeholder="e.g. Primary Wazuh Manager"
+                    placeholder="e.g. Primary VirusTotal API"
                     bind:value={name}
                     class="glass-input"
                     required
@@ -136,11 +136,11 @@
             </div>
 
             <div class="field">
-                <Label for="base-url">Endpoint / Manager URL</Label>
+                <Label for="base-url">Endpoint / Base URL</Label>
                 <Input
                     id="base-url"
                     type="url"
-                    placeholder="https://wazuh.internal:55000"
+                    placeholder="https://www.virustotal.com/api/v3"
                     bind:value={baseUrl}
                     class="glass-input"
                 />
