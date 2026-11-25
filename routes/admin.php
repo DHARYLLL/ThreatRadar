@@ -1,10 +1,15 @@
 <?php
 
+use App\Http\Controllers\Admin\AuditLogsController;
 use App\Http\Controllers\Admin\RolesController;
 use App\Http\Controllers\Admin\UsersController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware(['auth', 'verified', 'active'])->prefix('admin')->name('admin.')->group(function () {
+    Route::prefix('audit-logs')->name('audit-logs.')->middleware('permission:audit.view')->group(function () {
+        Route::get('/', [AuditLogsController::class, 'index'])->name('index');
+        Route::get('/{auditLog}', [AuditLogsController::class, 'show'])->whereNumber('auditLog')->name('show');
+    });
     Route::prefix('users')->name('users.')->middleware('permission:users.manage')->group(function () {
         Route::get('/', [UsersController::class, 'index'])->name('index');
         Route::get('/create', [UsersController::class, 'create'])->name('create');

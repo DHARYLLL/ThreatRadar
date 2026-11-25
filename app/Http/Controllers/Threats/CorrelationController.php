@@ -3,12 +3,17 @@
 namespace App\Http\Controllers\Threats;
 
 use App\Http\Controllers\Controller;
+use App\Services\Audit\AuditLogger;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
 class CorrelationController extends Controller
 {
+    public function __construct(
+        public AuditLogger $auditLogger,
+    ) {}
+
     public function store(Request $request): RedirectResponse
     {
         $validated = $request->validate([
@@ -143,15 +148,36 @@ class CorrelationController extends Controller
             ]
         );
 
+        $this->auditLogger->record(
+            action: 'correlation_group.finding_attached',
+            entityType: 'correlation_groups',
+            entityId: $group,
+            oldValues: null,
+            newValues: [
+                'finding_id' => (int) $validated['finding_id'],
+                'correlation_reason' => $validated['correlation_reason'] ?? null,
+            ],
+            request: $request,
+        );
+
         return back()->with('success', 'Finding linked to correlation group.');
     }
 
-    public function detachFinding(int $group, int $finding): RedirectResponse
+    public function detachFinding(Request $request, int $group, int $finding): RedirectResponse
     {
         DB::table('correlation_findings')
             ->where('correlation_group_id', $group)
             ->where('finding_id', $finding)
             ->delete();
+
+        $this->auditLogger->record(
+            action: 'correlation_group.finding_detached',
+            entityType: 'correlation_groups',
+            entityId: $group,
+            oldValues: ['finding_id' => $finding],
+            newValues: null,
+            request: $request,
+        );
 
         return back()->with('success', 'Finding removed from correlation group.');
     }

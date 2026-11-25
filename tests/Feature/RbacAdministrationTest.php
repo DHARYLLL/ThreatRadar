@@ -92,7 +92,6 @@ test('backend routes enforce module permissions per role', function () {
     ]);
 
     $scan = UrlScan::create([
-        'scan_number' => 'SCN-RBAC-'.uniqid(),
         'submitted_by_user_id' => $seedActor->id,
         'submitted_url' => 'https://phish.example.test',
         'normalized_url' => 'https://phish.example.test/',
