@@ -1,6 +1,6 @@
 services:
   - type: web
-    name: threatradar
+    name: threatradar-soc
     runtime: docker
     dockerfilePath: ./Dockerfile
     region: singapore
