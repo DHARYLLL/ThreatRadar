@@ -65,7 +65,10 @@ COPY --from=builder /app /app
 COPY docker/Caddyfile /etc/caddy/Caddyfile
 COPY docker/entrypoint.sh /usr/local/bin/threatradar-entrypoint
 
-RUN sed -i 's/\r$//' /usr/local/bin/threatradar-entrypoint \
+RUN cp /usr/local/bin/frankenphp /usr/local/bin/frankenphp.nocap \
+    && mv /usr/local/bin/frankenphp.nocap /usr/local/bin/frankenphp \
+    && chmod 0755 /usr/local/bin/frankenphp \
+    && sed -i 's/\r$//' /usr/local/bin/threatradar-entrypoint \
     && chmod +x /usr/local/bin/threatradar-entrypoint \
     && mkdir -p storage/framework/cache/data storage/framework/sessions storage/framework/views storage/logs bootstrap/cache \
     && chown -R www-data:www-data storage bootstrap/cache
