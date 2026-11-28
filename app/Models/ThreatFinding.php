@@ -189,6 +189,11 @@ class ThreatFinding extends Model
 
         $sequence = $lastFinding ? ((int) substr($lastFinding->finding_number, -4)) + 1 : 1;
 
-        return sprintf('TF-%d-%04d', $year, $sequence);
+        do {
+            $candidate = sprintf('TF-%d-%04d', $year, $sequence);
+            $sequence++;
+        } while (static::where('finding_number', $candidate)->exists());
+
+        return $candidate;
     }
 }

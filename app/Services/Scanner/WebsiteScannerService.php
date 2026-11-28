@@ -932,11 +932,9 @@ class WebsiteScannerService
             return $existing;
         }
 
-        $tagSequence = Asset::count() + 1;
-
         return Asset::create([
             'asset_type_id' => $webAppType->id,
-            'asset_tag' => sprintf('WEB-%04d', $tagSequence),
+            'asset_tag' => $this->generateUniqueCode('assets', 'asset_tag', 'WEB-'),
             'name' => $domain,
             'url' => $normalizedUrl,
             'hostname' => $domain,
@@ -1023,9 +1021,7 @@ class WebsiteScannerService
             ->first();
 
         if (! $existingGroup) {
-            $year = now()->year;
-            $count = DB::table('correlation_groups')->count() + 1;
-            $groupNumber = sprintf('CG-%d-%04d', $year, $count);
+            $groupNumber = $this->generateUniqueCode('correlation_groups', 'group_number', sprintf('CG-%d-', now()->year));
 
             $groupId = DB::table('correlation_groups')->insertGetId([
                 'group_number' => $groupNumber,
@@ -1145,5 +1141,27 @@ class WebsiteScannerService
         }
 
         return sprintf('%s://%s%s/%s', $scheme, $host, $port, ltrim($location, '/'));
+    }
+
+    /**
+     * Generate a gap-safe sequential code with an existence check to prevent collisions after deletions.
+     */
+    protected function generateUniqueCode(string $table, string $column, string $prefix): string
+    {
+        $latest = DB::table($table)
+            ->where($column, 'like', $prefix.'%')
+            ->orderByDesc('id')
+            ->value($column);
+
+        $sequence = is_string($latest) && preg_match('/(\d+)$/', $latest, $matches)
+            ? ((int) $matches[1]) + 1
+            : (DB::table($table)->count() + 1);
+
+        do {
+            $candidate = sprintf('%s%04d', $prefix, $sequence);
+            $sequence++;
+        } while (DB::table($table)->where($column, $candidate)->exists());
+
+        return $candidate;
     }
 }

@@ -1,5 +1,7 @@
 <?php
 
+use App\Models\Asset;
+use App\Models\AssetType;
 use App\Models\ThreatCategory;
 use App\Models\UrlScan;
 use App\Models\User;
@@ -127,4 +129,33 @@ test('authenticated user can escalate a completed url scan into an incident', fu
         'created_by' => $user->id,
         'status' => 'open',
     ]);
+});
+
+test('scanner skips existing asset tags when prior assets were deleted', function () {
+    Http::fake([
+        'https://gap-collision-check.example/*' => Http::response('<html>OK</html>', 200),
+    ]);
+
+    $assetType = AssetType::firstOrCreate(
+        ['name' => 'Web Application'],
+        ['description' => 'Web applications and portals']
+    );
+
+    $nextCountTag = sprintf('WEB-%04d', Asset::count() + 2);
+    Asset::create([
+        'asset_type_id' => $assetType->id,
+        'asset_tag' => $nextCountTag,
+        'name' => 'existing-gap-site.example',
+        'url' => 'https://existing-gap-site.example/',
+        'hostname' => 'existing-gap-site.example',
+        'criticality' => 'medium',
+        'status' => 'active',
+    ]);
+
+    $this->post(route('scans.quick'), ['url' => 'https://gap-collision-check.example'])
+        ->assertSessionHasNoErrors();
+
+    $createdAsset = Asset::where('hostname', 'gap-collision-check.example')->firstOrFail();
+
+    expect($createdAsset->asset_tag)->not->toBe($nextCountTag);
 });

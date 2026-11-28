@@ -152,8 +152,20 @@ class ScansController extends Controller
 
         $incidentId = DB::transaction(function () use ($scan, $userId, $request): int {
             $year = now()->year;
-            $count = DB::table('incidents')->count() + 1;
-            $incidentNumber = sprintf('INC-%d-%04d', $year, $count);
+            $prefix = sprintf('INC-%d-', $year);
+            $latestIncidentNumber = DB::table('incidents')
+                ->where('incident_number', 'like', $prefix.'%')
+                ->orderByDesc('id')
+                ->value('incident_number');
+
+            $sequence = is_string($latestIncidentNumber) && preg_match('/-(\d+)$/', $latestIncidentNumber, $matches)
+                ? ((int) $matches[1]) + 1
+                : (DB::table('incidents')->count() + 1);
+
+            do {
+                $incidentNumber = sprintf('%s%04d', $prefix, $sequence);
+                $sequence++;
+            } while (DB::table('incidents')->where('incident_number', $incidentNumber)->exists());
 
             $severity = in_array($scan->verdict, ['critical', 'high', 'medium', 'low'], true)
                 ? $scan->verdict
