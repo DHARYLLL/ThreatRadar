@@ -15,6 +15,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
 
@@ -36,6 +37,7 @@ class AppServiceProvider extends ServiceProvider
         $this->configureDefaults();
         $this->configureHttpClientCaBundle();
         $this->configureTrustedProxies();
+        $this->configureForceHttps();
         $this->configureAuthorizationGates();
         $this->configureAuthAuditListeners();
     }
@@ -61,7 +63,7 @@ class AppServiceProvider extends ServiceProvider
         ]);
 
         foreach ($candidates as $path) {
-            if (is_string($path) && $path !== '' && is_file($path)) {
+            if (is_file($path)) {
                 Http::globalOptions(['verify' => $path]);
 
                 return;
@@ -77,6 +79,17 @@ class AppServiceProvider extends ServiceProvider
         $proxies = config('app.trusted_proxies');
         if (is_string($proxies) && trim($proxies) !== '') {
             TrustProxies::at(trim($proxies));
+        }
+    }
+
+    /**
+     * Force HTTPS URLs in production when APP_URL uses HTTPS.
+     */
+    protected function configureForceHttps(): void
+    {
+        $appUrl = config('app.url');
+        if ($this->app->isProduction() && is_string($appUrl) && str_starts_with($appUrl, 'https://')) {
+            URL::forceScheme('https');
         }
     }
 
