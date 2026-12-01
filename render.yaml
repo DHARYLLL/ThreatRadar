@@ -39,5 +39,13 @@ services:
         value: "*"
       - key: VIRUSTOTAL_API_KEY
         sync: false
+      - key: MAIL_MAILER
+        value: resend
+      - key: RESEND_API_KEY
+        sync: false
+      - key: MAIL_FROM_ADDRESS
+        value: onboarding@resend.dev
+      - key: MAIL_FROM_NAME
+        value: ThreatRadar
       - key: RUN_MIGRATIONS
         value: "false"
