@@ -23,6 +23,7 @@
     import Search from "@lucide/svelte/icons/search";
     import Shield from "@lucide/svelte/icons/shield";
     import AppHead from "@/components/AppHead.svelte";
+    import BentoTile from "@/components/threatradar/BentoTile.svelte";
     import PageHeader from "@/components/threatradar/PageHeader.svelte";
     import ThreatBadge from "@/components/threatradar/ThreatBadge.svelte";
     import { Button } from "@/components/ui/button";
@@ -181,6 +182,9 @@
     const maxTrendCount = $derived(
         Math.max(1, ...trendPoints.map((pt) => pt.count)),
     );
+    const totalTrendEvents = $derived(
+        trendPoints.reduce((sum, pt) => sum + pt.count, 0),
+    );
 
     const severityTiers = $derived([
         {
@@ -234,32 +238,32 @@
         {
             label: "Open",
             count: stats.incident_status_overview?.open ?? 0,
-            tone: "text-[#FDA4AF]",
+            tone: "text-[var(--tr-signal-critical)]",
         },
         {
             label: "Investigating",
             count: stats.incident_status_overview?.investigating ?? 0,
-            tone: "text-[#FDBA74]",
+            tone: "text-[var(--tr-signal-high)]",
         },
         {
             label: "Contained",
             count: stats.incident_status_overview?.contained ?? 0,
-            tone: "text-[#FDE68A]",
+            tone: "text-[var(--tr-signal-medium)]",
         },
         {
             label: "Remediating",
             count: stats.incident_status_overview?.remediating ?? 0,
-            tone: "text-[#7DD3FC]",
+            tone: "text-[var(--tr-signal-low)]",
         },
         {
             label: "Resolved",
             count: stats.incident_status_overview?.resolved ?? 0,
-            tone: "text-[#6EE7B7]",
+            tone: "text-[var(--tr-signal-safe)]",
         },
         {
             label: "Closed",
             count: stats.incident_status_overview?.closed ?? 0,
-            tone: "text-[#98A2B3]",
+            tone: "text-muted-foreground",
         },
     ]);
 
@@ -313,21 +317,21 @@
         {/snippet}
     </PageHeader>
 
-    <!-- Inline Quick URL Scan Strip -->
+    <!-- Tactical Command Strip: Inline Quick URL Scan -->
     {#if canSubmitScan}
         <form
             onsubmit={handleDashboardQuickScan}
-            class="tr-panel p-4 flex flex-col sm:flex-row sm:items-center gap-3"
+            class="tr-command-bar p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center gap-3"
         >
             <div
-                class="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#98A2B3] shrink-0"
+                class="flex items-center gap-2 text-xs font-medium text-muted-foreground shrink-0"
             >
-                <Globe class="size-4 text-[#38BDF8]" />
+                <Globe class="size-4 text-primary" />
                 <span>Quick Scan</span>
             </div>
-            <div class="relative flex-1">
+            <div class="relative flex-1 min-w-0">
                 <Search
-                    class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 size-4 text-[#6B7280]"
+                    class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground"
                 />
                 <label for="dashboard-scan-url" class="sr-only"
                     >Website URL to scan</label
@@ -338,7 +342,7 @@
                     bind:value={quickScanUrl}
                     placeholder="Paste a website URL to run an immediate passive scan (e.g. https://example.com)..."
                     required
-                    class="h-9 w-full rounded-lg border border-white/14 bg-[#07090F] pl-9 pr-3 font-mono text-sm text-[#F4F6FB] placeholder:text-[#6B7280] focus-visible:border-[#38BDF8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#38BDF8]/25"
+                    class="h-9 w-full rounded-lg border border-input bg-[var(--tr-input-bg)] pl-9 pr-3 font-mono text-sm text-foreground placeholder:text-muted-foreground focus-visible:border-ring focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/25"
                 />
             </div>
             <Button type="submit" disabled={isQuickScanning} class="shrink-0">
@@ -348,237 +352,223 @@
         </form>
     {/if}
 
-    <!-- 6-Metric Operational Rail -->
-    <section
-        aria-label="Key operational metrics"
-        class="tr-panel grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 divide-y md:divide-y-0 md:divide-x divide-white/[0.07] overflow-hidden"
-    >
-        <article class="p-4 sm:p-5 space-y-1">
-            <div class="text-xs font-medium text-[#98A2B3]">Website Scans</div>
-            <div class="font-mono text-2xl font-bold text-[#38BDF8] tr-tabular">
-                {stats.total_scans ?? 0}
-            </div>
-            <div class="text-[11px] text-[#6B7280]">Automated URL audits</div>
-        </article>
-        <article class="p-4 sm:p-5 space-y-1">
-            <div class="text-xs font-medium text-[#98A2B3]">
-                Security Events
-            </div>
-            <div class="font-mono text-2xl font-bold text-[#F4F6FB] tr-tabular">
-                {stats.total_events ?? 0}
-            </div>
-            <div class="text-[11px] text-[#6B7280]">Raw JSONB telemetry</div>
-        </article>
-        <article class="p-4 sm:p-5 space-y-1">
-            <div class="text-xs font-medium text-[#98A2B3]">
-                Threat Findings
-            </div>
-            <div class="font-mono text-2xl font-bold text-[#F4F6FB] tr-tabular">
-                {stats.total_findings ?? 0}
-            </div>
-            <div class="text-[11px] text-[#6B7280]">Across 5 categories</div>
-        </article>
-        <article class="p-4 sm:p-5 space-y-1">
-            <div class="text-xs font-medium text-[#98A2B3]">
-                Critical &amp; High
-            </div>
-            <div class="font-mono text-2xl font-bold text-[#FDA4AF] tr-tabular">
-                {criticalAndHigh}
-            </div>
-            <div class="text-[11px] text-[#6B7280]">Priority remediation</div>
-        </article>
-        <article class="p-4 sm:p-5 space-y-1">
-            <div class="text-xs font-medium text-[#98A2B3]">
-                Active Incidents
-            </div>
-            <div class="font-mono text-2xl font-bold text-[#FDBA74] tr-tabular">
-                {stats.active_incidents ?? 0}
-            </div>
-            <div class="text-[11px] text-[#6B7280]">Open response queue</div>
-        </article>
-        <article class="p-4 sm:p-5 space-y-1">
-            <div class="text-xs font-medium text-[#98A2B3]">
-                Monitored Assets
-            </div>
-            <div class="font-mono text-2xl font-bold text-[#6EE7B7] tr-tabular">
-                {stats.total_assets ?? 0}
-            </div>
-            <div class="text-[11px] text-[#6B7280]">Registered web targets</div>
-        </article>
-    </section>
-
-    <!-- Primary Telemetry Grid -->
-    <div class="grid grid-cols-1 gap-5 lg:grid-cols-12">
-        <!-- 7-Day Telemetry Trend -->
-        <section
-            class="tr-panel p-5 lg:col-span-7 flex flex-col justify-between gap-5"
+    <!-- Row 1: Modular Bento Posture, Ingestion & Severity -->
+    <div class="tr-bento">
+        <!-- Core Operational Posture Cluster (5 cols) -->
+        <BentoTile
+            title="Operational Posture"
+            subtitle="Live counts across automated SOC telemetry"
+            class="col-span-12 lg:col-span-5"
+            bodyClass="p-0 flex flex-col"
         >
-            <div class="flex items-center justify-between gap-2">
-                <div>
-                    <h2 class="text-sm font-semibold text-[#F4F6FB]">
-                        7-Day Event Ingestion
-                    </h2>
-                    <p class="text-xs text-[#6B7280]">
-                        Daily raw security events recorded by passive analyzers
-                        and VirusTotal
-                    </p>
+            {#snippet headerAction()}
+                <span class="tr-micro-label">Live</span>
+            {/snippet}
+
+            <div class="grid grid-cols-2 divide-x divide-y divide-border flex-1">
+                <div class="p-5 space-y-1">
+                    <div class="text-xs font-medium text-muted-foreground">
+                        Website Scans
+                    </div>
+                    <div class="tr-kpi-value text-2xl text-foreground">
+                        {stats.total_scans ?? 0}
+                    </div>
+                    <div class="text-[11px] text-muted-foreground">
+                        Automated URL audits
+                    </div>
                 </div>
+                <div class="p-5 space-y-1">
+                    <div class="text-xs font-medium text-muted-foreground">
+                        Critical &amp; High
+                    </div>
+                    <div
+                        class="tr-kpi-value text-2xl {criticalAndHigh > 0
+                            ? 'text-[var(--tr-signal-critical)]'
+                            : 'text-foreground'}"
+                    >
+                        {criticalAndHigh}
+                    </div>
+                    <div class="text-[11px] text-muted-foreground">
+                        Priority remediation
+                    </div>
+                </div>
+                <div class="p-5 space-y-1">
+                    <div class="text-xs font-medium text-muted-foreground">
+                        Active Incidents
+                    </div>
+                    <div
+                        class="tr-kpi-value text-2xl {(stats.active_incidents ?? 0) > 0
+                            ? 'text-[var(--tr-signal-high)]'
+                            : 'text-foreground'}"
+                    >
+                        {stats.active_incidents ?? 0}
+                    </div>
+                    <div class="text-[11px] text-muted-foreground">
+                        Open response queue
+                    </div>
+                </div>
+                <div class="p-5 space-y-1">
+                    <div class="text-xs font-medium text-muted-foreground">
+                        Monitored Assets
+                    </div>
+                    <div class="tr-kpi-value text-2xl text-foreground">
+                        {stats.total_assets ?? 0}
+                    </div>
+                    <div class="text-[11px] text-muted-foreground">
+                        Registered web targets
+                    </div>
+                </div>
+            </div>
+
+            {#snippet footer()}
+                <div class="flex flex-wrap items-center justify-between gap-3 text-xs text-muted-foreground tr-tabular">
+                    <span>
+                        Security Events:
+                        <strong class="font-mono font-semibold text-foreground">{stats.total_events ?? 0}</strong>
+                    </span>
+                    <span>
+                        Threat Findings:
+                        <strong class="font-mono font-semibold text-foreground">{stats.total_findings ?? 0}</strong>
+                    </span>
+                </div>
+            {/snippet}
+        </BentoTile>
+
+        <!-- 7-Day Event Ingestion (4 cols) -->
+        <BentoTile
+            title="7-Day Event Ingestion"
+            subtitle="Passive analyzers & VirusTotal"
+            class="col-span-12 md:col-span-6 lg:col-span-4"
+            bodyClass="p-5 flex flex-col justify-end"
+        >
+            {#snippet headerAction()}
                 <Link
                     href={toUrl(eventsIndex())}
-                    class="text-xs font-medium text-[#38BDF8] hover:underline"
+                    class="text-xs font-medium text-primary hover:underline"
                 >
                     View Events
                 </Link>
-            </div>
+            {/snippet}
 
-            <div class="grid grid-cols-7 items-end gap-2.5 h-44 pt-4">
+            <div class="grid grid-cols-7 items-end gap-2 h-44 pt-2">
                 {#each trendPoints as pt, idx (pt.label)}
                     {@const heightPct = Math.max(
                         8,
                         Math.round((pt.count / maxTrendCount) * 100),
                     )}
                     <div
-                        class="flex h-full flex-col items-center justify-end gap-2"
+                        class="flex h-full flex-col items-center justify-end gap-1.5"
                     >
                         <span
-                            class="font-mono text-[11px] text-[#98A2B3] tr-tabular"
+                            class="font-mono text-[11px] text-muted-foreground tr-tabular"
                             >{pt.count}</span
                         >
                         <div
-                            class="w-full flex-1 flex items-end rounded-md bg-white/[0.03] p-1"
+                            class="w-full flex-1 flex items-end rounded-md bg-[var(--tr-surface-subtle)] p-1"
                         >
                             <div
-                                class="trend-bar w-full rounded-sm bg-gradient-to-t from-[#0066F5] to-[#38BDF8]"
-                                style="height: {heightPct}%; animation-delay: {idx *
-                                    65}ms;"
+                                class="trend-bar w-full rounded-sm bg-primary/85 transition-[height] duration-200 hover:bg-primary"
+                                style="height: {heightPct}%; animation-delay: {idx * 65}ms;"
                             ></div>
                         </div>
-                        <span class="text-[11px] text-[#6B7280]"
+                        <span class="text-[11px] text-muted-foreground"
                             >{pt.label}</span
                         >
                     </div>
                 {/each}
             </div>
-        </section>
 
-        <!-- Severity Breakdown -->
-        <section
-            class="tr-panel p-5 lg:col-span-5 flex flex-col justify-between gap-5"
-        >
-            <div class="flex items-center justify-between gap-2">
-                <div>
-                    <h2 class="text-sm font-semibold text-[#F4F6FB]">
-                        Findings by Severity
-                    </h2>
-                    <p class="text-xs text-[#6B7280]">
-                        R = (0.40L + 0.40I + 0.20A) × 20
-                    </p>
+            {#snippet footer()}
+                <div class="flex items-center justify-between text-xs text-muted-foreground tr-tabular">
+                    <span>7-Day Total</span>
+                    <span class="font-mono font-semibold text-foreground">{totalTrendEvents} events</span>
                 </div>
+            {/snippet}
+        </BentoTile>
+
+        <!-- Findings by Severity (3 cols) -->
+        <BentoTile
+            title="Findings by Severity"
+            subtitle="Distribution across tiers"
+            class="col-span-12 md:col-span-6 lg:col-span-3"
+            bodyClass="p-5 flex flex-col justify-center"
+        >
+            {#snippet headerAction()}
                 <Link
                     href={toUrl(findingsIndex())}
-                    class="text-xs font-medium text-[#38BDF8] hover:underline"
+                    class="text-xs font-medium text-primary hover:underline"
                 >
-                    All Findings
+                    All
                 </Link>
-            </div>
+            {/snippet}
 
             <div class="space-y-4">
                 {#each severityTiers as tier, idx (tier.label)}
                     <div class="space-y-1.5">
-                        <div class="flex items-center justify-between text-xs">
-                            <span class="font-medium text-[#CBD5E1]"
-                                >{tier.label}</span
+                        <div class="flex items-center justify-between gap-2 text-xs">
+                            <span class="font-medium text-foreground truncate"
+                                >{tier.label.split(' ')[0]}</span
                             >
-                            <span class="font-mono text-[#98A2B3] tr-tabular">
-                                <strong class="text-[#F4F6FB]"
-                                    >{tier.count}</strong
-                                >
+                            <span class="font-mono text-muted-foreground tr-tabular shrink-0">
+                                <strong class="text-foreground">{tier.count}</strong>
                                 ({tier.pct}%)
                             </span>
                         </div>
                         <div
-                            class="h-2 w-full overflow-hidden rounded-full bg-white/[0.05]"
+                            class="h-1.5 w-full overflow-hidden rounded-full bg-muted"
                         >
                             <div
-                                class="severity-fill h-full rounded-full"
-                                style="width: {tier.pct}%; background-color: {tier.color}; animation-delay: {120 +
-                                    idx * 80}ms;"
+                                class="severity-fill h-full rounded-full transition-[width] duration-200"
+                                style="width: {tier.pct}%; background-color: {tier.color}; animation-delay: {120 + idx * 80}ms;"
                             ></div>
                         </div>
                     </div>
                 {/each}
             </div>
 
-            <!-- Incident Lifecycle Summary -->
-            <div class="border-t border-white/[0.08] pt-4">
-                <div class="mb-2.5 flex items-center justify-between text-xs">
-                    <span class="font-medium text-[#98A2B3]"
-                        >Incident Lifecycle</span
-                    >
-                    <Link
-                        href={toUrl(incidentsIndex())}
-                        class="text-[#38BDF8] hover:underline">Manage</Link
-                    >
+            {#snippet footer()}
+                <div class="font-mono text-[11px] text-muted-foreground">
+                    R = (0.40L + 0.40I + 0.20A) × 20
                 </div>
-                <div class="grid grid-cols-3 gap-2">
-                    {#each incidentStages as st (st.label)}
-                        <div
-                            class="rounded-lg border border-white/[0.06] bg-[#090D16] px-2.5 py-2 flex items-center justify-between"
-                        >
-                            <span class="text-[11px] text-[#98A2B3] truncate"
-                                >{st.label}</span
-                            >
-                            <span
-                                class="font-mono text-xs font-bold tr-tabular {st.tone}"
-                                >{st.count}</span
-                            >
-                        </div>
-                    {/each}
-                </div>
-            </div>
-        </section>
+            {/snippet}
+        </BentoTile>
     </div>
 
-    <!-- Recent Website Scans & Recent Threat Findings -->
-    <div class="grid grid-cols-1 gap-5 lg:grid-cols-2">
-        <!-- Recent Website Scans -->
-        <section class="tr-panel overflow-hidden flex flex-col">
-            <div
-                class="flex items-center justify-between border-b border-white/[0.08] px-5 py-3.5"
-            >
-                <div class="flex items-center gap-2">
-                    <Globe class="size-4 text-[#38BDF8]" />
-                    <h2 class="text-sm font-semibold text-[#F4F6FB]">
-                        Recent Website Scans
-                    </h2>
-                </div>
+    <!-- Row 2: Recent Scans (7 cols) & Incident Lifecycle + Coverage (5 cols) -->
+    <div class="tr-bento">
+        <BentoTile
+            title="Recent Website Scans"
+            class="col-span-12 lg:col-span-7"
+            bodyClass="p-0"
+        >
+            {#snippet headerAction()}
                 <Link
                     href={toUrl(scansIndex())}
-                    class="text-xs font-medium text-[#38BDF8] hover:underline"
+                    class="text-xs font-medium text-primary hover:underline"
                 >
                     View all
                 </Link>
-            </div>
+            {/snippet}
 
             {#if stats.recent_scans && stats.recent_scans.length > 0}
-                <div class="divide-y divide-white/[0.06]">
+                <div class="divide-y divide-border">
                     {#each stats.recent_scans as s (s.id)}
                         <Link
                             href={showScan({ scan: s.id })}
-                            class="flex items-center justify-between gap-3 px-5 py-3 transition-colors hover:bg-[#38BDF8]/[0.04]"
+                            class="flex items-center justify-between gap-3 px-5 py-3.5 transition-colors hover:bg-[var(--tr-row-hover)]"
                         >
                             <div class="min-w-0 space-y-0.5">
                                 <div class="flex items-center gap-2">
                                     <span
-                                        class="font-mono text-xs font-semibold text-[#38BDF8]"
+                                        class="font-mono text-xs font-semibold text-primary shrink-0"
                                         >{s.scan_number}</span
                                     >
                                     <span
-                                        class="truncate text-sm font-medium text-[#F4F6FB]"
+                                        class="truncate text-sm font-medium text-foreground"
                                         >{s.domain}</span
                                     >
                                 </div>
-                                <div class="text-xs text-[#6B7280] tr-tabular">
+                                <div class="text-xs text-muted-foreground tr-tabular">
                                     {s.findings_count} finding(s) · {formatDate(
                                         s.completed_at,
                                     )}
@@ -586,7 +576,7 @@
                             </div>
                             <div class="flex shrink-0 items-center gap-2.5">
                                 <span
-                                    class="font-mono text-xs font-semibold text-[#CBD5E1] tr-tabular"
+                                    class="font-mono text-xs font-semibold text-foreground tr-tabular"
                                 >
                                     {s.risk_score !== null
                                         ? Number(s.risk_score).toFixed(0)
@@ -603,51 +593,106 @@
                     {/each}
                 </div>
             {:else}
-                <div class="p-8 text-center text-sm text-[#6B7280]">
+                <div class="p-8 text-center text-sm text-muted-foreground">
                     No website scans recorded yet. Submit a URL above to run
                     your first scan.
                 </div>
             {/if}
-        </section>
+        </BentoTile>
 
-        <!-- Recent Threat Findings -->
-        <section class="tr-panel overflow-hidden flex flex-col">
-            <div
-                class="flex items-center justify-between border-b border-white/[0.08] px-5 py-3.5"
-            >
-                <div class="flex items-center gap-2">
-                    <Shield class="size-4 text-[#38BDF8]" />
-                    <h2 class="text-sm font-semibold text-[#F4F6FB]">
-                        Recent Threat Findings
-                    </h2>
-                </div>
+        <BentoTile
+            title="Incident Lifecycle & Coverage"
+            class="col-span-12 lg:col-span-5"
+            bodyClass="p-0 flex flex-col"
+        >
+            {#snippet headerAction()}
+                <Link
+                    href={toUrl(incidentsIndex())}
+                    class="text-xs font-medium text-primary hover:underline"
+                >
+                    Manage
+                </Link>
+            {/snippet}
+
+            <div class="grid grid-cols-3 divide-x divide-y divide-border">
+                {#each incidentStages as st (st.label)}
+                    <div class="px-4 py-3 flex items-center justify-between gap-2">
+                        <span class="text-xs text-muted-foreground truncate"
+                            >{st.label}</span
+                        >
+                        <span
+                            class="font-mono text-xs font-bold tr-tabular {st.tone}"
+                            >{st.count}</span
+                        >
+                    </div>
+                {/each}
+            </div>
+
+            <div class="border-t border-border bg-[var(--tr-surface-subtle)] px-5 py-2.5 text-xs font-medium text-muted-foreground">
+                Threat Category Coverage
+            </div>
+
+            <div class="divide-y divide-border">
+                {#each stats.findings_by_category ?? [] as cat (cat.id)}
+                    <div
+                        class="flex items-center justify-between gap-4 px-5 py-2.5"
+                    >
+                        <div class="min-w-0">
+                            <div class="text-sm font-medium text-foreground truncate">
+                                {cat.name}
+                            </div>
+                            {#if cat.description}
+                                <div class="truncate text-xs text-muted-foreground">
+                                    {cat.description}
+                                </div>
+                            {/if}
+                        </div>
+                        <span
+                            class="font-mono text-sm font-semibold text-foreground tr-tabular shrink-0"
+                        >
+                            {cat.findings_count}
+                        </span>
+                    </div>
+                {/each}
+            </div>
+        </BentoTile>
+    </div>
+
+    <!-- Row 3: Recent Threat Findings & Recent Incidents -->
+    <div class="tr-bento">
+        <BentoTile
+            title="Recent Threat Findings"
+            class="col-span-12 lg:col-span-6"
+            bodyClass="p-0"
+        >
+            {#snippet headerAction()}
                 <Link
                     href={toUrl(findingsIndex())}
-                    class="text-xs font-medium text-[#38BDF8] hover:underline"
+                    class="text-xs font-medium text-primary hover:underline"
                 >
                     View all
                 </Link>
-            </div>
+            {/snippet}
 
             {#if stats.recent_findings && stats.recent_findings.length > 0}
-                <div class="divide-y divide-white/[0.06]">
+                <div class="divide-y divide-border">
                     {#each stats.recent_findings as f (f.id)}
                         <Link
                             href={showFinding(f.id)}
-                            class="flex items-center justify-between gap-3 px-5 py-3 transition-colors hover:bg-[#38BDF8]/[0.04]"
+                            class="flex items-center justify-between gap-3 px-5 py-3.5 transition-colors hover:bg-[var(--tr-row-hover)]"
                         >
                             <div class="min-w-0 space-y-0.5">
                                 <div class="flex items-center gap-2">
                                     <span
-                                        class="font-mono text-xs font-semibold text-[#98A2B3]"
+                                        class="font-mono text-xs font-semibold text-muted-foreground shrink-0"
                                         >{f.finding_number}</span
                                     >
                                     <span
-                                        class="truncate text-sm font-medium text-[#F4F6FB]"
+                                        class="truncate text-sm font-medium text-foreground"
                                         >{f.title}</span
                                     >
                                 </div>
-                                <div class="text-xs text-[#6B7280]">
+                                <div class="text-xs text-muted-foreground">
                                     {f.category_name ?? "General"} · {formatStatus(
                                         f.status,
                                     )} · {formatDate(f.detected_at)}
@@ -664,83 +709,45 @@
                     {/each}
                 </div>
             {:else}
-                <div class="p-8 text-center text-sm text-[#6B7280]">
+                <div class="p-8 text-center text-sm text-muted-foreground">
                     No threat findings detected yet.
                 </div>
             {/if}
-        </section>
-    </div>
+        </BentoTile>
 
-    <!-- Bottom Row: Threat Categories & Recent Incidents -->
-    <div class="grid grid-cols-1 gap-5 lg:grid-cols-2">
-        <section class="tr-panel overflow-hidden">
-            <div class="border-b border-white/[0.08] px-5 py-3.5">
-                <h2 class="text-sm font-semibold text-[#F4F6FB]">
-                    Threat Category Coverage
-                </h2>
-            </div>
-            <div class="divide-y divide-white/[0.06]">
-                {#each stats.findings_by_category ?? [] as cat (cat.id)}
-                    <div
-                        class="flex items-center justify-between gap-4 px-5 py-3"
-                    >
-                        <div class="min-w-0">
-                            <div class="text-sm font-medium text-[#F4F6FB]">
-                                {cat.name}
-                            </div>
-                            {#if cat.description}
-                                <div class="truncate text-xs text-[#6B7280]">
-                                    {cat.description}
-                                </div>
-                            {/if}
-                        </div>
-                        <span
-                            class="font-mono text-sm font-semibold text-[#38BDF8] tr-tabular"
-                        >
-                            {cat.findings_count}
-                        </span>
-                    </div>
-                {/each}
-            </div>
-        </section>
-
-        <section class="tr-panel overflow-hidden">
-            <div
-                class="flex items-center justify-between border-b border-white/[0.08] px-5 py-3.5"
-            >
-                <div class="flex items-center gap-2">
-                    <Flame class="size-4 text-[#FB923C]" />
-                    <h2 class="text-sm font-semibold text-[#F4F6FB]">
-                        Recent Incidents
-                    </h2>
-                </div>
+        <BentoTile
+            title="Recent Incidents"
+            class="col-span-12 lg:col-span-6"
+            bodyClass="p-0"
+        >
+            {#snippet headerAction()}
                 <Link
                     href={toUrl(incidentsIndex())}
-                    class="text-xs font-medium text-[#38BDF8] hover:underline"
+                    class="text-xs font-medium text-primary hover:underline"
                 >
                     View all
                 </Link>
-            </div>
+            {/snippet}
 
             {#if stats.recent_incidents && stats.recent_incidents.length > 0}
-                <div class="divide-y divide-white/[0.06]">
+                <div class="divide-y divide-border">
                     {#each stats.recent_incidents as inc (inc.id)}
                         <Link
                             href={showIncident(inc.id)}
-                            class="flex items-center justify-between gap-3 px-5 py-3 transition-colors hover:bg-[#38BDF8]/[0.04]"
+                            class="flex items-center justify-between gap-3 px-5 py-3.5 transition-colors hover:bg-[var(--tr-row-hover)]"
                         >
                             <div class="min-w-0 space-y-0.5">
                                 <div class="flex items-center gap-2">
                                     <span
-                                        class="font-mono text-xs font-semibold text-[#FB923C]"
+                                        class="font-mono text-xs font-semibold text-[var(--tr-signal-high)] shrink-0"
                                         >{inc.incident_number}</span
                                     >
                                     <span
-                                        class="truncate text-sm font-medium text-[#F4F6FB]"
+                                        class="truncate text-sm font-medium text-foreground"
                                         >{inc.title}</span
                                     >
                                 </div>
-                                <div class="text-xs text-[#6B7280]">
+                                <div class="text-xs text-muted-foreground">
                                     {formatStatus(inc.status)} · {formatDate(
                                         inc.detected_at,
                                     )}
@@ -757,12 +764,12 @@
                     {/each}
                 </div>
             {:else}
-                <div class="p-8 text-center text-sm text-[#6B7280]">
+                <div class="p-8 text-center text-sm text-muted-foreground">
                     No active incidents recorded. Escalate findings from a scan
                     report when coordinated response is required.
                 </div>
             {/if}
-        </section>
+        </BentoTile>
     </div>
 </div>
 

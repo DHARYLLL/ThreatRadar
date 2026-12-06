@@ -15,6 +15,7 @@
     import Download from '@lucide/svelte/icons/download';
     import FileText from '@lucide/svelte/icons/file-text';
     import AppHead from '@/components/AppHead.svelte';
+    import BentoTile from '@/components/threatradar/BentoTile.svelte';
     import EmptyState from '@/components/threatradar/EmptyState.svelte';
     import FilterBar from '@/components/threatradar/FilterBar.svelte';
     import PageHeader from '@/components/threatradar/PageHeader.svelte';
@@ -264,14 +265,14 @@
 
     <!-- Dataset Switcher + Date Presets -->
     <div class="flex flex-wrap items-center justify-between gap-3">
-        <div class="inline-flex flex-wrap gap-1 rounded-lg border border-white/10 bg-[#090D16] p-1">
+        <div class="inline-flex flex-wrap gap-1 rounded-lg border border-border bg-[var(--tr-surface-subtle)] p-1">
             {#each tabs as tab (tab.id)}
                 <button
                     type="button"
                     onclick={() => switchTab(tab.id)}
                     class="rounded-md px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer {dataset === tab.id
-                        ? 'bg-[#38BDF8] text-[#031525] font-semibold'
-                        : 'text-[#98A2B3] hover:text-[#F4F6FB]'}"
+                        ? 'bg-primary text-primary-foreground font-semibold'
+                        : 'text-muted-foreground hover:text-foreground'}"
                 >
                     {tab.label}
                 </button>
@@ -290,17 +291,17 @@
     <FilterBar>
         <div class="grid grid-cols-1 gap-3.5 md:grid-cols-12 items-end">
             <div class="md:col-span-2 space-y-1.5">
-                <Label for="rep-from" class="text-xs font-medium text-[#98A2B3]">From Date</Label>
+                <Label for="rep-from" class="text-xs font-medium text-muted-foreground">From Date</Label>
                 <Input id="rep-from" type="date" bind:value={dateFrom} />
             </div>
             <div class="md:col-span-2 space-y-1.5">
-                <Label for="rep-to" class="text-xs font-medium text-[#98A2B3]">To Date</Label>
+                <Label for="rep-to" class="text-xs font-medium text-muted-foreground">To Date</Label>
                 <Input id="rep-to" type="date" bind:value={dateTo} />
             </div>
 
             {#if dataset === 'scans'}
                 <div class="md:col-span-3 space-y-1.5">
-                    <Label class="text-xs font-medium text-[#98A2B3]">Verdict</Label>
+                    <Label class="text-xs font-medium text-muted-foreground">Verdict</Label>
                     <Select type="single" bind:value={verdict}>
                         <SelectTrigger class="w-full">{verdict ? formatStatus(verdict) : 'All Verdicts'}</SelectTrigger>
                         <SelectContent>
@@ -315,7 +316,7 @@
                 </div>
             {:else if dataset === 'assets'}
                 <div class="md:col-span-3 space-y-1.5">
-                    <Label class="text-xs font-medium text-[#98A2B3]">Criticality</Label>
+                    <Label class="text-xs font-medium text-muted-foreground">Criticality</Label>
                     <Select type="single" bind:value={criticality}>
                         <SelectTrigger class="w-full">{criticality ? formatStatus(criticality) : 'All Criticalities'}</SelectTrigger>
                         <SelectContent>
@@ -328,7 +329,7 @@
                     </Select>
                 </div>
                 <div class="md:col-span-3 space-y-1.5">
-                    <Label class="text-xs font-medium text-[#98A2B3]">Asset Status</Label>
+                    <Label class="text-xs font-medium text-muted-foreground">Asset Status</Label>
                     <Select type="single" bind:value={status}>
                         <SelectTrigger class="w-full">{status ? formatStatus(status) : 'All Statuses'}</SelectTrigger>
                         <SelectContent>
@@ -341,7 +342,7 @@
                 </div>
             {:else}
                 <div class="md:col-span-2 space-y-1.5">
-                    <Label class="text-xs font-medium text-[#98A2B3]">Severity</Label>
+                    <Label class="text-xs font-medium text-muted-foreground">Severity</Label>
                     <Select type="single" bind:value={severity}>
                         <SelectTrigger class="w-full">{severity ? formatStatus(severity) : 'All Severities'}</SelectTrigger>
                         <SelectContent>
@@ -356,7 +357,7 @@
 
                 {#if dataset === 'overview' || dataset === 'findings'}
                     <div class="md:col-span-2 space-y-1.5">
-                        <Label class="text-xs font-medium text-[#98A2B3]">Category</Label>
+                        <Label class="text-xs font-medium text-muted-foreground">Category</Label>
                         <Select type="single" bind:value={categoryId}>
                             <SelectTrigger class="w-full">
                                 {categories.find((c) => String(c.id) === categoryId)?.name ?? 'All Categories'}
@@ -370,7 +371,7 @@
                         </Select>
                     </div>
                     <div class="md:col-span-2 space-y-1.5">
-                        <Label class="text-xs font-medium text-[#98A2B3]">Risk Level</Label>
+                        <Label class="text-xs font-medium text-muted-foreground">Risk Level</Label>
                         <Select type="single" bind:value={riskLevel}>
                             <SelectTrigger class="w-full">{riskLevel ? formatStatus(riskLevel) : 'All Levels'}</SelectTrigger>
                             <SelectContent>
@@ -384,7 +385,7 @@
                     </div>
                 {:else if dataset === 'incidents'}
                     <div class="md:col-span-3 space-y-1.5">
-                        <Label class="text-xs font-medium text-[#98A2B3]">Incident Status</Label>
+                        <Label class="text-xs font-medium text-muted-foreground">Incident Status</Label>
                         <Select type="single" bind:value={status}>
                             <SelectTrigger class="w-full">{status ? formatStatus(status) : 'All Statuses'}</SelectTrigger>
                             <SelectContent>
@@ -408,34 +409,34 @@
     </FilterBar>
 
     <!-- 6-Metric Live KPI Rail -->
-    <section aria-label="Report summary KPIs" class="tr-panel grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 divide-y md:divide-y-0 md:divide-x divide-white/[0.07] overflow-hidden">
+    <section aria-label="Report summary KPIs" class="tr-panel grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 divide-y md:divide-y-0 md:divide-x divide-border overflow-clip">
         <div class="p-4 space-y-0.5">
-            <div class="text-xs font-medium text-[#98A2B3]">Website Scans</div>
-            <div class="font-mono text-2xl font-bold text-[#38BDF8] tr-tabular">{overview.kpis.total_scans}</div>
+            <div class="text-xs font-medium text-muted-foreground">Website Scans</div>
+            <div class="tr-kpi-value text-2xl text-foreground">{overview.kpis.total_scans}</div>
         </div>
         <div class="p-4 space-y-0.5">
-            <div class="text-xs font-medium text-[#98A2B3]">Threat Findings</div>
-            <div class="font-mono text-2xl font-bold text-[#F4F6FB] tr-tabular">{overview.kpis.total_findings}</div>
+            <div class="text-xs font-medium text-muted-foreground">Threat Findings</div>
+            <div class="tr-kpi-value text-2xl text-foreground">{overview.kpis.total_findings}</div>
         </div>
         <div class="p-4 space-y-0.5">
-            <div class="text-xs font-medium text-[#98A2B3]">Critical &amp; High</div>
-            <div class="font-mono text-2xl font-bold text-[#FDA4AF] tr-tabular">{overview.kpis.critical_high_findings}</div>
+            <div class="text-xs font-medium text-muted-foreground">Critical &amp; High</div>
+            <div class="tr-kpi-value text-2xl {overview.kpis.critical_high_findings > 0 ? 'text-[var(--tr-signal-critical)]' : 'text-foreground'}">{overview.kpis.critical_high_findings}</div>
         </div>
         <div class="p-4 space-y-0.5">
-            <div class="text-xs font-medium text-[#98A2B3]">Avg Scan Risk</div>
-            <div class="font-mono text-2xl font-bold text-[#FBBF24] tr-tabular">
+            <div class="text-xs font-medium text-muted-foreground">Avg Scan Risk</div>
+            <div class="tr-kpi-value text-2xl text-foreground">
                 {overview.kpis.average_risk_score !== null ? overview.kpis.average_risk_score.toFixed(1) : '—'}
             </div>
         </div>
         <div class="p-4 space-y-0.5">
-            <div class="text-xs font-medium text-[#98A2B3]">Active / Resolved Inc.</div>
-            <div class="font-mono text-2xl font-bold text-[#FDBA74] tr-tabular">
+            <div class="text-xs font-medium text-muted-foreground">Active / Resolved Inc.</div>
+            <div class="tr-kpi-value text-2xl {overview.kpis.active_incidents > 0 ? 'text-[var(--tr-signal-high)]' : 'text-foreground'}">
                 {overview.kpis.active_incidents} / {overview.kpis.resolved_incidents}
             </div>
         </div>
         <div class="p-4 space-y-0.5">
-            <div class="text-xs font-medium text-[#98A2B3]">MTTR / Assets</div>
-            <div class="font-mono text-2xl font-bold text-[#6EE7B7] tr-tabular">
+            <div class="text-xs font-medium text-muted-foreground">MTTR / Assets</div>
+            <div class="tr-kpi-value text-2xl text-foreground">
                 {overview.kpis.mttr_hours !== null ? `${overview.kpis.mttr_hours}h` : '—'} · {overview.kpis.monitored_assets}
             </div>
         </div>
@@ -444,89 +445,96 @@
     {#if loadedDataset === 'overview'}
         {@const maxVerdictCount = Math.max(1, ...['critical', 'high', 'medium', 'low', 'safe'].map((v) => overview.scans_by_verdict[v] ?? 0))}
         {@const maxCategoryCount = Math.max(1, ...overview.findings_by_category.map((c) => c.total))}
-        <!-- Analytical Breakdown Panels -->
-        <div class="grid grid-cols-1 gap-5 lg:grid-cols-2">
-            <section class="tr-panel p-5 flex flex-col justify-between gap-4">
-                <div class="space-y-4">
-                    <h2 class="text-sm font-semibold text-[#F4F6FB]">Findings by Severity &amp; Scans by Verdict</h2>
-                    <div class="space-y-3">
-                        {#each ['critical', 'high', 'medium', 'low'] as key, idx (key)}
-                            {@const count = overview.findings_by_severity[key] ?? 0}
-                            {@const total = Math.max(1, overview.kpis.total_findings)}
-                            {@const pct = Math.round((count / total) * 100)}
-                            <div class="space-y-1">
-                                <div class="flex justify-between text-xs">
-                                    <span class="font-medium capitalize text-[#CBD5E1]">{key} Findings</span>
-                                    <span class="font-mono text-[#98A2B3] tr-tabular">{count} ({pct}%)</span>
-                                </div>
-                                <div class="h-2 rounded-full bg-white/[0.06] overflow-hidden">
-                                    <div
-                                        class="report-bar-fill h-full rounded-full transition-[width] duration-500"
-                                        style="width: {pct}%; background-color: {severityColor(key)}; animation-delay: {100 + idx * 80}ms;"
-                                    ></div>
-                                </div>
+        <!-- Bento Executive Breakdown -->
+        <div class="tr-bento">
+            <BentoTile
+                title="Severity & Scan Verdicts"
+                class="col-span-12 lg:col-span-5"
+                bodyClass="p-5 flex flex-col justify-between gap-5"
+            >
+                <div class="space-y-3">
+                    {#each ['critical', 'high', 'medium', 'low'] as key, idx (key)}
+                        {@const count = overview.findings_by_severity[key] ?? 0}
+                        {@const total = Math.max(1, overview.kpis.total_findings)}
+                        {@const pct = Math.round((count / total) * 100)}
+                        <div class="space-y-1">
+                            <div class="flex justify-between text-xs">
+                                <span class="font-medium capitalize text-foreground">{key} Findings</span>
+                                <span class="font-mono text-muted-foreground tr-tabular">{count} ({pct}%)</span>
                             </div>
-                        {/each}
-                    </div>
+                            <div class="h-1.5 rounded-full bg-muted overflow-hidden">
+                                <div
+                                    class="report-bar-fill h-full rounded-full transition-[width] duration-500"
+                                    style="width: {pct}%; background-color: {severityColor(key)}; animation-delay: {100 + idx * 80}ms;"
+                                ></div>
+                            </div>
+                        </div>
+                    {/each}
                 </div>
 
-                <div class="border-t border-white/[0.08] pt-4 space-y-2.5">
-                    <div class="text-xs font-medium text-[#98A2B3]">Scan Verdicts Distribution</div>
+                <div class="border-t border-border pt-4 space-y-2.5">
+                    <div class="text-xs font-medium text-muted-foreground">Scan Verdicts Distribution</div>
                     <div class="grid grid-cols-5 items-end gap-2.5 h-32 pt-2">
                         {#each ['critical', 'high', 'medium', 'low', 'safe'] as v, idx (v)}
                             {@const vCount = overview.scans_by_verdict[v] ?? 0}
                             {@const barPct = vCount > 0 ? Math.max(14, Math.round((vCount / maxVerdictCount) * 100)) : 8}
                             <div class="flex h-full flex-col items-center justify-end gap-1.5">
-                                <span class="font-mono text-[11px] font-bold text-[#F4F6FB] tr-tabular">{vCount}</span>
-                                <div class="w-full flex-1 flex items-end rounded-md bg-white/[0.04] p-1">
+                                <span class="font-mono text-[11px] font-semibold text-foreground tr-tabular">{vCount}</span>
+                                <div class="w-full flex-1 flex items-end rounded-md bg-[var(--tr-surface-subtle)] p-1">
                                     <div
                                         class="report-bar-grow w-full rounded-sm transition-[height] duration-500"
                                         style="height: {barPct}%; background-color: {severityColor(v)}; animation-delay: {idx * 65}ms;"
                                     ></div>
                                 </div>
-                                <span class="text-[10px] font-mono uppercase text-[#98A2B3]">{v}</span>
+                                <span class="text-[10px] font-mono uppercase text-muted-foreground">{v}</span>
                             </div>
                         {/each}
                     </div>
                 </div>
-            </section>
+            </BentoTile>
 
-            <section class="tr-panel p-5 flex flex-col justify-between gap-4">
-                <div class="space-y-4">
-                    <h2 class="text-sm font-semibold text-[#F4F6FB]">Category Coverage &amp; Incident Lifecycle</h2>
-                    <div class="space-y-3">
-                        {#each overview.findings_by_category as cat, idx (cat.name)}
-                            {@const catPct = cat.total > 0 ? Math.max(4, Math.round((cat.total / maxCategoryCount) * 100)) : 0}
-                            <div class="space-y-1">
-                                <div class="flex items-center justify-between text-xs">
-                                    <span class="font-medium text-[#CBD5E1]">{cat.name}</span>
-                                    <span class="font-mono font-semibold text-[#38BDF8] tr-tabular">{cat.total}</span>
-                                </div>
-                                <div class="h-1.5 rounded-full bg-white/[0.06] overflow-hidden">
-                                    <div
-                                        class="report-bar-fill h-full rounded-full bg-[#38BDF8] transition-[width] duration-500"
-                                        style="width: {catPct}%; animation-delay: {100 + idx * 70}ms;"
-                                    ></div>
-                                </div>
-                            </div>
-                        {/each}
+            <BentoTile
+                title="Category Coverage"
+                class="col-span-12 md:col-span-6 lg:col-span-4"
+                bodyClass="p-5 space-y-3.5"
+            >
+                {#each overview.findings_by_category as cat, idx (cat.name)}
+                    {@const catPct = cat.total > 0 ? Math.max(4, Math.round((cat.total / maxCategoryCount) * 100)) : 0}
+                    <div class="space-y-1.5">
+                        <div class="flex items-center justify-between gap-2 text-xs">
+                            <span class="font-medium text-foreground truncate">{cat.name}</span>
+                            <span class="font-mono font-semibold text-primary tr-tabular shrink-0">{cat.total}</span>
+                        </div>
+                        <div class="h-1.5 rounded-full bg-muted overflow-hidden">
+                            <div
+                                class="report-bar-fill h-full rounded-full bg-primary transition-[width] duration-500"
+                                style="width: {catPct}%; animation-delay: {100 + idx * 70}ms;"
+                            ></div>
+                        </div>
                     </div>
-                </div>
-                <div class="border-t border-white/[0.08] pt-3.5 grid grid-cols-3 gap-2">
+                {/each}
+            </BentoTile>
+
+            <BentoTile
+                title="Incident Lifecycle"
+                class="col-span-12 md:col-span-6 lg:col-span-3"
+                bodyClass="p-0"
+            >
+                <div class="divide-y divide-border">
                     {#each Object.entries(overview.incidents_by_status) as [st, cnt] (st)}
-                        <div class="rounded-lg border border-white/[0.06] bg-[#090D16] px-2.5 py-2 flex items-center justify-between text-xs">
-                            <span class="capitalize text-[#98A2B3]">{st}</span>
-                            <span class="font-mono font-bold text-[#F4F6FB] tr-tabular">{cnt}</span>
+                        <div class="px-5 py-3 flex items-center justify-between text-xs">
+                            <span class="capitalize text-muted-foreground">{st}</span>
+                            <span class="font-mono font-semibold text-foreground tr-tabular">{cnt}</span>
                         </div>
                     {/each}
                 </div>
-            </section>
+            </BentoTile>
         </div>
 
         <!-- Top Flagged Domains -->
-        <section class="tr-panel overflow-hidden">
-            <div class="border-b border-white/[0.08] px-5 py-3.5">
-                <h2 class="text-sm font-semibold text-[#F4F6FB]">Top Scanned &amp; Flagged Website Domains</h2>
+        <section class="tr-panel overflow-clip">
+            <div class="border-b border-border px-5 py-3.5">
+                <h2 class="text-sm font-semibold text-foreground">Top Scanned &amp; Flagged Website Domains</h2>
             </div>
             {#if overview.top_domains.length === 0}
                 <EmptyState
@@ -534,7 +542,7 @@
                     description="Run automated scans via the Link Scanner to populate domain-level posture reporting."
                 >
                     {#snippet icon()}
-                        <ChartBar class="size-5 text-[#38BDF8]" />
+                        <ChartBar class="size-5 text-primary" />
                     {/snippet}
                 </EmptyState>
             {:else}
@@ -552,13 +560,13 @@
                         <tbody>
                             {#each overview.top_domains as dom (dom.domain)}
                                 <tr>
-                                    <td data-label="Domain" class="font-mono text-xs font-semibold text-[#F4F6FB]">{dom.domain}</td>
+                                    <td data-label="Domain" class="font-mono text-xs font-semibold text-foreground">{dom.domain}</td>
                                     <td data-label="Total Scans" class="font-mono text-xs tr-tabular">{dom.scans_count}</td>
-                                    <td data-label="Detected Findings" class="font-mono text-xs text-[#FDA4AF] tr-tabular">{dom.findings_total}</td>
+                                    <td data-label="Detected Findings" class="font-mono text-xs {dom.findings_total > 0 ? 'text-[var(--tr-signal-critical)]' : 'text-muted-foreground'} tr-tabular">{dom.findings_total}</td>
                                     <td data-label="Peak Risk Score" class="font-mono text-xs tr-tabular">
                                         {dom.max_risk_score !== null ? `${dom.max_risk_score.toFixed(1)} / 100` : '—'}
                                     </td>
-                                    <td data-label="Last Scanned" class="text-xs text-[#98A2B3] tr-tabular">{formatDate(dom.last_scanned_at)}</td>
+                                    <td data-label="Last Scanned" class="text-xs text-muted-foreground tr-tabular">{formatDate(dom.last_scanned_at)}</td>
                                 </tr>
                             {/each}
                         </tbody>
@@ -569,7 +577,7 @@
     {:else if records}
         <!-- Active Dataset Table -->
         <div
-            class="tr-panel overflow-hidden transition-opacity duration-150"
+            class="tr-panel overflow-clip transition-opacity duration-150"
             class:opacity-60={isSwitchingTab || dataset !== loadedDataset}
             aria-busy={isSwitchingTab || dataset !== loadedDataset}
         >
@@ -579,7 +587,7 @@
                     description="No stored database records match your selected date range or filters."
                 >
                     {#snippet icon()}
-                        <ChartBar class="size-5 text-[#38BDF8]" />
+                        <ChartBar class="size-5 text-primary" />
                     {/snippet}
                     {#snippet action()}
                         <Button variant="outline" onclick={clearFilters}>Clear Filters</Button>
@@ -604,13 +612,13 @@
                                 {#each records.data as row (row.id)}
                                     <tr>
                                         <td data-label="Scan #">
-                                            <Link href={showScan(row.id)} class="font-mono text-xs font-semibold text-[#38BDF8] hover:underline">
+                                            <Link href={showScan(row.id)} class="font-mono text-xs font-semibold text-primary hover:underline">
                                                 {row.scan_number}
                                             </Link>
                                         </td>
                                         <td data-label="Domain / URL">
-                                            <div class="font-medium text-[#F4F6FB]">{row.domain}</div>
-                                            <div class="max-w-xs truncate font-mono text-[11px] text-[#98A2B3]">{row.normalized_url}</div>
+                                            <div class="font-medium text-foreground">{row.domain}</div>
+                                            <div class="max-w-xs truncate font-mono text-[11px] text-muted-foreground">{row.normalized_url}</div>
                                         </td>
                                         <td data-label="Verdict">
                                             <ThreatBadge variant={badgeVariant(row.verdict)} size="sm">{row.verdict}</ThreatBadge>
@@ -619,8 +627,8 @@
                                             {row.risk_score !== null ? `${Number(row.risk_score).toFixed(1)} / 100` : '—'}
                                         </td>
                                         <td data-label="Findings" class="font-mono text-xs tr-tabular">{row.findings_count}</td>
-                                        <td data-label="Submitter" class="text-xs text-[#98A2B3]">{row.submitter_name ?? 'Guest / Public'}</td>
-                                        <td data-label="Completed" class="text-xs text-[#98A2B3] tr-tabular">{formatDate(row.completed_at ?? row.created_at)}</td>
+                                        <td data-label="Submitter" class="text-xs text-muted-foreground">{row.submitter_name ?? 'Guest / Public'}</td>
+                                        <td data-label="Completed" class="text-xs text-muted-foreground tr-tabular">{formatDate(row.completed_at ?? row.created_at)}</td>
                                     </tr>
                                 {/each}
                             </tbody>
@@ -644,20 +652,20 @@
                                 {#each records.data as row (row.id)}
                                     <tr>
                                         <td data-label="Finding #">
-                                            <Link href={showFinding(row.id)} class="font-mono text-xs font-semibold text-[#38BDF8] hover:underline">
+                                            <Link href={showFinding(row.id)} class="font-mono text-xs font-semibold text-primary hover:underline">
                                                 {row.finding_number}
                                             </Link>
                                         </td>
-                                        <td data-label="Title" class="max-w-md truncate font-medium text-[#F4F6FB]">{row.title}</td>
-                                        <td data-label="Category" class="text-xs text-[#CBD5E1]">{row.category_name ?? '—'}</td>
+                                        <td data-label="Title" class="max-w-md truncate font-medium text-foreground">{row.title}</td>
+                                        <td data-label="Category" class="text-xs text-foreground">{row.category_name ?? '—'}</td>
                                         <td data-label="Severity">
                                             <ThreatBadge variant={badgeVariant(row.severity)} size="sm">{row.severity}</ThreatBadge>
                                         </td>
                                         <td data-label="Risk Score" class="font-mono text-xs tr-tabular">
                                             {row.latest_risk_score !== null ? Number(row.latest_risk_score).toFixed(1) : '—'}
                                         </td>
-                                        <td data-label="Status" class="text-xs text-[#98A2B3]">{formatStatus(row.status)}</td>
-                                        <td data-label="Detected" class="text-xs text-[#98A2B3] tr-tabular">{formatDate(row.detected_at)}</td>
+                                        <td data-label="Status" class="text-xs text-muted-foreground">{formatStatus(row.status)}</td>
+                                        <td data-label="Detected" class="text-xs text-muted-foreground tr-tabular">{formatDate(row.detected_at)}</td>
                                     </tr>
                                 {/each}
                             </tbody>
@@ -681,18 +689,18 @@
                                 {#each records.data as row (row.id)}
                                     <tr>
                                         <td data-label="Incident #">
-                                            <Link href={showIncident(row.id)} class="font-mono text-xs font-semibold text-[#38BDF8] hover:underline">
+                                            <Link href={showIncident(row.id)} class="font-mono text-xs font-semibold text-primary hover:underline">
                                                 {row.incident_number}
                                             </Link>
                                         </td>
-                                        <td data-label="Title" class="max-w-md truncate font-medium text-[#F4F6FB]">{row.title}</td>
+                                        <td data-label="Title" class="max-w-md truncate font-medium text-foreground">{row.title}</td>
                                         <td data-label="Severity">
                                             <ThreatBadge variant={badgeVariant(row.severity)} size="sm">{row.severity}</ThreatBadge>
                                         </td>
-                                        <td data-label="Status" class="text-xs text-[#CBD5E1]">{formatStatus(row.status)}</td>
+                                        <td data-label="Status" class="text-xs text-foreground">{formatStatus(row.status)}</td>
                                         <td data-label="Findings" class="font-mono text-xs tr-tabular">{row.findings_count}</td>
-                                        <td data-label="Detected" class="text-xs text-[#98A2B3] tr-tabular">{formatDate(row.detected_at)}</td>
-                                        <td data-label="Resolved" class="text-xs text-[#98A2B3] tr-tabular">{formatDate(row.resolved_at)}</td>
+                                        <td data-label="Detected" class="text-xs text-muted-foreground tr-tabular">{formatDate(row.detected_at)}</td>
+                                        <td data-label="Resolved" class="text-xs text-muted-foreground tr-tabular">{formatDate(row.resolved_at)}</td>
                                     </tr>
                                 {/each}
                             </tbody>
@@ -716,19 +724,19 @@
                                 {#each records.data as row (row.id)}
                                     <tr>
                                         <td data-label="Tag / Name">
-                                            <Link href={showAsset(row.id)} class="font-medium text-[#38BDF8] hover:underline">
+                                            <Link href={showAsset(row.id)} class="font-medium text-primary hover:underline">
                                                 {row.name}
                                             </Link>
-                                            <div class="font-mono text-[11px] text-[#98A2B3]">{row.asset_tag ?? 'No Tag'}</div>
+                                            <div class="font-mono text-[11px] text-muted-foreground">{row.asset_tag ?? 'No Tag'}</div>
                                         </td>
-                                        <td data-label="Type" class="text-xs text-[#CBD5E1]">{row.asset_type_name ?? '—'}</td>
-                                        <td data-label="Host / URL" class="max-w-xs truncate font-mono text-xs text-[#98A2B3]">
+                                        <td data-label="Type" class="text-xs text-foreground">{row.asset_type_name ?? '—'}</td>
+                                        <td data-label="Host / URL" class="max-w-xs truncate font-mono text-xs text-muted-foreground">
                                             {row.url ?? row.hostname ?? row.ip_address ?? '—'}
                                         </td>
                                         <td data-label="Criticality">
                                             <ThreatBadge variant={badgeVariant(row.criticality)} size="sm">{row.criticality}</ThreatBadge>
                                         </td>
-                                        <td data-label="Status" class="text-xs text-[#98A2B3]">{formatStatus(row.status)}</td>
+                                        <td data-label="Status" class="text-xs text-muted-foreground">{formatStatus(row.status)}</td>
                                         <td data-label="Scans" class="font-mono text-xs tr-tabular">{row.scans_count}</td>
                                         <td data-label="Findings" class="font-mono text-xs tr-tabular">{row.findings_count}</td>
                                     </tr>

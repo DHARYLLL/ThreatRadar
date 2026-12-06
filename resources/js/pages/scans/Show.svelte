@@ -28,6 +28,7 @@
     import ShieldCheck from '@lucide/svelte/icons/shield-check';
     import XCircle from '@lucide/svelte/icons/x-circle';
     import AppHead from '@/components/AppHead.svelte';
+    import BentoTile from '@/components/threatradar/BentoTile.svelte';
     import ThreatBadge from '@/components/threatradar/ThreatBadge.svelte';
     import { Button } from '@/components/ui/button';
     import { show as showAsset } from '@/routes/operations/assets';
@@ -157,25 +158,25 @@
 
 <div class="tr-page">
     <!-- Forensic Report Header -->
-    <div class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between border-b border-white/[0.08] pb-5">
+    <div class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between border-b border-border pb-5">
         <div class="min-w-0 space-y-2">
             <div class="flex flex-wrap items-center gap-2">
-                <span class="font-mono text-xs font-semibold text-[#38BDF8]">{scan.scan_number}</span>
+                <span class="font-mono text-xs font-semibold text-primary">{scan.scan_number}</span>
                 <ThreatBadge variant={getVerdictVariant(scan.verdict)} size="sm">
                     {scan.verdict}
                 </ThreatBadge>
-                <span class="rounded-md border border-white/10 bg-white/[0.04] px-2 py-0.5 font-mono text-[11px] uppercase text-[#98A2B3]">
+                <span class="rounded-md border border-border bg-muted px-2 py-0.5 font-mono text-[11px] uppercase text-muted-foreground">
                     {scan.status}
                 </span>
             </div>
-            <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-[#F4F6FB] break-all">
+            <h1 class="text-xl sm:text-2xl font-semibold tracking-tight text-foreground break-all">
                 {scan.normalized_url}
             </h1>
-            <p class="text-xs text-[#98A2B3] tr-tabular">
-                Domain: <span class="font-mono text-[#CBD5E1]">{scan.domain}</span>
-                <span class="mx-1.5 text-white/20">|</span>
-                Resolved IP: <span class="font-mono text-[#CBD5E1]">{scan.resolved_ip ?? 'Unresolved'}</span>
-                <span class="mx-1.5 text-white/20">|</span>
+            <p class="text-xs text-muted-foreground tr-tabular">
+                Domain: <span class="font-mono text-foreground">{scan.domain}</span>
+                <span class="mx-1.5 text-border">|</span>
+                Resolved IP: <span class="font-mono text-foreground">{scan.resolved_ip ?? 'Unresolved'}</span>
+                <span class="mx-1.5 text-border">|</span>
                 Completed: {formatDate(scan.completed_at ?? scan.created_at)}
             </p>
         </div>
@@ -199,19 +200,22 @@
         </div>
     </div>
 
-    <!-- Risk Score Meter & Diagnostic Summary Rail -->
-    <div class="tr-panel p-5 grid grid-cols-1 gap-5 lg:grid-cols-12 items-center">
-        <div class="lg:col-span-5 space-y-2">
-            <div class="flex items-baseline justify-between">
-                <span class="text-xs font-semibold uppercase tracking-wider text-[#98A2B3]">
-                    Composite Risk Score
+    <!-- Bento Diagnostic Summary Row -->
+    <div class="tr-bento">
+        <BentoTile
+            title="Composite Risk Score"
+            class="col-span-12 lg:col-span-5"
+            bodyClass="p-5 flex flex-col justify-center gap-3"
+        >
+            {#snippet headerAction()}
+                <span class="tr-kpi-value text-xl" style="color: {scoreColor};">
+                    {numericScore.toFixed(1)}
+                    <span class="text-xs font-normal text-muted-foreground">/ 100</span>
                 </span>
-                <span class="font-mono text-2xl font-bold tr-tabular" style="color: {scoreColor};">
-                    {numericScore.toFixed(1)} <span class="text-xs font-normal text-[#6B7280]">/ 100</span>
-                </span>
-            </div>
+            {/snippet}
+
             <div
-                class="h-2.5 w-full overflow-hidden rounded-full bg-white/[0.06]"
+                class="h-2.5 w-full overflow-hidden rounded-full bg-muted"
                 role="progressbar"
                 aria-label="Website scan risk score"
                 aria-valuemin={0}
@@ -219,209 +223,214 @@
                 aria-valuenow={numericScore}
             >
                 <div
-                    class="h-full rounded-full transition-all duration-300"
+                    class="h-full rounded-full transition-[width] duration-200"
                     style="width: {numericScore}%; background-color: {scoreColor};"
                 ></div>
             </div>
-        </div>
+            <div class="flex justify-between font-mono text-[11px] text-muted-foreground tr-tabular">
+                <span>0 Safe</span>
+                <span>40 Med</span>
+                <span>60 High</span>
+                <span>80+ Crit</span>
+            </div>
+        </BentoTile>
 
-        <div class="lg:col-span-7 grid grid-cols-2 sm:grid-cols-4 gap-3">
-            <div class="rounded-lg border border-white/[0.07] bg-[#090D16] p-3">
-                <div class="text-[11px] text-[#98A2B3]">HTTP Status</div>
-                <div class="mt-0.5 font-mono text-base font-semibold text-[#F4F6FB] tr-tabular">
+        <BentoTile
+            title="Scan Telemetry Summary"
+            class="col-span-12 lg:col-span-7"
+            bodyClass="p-0 grid grid-cols-2 sm:grid-cols-4 divide-y sm:divide-y-0 divide-x divide-border"
+        >
+            <div class="p-5 space-y-1">
+                <div class="text-xs font-medium text-muted-foreground">HTTP Status</div>
+                <div class="tr-kpi-value text-xl text-foreground">
                     {scan.http_status_code ?? '-'}
                 </div>
             </div>
-            <div class="rounded-lg border border-white/[0.07] bg-[#090D16] p-3">
-                <div class="text-[11px] text-[#98A2B3]">Findings</div>
-                <div class="mt-0.5 font-mono text-base font-semibold text-[#F4F6FB] tr-tabular">
+            <div class="p-5 space-y-1">
+                <div class="text-xs font-medium text-muted-foreground">Findings</div>
+                <div class="tr-kpi-value text-xl text-foreground">
                     {scan.findings_count}
                 </div>
             </div>
-            <div class="rounded-lg border border-white/[0.07] bg-[#090D16] p-3">
-                <div class="text-[11px] text-[#98A2B3]">Redirect Hops</div>
-                <div class="mt-0.5 font-mono text-base font-semibold text-[#F4F6FB] tr-tabular">
+            <div class="p-5 space-y-1">
+                <div class="text-xs font-medium text-muted-foreground">Redirect Hops</div>
+                <div class="tr-kpi-value text-xl text-foreground">
                     {Array.isArray(http.redirect_chain) ? http.redirect_chain.length : 0}
                 </div>
             </div>
-            <div class="rounded-lg border border-white/[0.07] bg-[#090D16] p-3">
-                <div class="text-[11px] text-[#98A2B3]">Linked Asset</div>
-                <div class="mt-0.5 truncate text-xs font-semibold">
+            <div class="p-5 space-y-1 min-w-0">
+                <div class="text-xs font-medium text-muted-foreground">Linked Asset</div>
+                <div class="mt-1 truncate text-xs font-semibold">
                     {#if scan.asset}
-                        <Link href={showAsset(scan.asset.id)} class="text-[#38BDF8] hover:underline">
+                        <Link href={showAsset(scan.asset.id)} class="text-primary hover:underline">
                             {scan.asset.asset_tag || scan.asset.name}
                         </Link>
                     {:else}
-                        <span class="text-[#6B7280]">Unlinked</span>
+                        <span class="text-muted-foreground">Unlinked</span>
                     {/if}
                 </div>
             </div>
-        </div>
+        </BentoTile>
     </div>
 
-    <!-- Passive Inspection Grids -->
-    <div class="grid grid-cols-1 gap-5 lg:grid-cols-2">
+    <!-- Passive Inspection Bento Grid -->
+    <div class="tr-bento">
         <!-- SSL/TLS Certificate Audit -->
-        <section class="tr-panel p-5 space-y-4">
-            <div class="flex items-center justify-between border-b border-white/[0.08] pb-3">
-                <h2 class="text-sm font-semibold text-[#F4F6FB]">SSL / TLS Certificate</h2>
+        <BentoTile title="SSL / TLS Certificate" class="col-span-12 lg:col-span-6" bodyClass="p-0">
+            {#snippet headerAction()}
                 {#if ssl.valid}
-                    <span class="inline-flex items-center gap-1.5 text-xs font-medium text-[#34D399]">
+                    <span class="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--tr-signal-safe)]">
                         <CheckCircle2 class="size-4" /> Valid Certificate
                     </span>
                 {:else if ssl.checked === false}
-                    <span class="inline-flex items-center gap-1.5 text-xs font-medium text-[#FBBF24]">
+                    <span class="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--tr-signal-medium)]">
                         <AlertTriangle class="size-4" /> Not Checked
                     </span>
                 {:else}
-                    <span class="inline-flex items-center gap-1.5 text-xs font-medium text-[#FDA4AF]">
+                    <span class="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--tr-signal-critical)]">
                         <XCircle class="size-4" /> Invalid / Missing HTTPS
                     </span>
                 {/if}
-            </div>
+            {/snippet}
 
-            <dl class="space-y-2.5 text-sm">
-                <div class="flex justify-between gap-4 border-b border-white/[0.05] pb-2">
-                    <dt class="text-[#98A2B3]">Issuer</dt>
-                    <dd class="font-mono text-xs text-[#F4F6FB] text-right">{ssl.issuer ?? '-'}</dd>
+            <dl class="divide-y divide-border text-sm">
+                <div class="flex justify-between gap-4 px-5 py-3">
+                    <dt class="text-muted-foreground">Issuer</dt>
+                    <dd class="font-mono text-xs text-foreground text-right">{ssl.issuer ?? '-'}</dd>
                 </div>
-                <div class="flex justify-between gap-4 border-b border-white/[0.05] pb-2">
-                    <dt class="text-[#98A2B3]">Subject / CN</dt>
-                    <dd class="font-mono text-xs text-[#F4F6FB] text-right">{ssl.subject ?? '-'}</dd>
+                <div class="flex justify-between gap-4 px-5 py-3">
+                    <dt class="text-muted-foreground">Subject / CN</dt>
+                    <dd class="font-mono text-xs text-foreground text-right">{ssl.subject ?? '-'}</dd>
                 </div>
-                <div class="flex justify-between gap-4 border-b border-white/[0.05] pb-2">
-                    <dt class="text-[#98A2B3]">Valid Until</dt>
-                    <dd class="font-mono text-xs text-[#F4F6FB] text-right tr-tabular">{ssl.valid_to ?? '-'}</dd>
+                <div class="flex justify-between gap-4 px-5 py-3">
+                    <dt class="text-muted-foreground">Valid Until</dt>
+                    <dd class="font-mono text-xs text-foreground text-right tr-tabular">{ssl.valid_to ?? '-'}</dd>
                 </div>
-                <div class="flex justify-between gap-4">
-                    <dt class="text-[#98A2B3]">Days Remaining</dt>
-                    <dd class="font-mono text-xs text-[#F4F6FB] tr-tabular">
+                <div class="flex justify-between gap-4 px-5 py-3">
+                    <dt class="text-muted-foreground">Days Remaining</dt>
+                    <dd class="font-mono text-xs text-foreground tr-tabular">
                         {ssl.days_until_expiry ?? '-'}
                     </dd>
                 </div>
             </dl>
-        </section>
+        </BentoTile>
 
         <!-- HTTP Security Headers Checklist -->
-        <section class="tr-panel p-5 space-y-4">
-            <div class="flex items-center justify-between border-b border-white/[0.08] pb-3">
-                <h2 class="text-sm font-semibold text-[#F4F6FB]">HTTP Security Headers</h2>
-                <span class="font-mono text-xs text-[#98A2B3] tr-tabular">
+        <BentoTile title="HTTP Security Headers" class="col-span-12 lg:col-span-6" bodyClass="p-0">
+            {#snippet headerAction()}
+                <span class="font-mono text-xs text-muted-foreground tr-tabular">
                     {headerEntries.filter(([, h]) => h.present).length} / {headerEntries.length} Present
                 </span>
-            </div>
+            {/snippet}
 
             {#if headerEntries.length > 0}
-                <div class="divide-y divide-white/[0.05]">
+                <div class="divide-y divide-border">
                     {#each headerEntries as [key, h] (key)}
-                        <div class="py-2 flex items-center justify-between gap-3 text-xs">
+                        <div class="px-5 py-2.5 flex items-center justify-between gap-3 text-xs">
                             <div class="flex items-center gap-2 min-w-0">
                                 {#if h.present}
-                                    <CheckCircle2 class="size-4 shrink-0 text-[#34D399]" />
+                                    <CheckCircle2 class="size-4 shrink-0 text-[var(--tr-signal-safe)]" />
                                 {:else}
-                                    <XCircle class="size-4 shrink-0 text-[#F43F5E]" />
+                                    <XCircle class="size-4 shrink-0 text-[var(--tr-signal-critical)]" />
                                 {/if}
-                                <span class="font-mono font-medium text-[#F4F6FB] truncate">{h.label}</span>
+                                <span class="font-mono font-medium text-foreground truncate">{h.label}</span>
                             </div>
-                            <span class="shrink-0 font-mono text-[11px] {h.present ? 'text-[#6EE7B7]' : 'text-[#FDA4AF]'}">
+                            <span class="shrink-0 font-mono text-[11px] {h.present ? 'text-[var(--tr-signal-safe)]' : 'text-[var(--tr-signal-critical)]'}">
                                 {h.present ? 'Present' : 'Missing'}
                             </span>
                         </div>
                     {/each}
                 </div>
             {:else}
-                <p class="text-sm text-[#6B7280]">No HTTP security header telemetry captured.</p>
+                <p class="p-5 text-sm text-muted-foreground">No HTTP security header telemetry captured.</p>
             {/if}
-        </section>
+        </BentoTile>
 
         <!-- DNS & Email Auth + Heuristics -->
-        <section class="tr-panel p-5 space-y-4">
-            <div class="border-b border-white/[0.08] pb-3">
-                <h2 class="text-sm font-semibold text-[#F4F6FB]">DNS, SPF &amp; URL Heuristics</h2>
-            </div>
-            <dl class="space-y-2.5 text-sm">
-                <div class="flex justify-between gap-4 border-b border-white/[0.05] pb-2">
-                    <dt class="text-[#98A2B3]">SPF Record</dt>
-                    <dd class="font-mono text-xs {dns.has_spf ? 'text-[#6EE7B7]' : 'text-[#FDE68A]'}">
+        <BentoTile title="DNS, SPF & URL Heuristics" class="col-span-12 lg:col-span-6" bodyClass="p-0">
+            <dl class="divide-y divide-border text-sm">
+                <div class="flex justify-between gap-4 px-5 py-3">
+                    <dt class="text-muted-foreground">SPF Record</dt>
+                    <dd class="font-mono text-xs {dns.has_spf ? 'text-[var(--tr-signal-safe)]' : 'text-[var(--tr-signal-medium)]'}">
                         {dns.has_spf ? 'Configured' : 'Missing'}
                     </dd>
                 </div>
-                <div class="flex justify-between gap-4 border-b border-white/[0.05] pb-2">
-                    <dt class="text-[#98A2B3]">DMARC Policy</dt>
-                    <dd class="font-mono text-xs {dns.has_dmarc ? 'text-[#6EE7B7]' : 'text-[#FDE68A]'}">
+                <div class="flex justify-between gap-4 px-5 py-3">
+                    <dt class="text-muted-foreground">DMARC Policy</dt>
+                    <dd class="font-mono text-xs {dns.has_dmarc ? 'text-[var(--tr-signal-safe)]' : 'text-[var(--tr-signal-medium)]'}">
                         {dns.has_dmarc ? 'Configured' : 'Missing'}
                     </dd>
                 </div>
-                <div class="flex justify-between gap-4 border-b border-white/[0.05] pb-2">
-                    <dt class="text-[#98A2B3]">Final Destination</dt>
-                    <dd class="max-w-[260px] truncate font-mono text-xs text-[#CBD5E1]">
+                <div class="flex justify-between gap-4 px-5 py-3">
+                    <dt class="text-muted-foreground">Final Destination</dt>
+                    <dd class="max-w-[260px] truncate font-mono text-xs text-foreground">
                         {scan.final_url ?? scan.normalized_url}
                     </dd>
                 </div>
-                <div class="flex justify-between gap-4">
-                    <dt class="text-[#98A2B3]">Heuristic Flags</dt>
-                    <dd class="font-mono text-xs text-[#F4F6FB] tr-tabular">
+                <div class="flex justify-between gap-4 px-5 py-3">
+                    <dt class="text-muted-foreground">Heuristic Flags</dt>
+                    <dd class="font-mono text-xs text-foreground tr-tabular">
                         {Array.isArray(heuristics.flags) ? heuristics.flags.length : 0} flag(s)
                     </dd>
                 </div>
             </dl>
-        </section>
+        </BentoTile>
 
         <!-- VirusTotal Threat Intelligence -->
-        <section class="tr-panel p-5 space-y-4">
-            <div class="flex items-center justify-between border-b border-white/[0.08] pb-3">
-                <h2 class="text-sm font-semibold text-[#F4F6FB]">VirusTotal Intelligence</h2>
-                <span class="font-mono text-xs text-[#98A2B3] uppercase">
+        <BentoTile title="VirusTotal Intelligence" class="col-span-12 lg:col-span-6" bodyClass="p-0 flex flex-col justify-center">
+            {#snippet headerAction()}
+                <span class="tr-micro-label">
                     {virustotal.status ?? 'Not Configured'}
                 </span>
-            </div>
+            {/snippet}
+
             {#if virustotal.status === 'completed' || virustotal.malicious !== undefined}
-                <div class="grid grid-cols-3 gap-3">
-                    <div class="rounded-lg border border-white/[0.07] bg-[#090D16] p-3 text-center">
-                        <div class="font-mono text-xl font-bold text-[#FDA4AF] tr-tabular">{virustotal.malicious ?? 0}</div>
-                        <div class="text-[11px] text-[#98A2B3]">Malicious</div>
+                <div class="grid grid-cols-3 divide-x divide-border">
+                    <div class="p-5 text-center space-y-1">
+                        <div class="tr-kpi-value text-2xl text-[var(--tr-signal-critical)]">{virustotal.malicious ?? 0}</div>
+                        <div class="text-xs text-muted-foreground">Malicious</div>
                     </div>
-                    <div class="rounded-lg border border-white/[0.07] bg-[#090D16] p-3 text-center">
-                        <div class="font-mono text-xl font-bold text-[#FDE68A] tr-tabular">{virustotal.suspicious ?? 0}</div>
-                        <div class="text-[11px] text-[#98A2B3]">Suspicious</div>
+                    <div class="p-5 text-center space-y-1">
+                        <div class="tr-kpi-value text-2xl text-[var(--tr-signal-medium)]">{virustotal.suspicious ?? 0}</div>
+                        <div class="text-xs text-muted-foreground">Suspicious</div>
                     </div>
-                    <div class="rounded-lg border border-white/[0.07] bg-[#090D16] p-3 text-center">
-                        <div class="font-mono text-xl font-bold text-[#6EE7B7] tr-tabular">{virustotal.harmless ?? 0}</div>
-                        <div class="text-[11px] text-[#98A2B3]">Harmless</div>
+                    <div class="p-5 text-center space-y-1">
+                        <div class="tr-kpi-value text-2xl text-[var(--tr-signal-safe)]">{virustotal.harmless ?? 0}</div>
+                        <div class="text-xs text-muted-foreground">Harmless</div>
                     </div>
                 </div>
             {:else}
-                <p class="text-sm leading-relaxed text-[#98A2B3]">
+                <p class="p-5 text-sm leading-relaxed text-muted-foreground">
                     {virustotal.message ?? 'VirusTotal API key is not configured. Configure a VirusTotal connector in Integrations to enrich scans with multi-engine threat verdicts.'}
                 </p>
             {/if}
-        </section>
+        </BentoTile>
     </div>
 
     <!-- Auto-Generated Threat Findings -->
-    <section class="tr-panel overflow-hidden">
-        <div class="flex items-center justify-between border-b border-white/[0.08] px-5 py-3.5">
-            <h2 class="text-sm font-semibold text-[#F4F6FB]">
+    <section class="tr-panel overflow-clip">
+        <div class="flex items-center justify-between border-b border-border px-5 py-3.5">
+            <h2 class="text-sm font-semibold text-foreground">
                 Auto-Generated Threat Findings ({scan.findings?.length ?? 0})
             </h2>
         </div>
 
         {#if scan.findings && scan.findings.length > 0}
-            <div class="divide-y divide-white/[0.06]">
+            <div class="divide-y divide-border">
                 {#each scan.findings as f (f.id)}
-                    <div class="p-5 flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4 hover:bg-[#38BDF8]/[0.03] transition-colors">
+                    <div class="p-5 flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4 hover:bg-[var(--tr-row-hover)] transition-colors">
                         <div class="space-y-1.5 min-w-0">
                             <div class="flex flex-wrap items-center gap-2">
-                                <span class="font-mono text-xs font-semibold text-[#38BDF8]">{f.finding_number}</span>
+                                <span class="font-mono text-xs font-semibold text-primary">{f.finding_number}</span>
                                 <ThreatBadge variant={f.severity} size="sm">{f.severity}</ThreatBadge>
                                 {#if f.category}
-                                    <span class="rounded-md border border-white/10 bg-white/[0.04] px-2 py-0.5 text-[11px] text-[#CBD5E1]">
+                                    <span class="rounded-md border border-border bg-muted px-2 py-0.5 text-[11px] text-foreground">
                                         {f.category.name}
                                     </span>
                                 {/if}
                             </div>
-                            <h3 class="text-sm font-semibold text-[#F4F6FB]">{f.title}</h3>
-                            <p class="text-xs leading-relaxed text-[#98A2B3] max-w-[72ch]">{f.description}</p>
+                            <h3 class="text-sm font-semibold text-foreground">{f.title}</h3>
+                            <p class="text-xs leading-relaxed text-muted-foreground max-w-[72ch]">{f.description}</p>
                         </div>
                         <div class="shrink-0">
                             <Link href={showFinding(f.id)}>
@@ -432,8 +441,8 @@
                 {/each}
             </div>
         {:else}
-            <div class="p-8 text-center flex flex-col items-center gap-2 text-sm text-[#98A2B3]">
-                <ShieldCheck class="size-6 text-[#34D399]" />
+            <div class="p-8 text-center flex flex-col items-center gap-2 text-sm text-muted-foreground">
+                <ShieldCheck class="size-6 text-[var(--tr-signal-safe)]" />
                 <span>No security findings triggered during this passive scan.</span>
             </div>
         {/if}
@@ -441,25 +450,25 @@
 
     <!-- Linked Raw Security Events -->
     {#if scan.security_events && scan.security_events.length > 0}
-        <section class="tr-panel overflow-hidden">
-            <div class="border-b border-white/[0.08] px-5 py-3.5">
-                <h2 class="text-sm font-semibold text-[#F4F6FB]">
+        <section class="tr-panel overflow-clip">
+            <div class="border-b border-border px-5 py-3.5">
+                <h2 class="text-sm font-semibold text-foreground">
                     Raw Telemetry Events ({scan.security_events.length})
                 </h2>
             </div>
-            <div class="divide-y divide-white/[0.06]">
+            <div class="divide-y divide-border">
                 {#each scan.security_events as ev (ev.id)}
                     <div class="px-5 py-3 flex items-center justify-between gap-3">
                         <div class="min-w-0">
-                            <div class="font-mono text-xs font-semibold text-[#CBD5E1]">
+                            <div class="font-mono text-xs font-semibold text-foreground">
                                 {ev.external_event_id ?? `EVT-${ev.id}`}
                             </div>
-                            <div class="text-xs text-[#6B7280]">
+                            <div class="text-xs text-muted-foreground">
                                 {ev.event_source?.name ?? 'Scanner'} · {ev.event_type} · {formatDate(ev.received_at)}
                             </div>
                         </div>
                         <Link href={showEvent(ev.id)}>
-                            <Button variant="ghost" size="sm" class="text-[#38BDF8]">View JSONB</Button>
+                            <Button variant="ghost" size="sm" class="text-primary">View JSONB</Button>
                         </Link>
                     </div>
                 {/each}

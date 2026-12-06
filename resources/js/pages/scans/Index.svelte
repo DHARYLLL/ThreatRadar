@@ -216,18 +216,18 @@
     {#if canSubmitScan}
         <form
             onsubmit={handleScanSubmit}
-            class="tr-panel p-5 border-[#38BDF8]/25 space-y-4"
+            class="tr-command-bar p-5 space-y-4"
         >
             <div class="grid grid-cols-1 gap-4 lg:grid-cols-12 items-end">
                 <div class="lg:col-span-6 space-y-1.5">
                     <Label
                         for="scan-url"
-                        class="text-xs font-medium text-[#CBD5E1]"
+                        class="text-xs font-medium text-muted-foreground"
                         >Target Website URL</Label
                     >
                     <div class="relative">
                         <Search
-                            class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 size-4 text-[#6B7280]"
+                            class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground"
                         />
                         <Input
                             id="scan-url"
@@ -241,7 +241,7 @@
                 </div>
 
                 <div class="lg:col-span-4 space-y-1.5">
-                    <Label class="text-xs font-medium text-[#CBD5E1]"
+                    <Label class="text-xs font-medium text-muted-foreground"
                         >Target Asset Criticality</Label
                     >
                     <Select type="single" bind:value={scanCriticality}>
@@ -275,7 +275,7 @@
             </div>
 
             <div
-                class="flex flex-col md:flex-row md:items-center justify-between gap-3 border-t border-white/[0.06] pt-3.5"
+                class="flex flex-col md:flex-row md:items-center justify-between gap-3 border-t border-border pt-3.5"
             >
                 <Input
                     type="text"
@@ -283,7 +283,7 @@
                     bind:value={scanNotes}
                     class="md:max-w-md h-9 text-xs"
                 />
-                <span class="font-mono text-[11px] text-[#6B7280]">
+                <span class="font-mono text-[11px] text-muted-foreground">
                     Pipeline: SSRF Guard → Passive Analyzers → VirusTotal →
                     Findings &amp; Risk Score
                 </span>
@@ -295,37 +295,49 @@
         </form>
     {/if}
 
-    <!-- Verdict KPI Rail -->
+    <!-- Verdict Summary Rail -->
     <div
-        class="tr-panel grid grid-cols-2 sm:grid-cols-5 divide-y sm:divide-y-0 sm:divide-x divide-white/[0.07] overflow-hidden"
+        class="tr-panel grid grid-cols-2 sm:grid-cols-5 divide-y sm:divide-y-0 sm:divide-x divide-border overflow-clip"
     >
         <div class="p-4 space-y-0.5">
-            <div class="text-xs font-medium text-[#98A2B3]">Total Scans</div>
-            <div class="font-mono text-2xl font-bold text-[#F4F6FB] tr-tabular">
+            <div class="text-xs font-medium text-muted-foreground">Total Scans</div>
+            <div class="tr-kpi-value text-2xl text-foreground">
                 {verdictCounts.total}
             </div>
         </div>
         <div class="p-4 space-y-0.5">
-            <div class="text-xs font-medium text-[#98A2B3]">Safe Verdict</div>
-            <div class="font-mono text-2xl font-bold text-[#34D399] tr-tabular">
+            <div class="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+                <span class="size-1.5 rounded-full bg-[#34D399]" aria-hidden="true"></span>
+                <span>Safe Verdict</span>
+            </div>
+            <div class="tr-kpi-value text-2xl text-[var(--tr-signal-safe)]">
                 {verdictCounts.safe}
             </div>
         </div>
         <div class="p-4 space-y-0.5">
-            <div class="text-xs font-medium text-[#98A2B3]">Critical Risk</div>
-            <div class="font-mono text-2xl font-bold text-[#F43F5E] tr-tabular">
+            <div class="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+                <span class="size-1.5 rounded-full bg-[#F43F5E]" aria-hidden="true"></span>
+                <span>Critical Risk</span>
+            </div>
+            <div class="tr-kpi-value text-2xl text-[var(--tr-signal-critical)]">
                 {verdictCounts.critical}
             </div>
         </div>
         <div class="p-4 space-y-0.5">
-            <div class="text-xs font-medium text-[#98A2B3]">High Risk</div>
-            <div class="font-mono text-2xl font-bold text-[#FB923C] tr-tabular">
+            <div class="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+                <span class="size-1.5 rounded-full bg-[#FB923C]" aria-hidden="true"></span>
+                <span>High Risk</span>
+            </div>
+            <div class="tr-kpi-value text-2xl text-[var(--tr-signal-high)]">
                 {verdictCounts.high}
             </div>
         </div>
         <div class="p-4 space-y-0.5">
-            <div class="text-xs font-medium text-[#98A2B3]">Medium Risk</div>
-            <div class="font-mono text-2xl font-bold text-[#FBBF24] tr-tabular">
+            <div class="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+                <span class="size-1.5 rounded-full bg-[#FBBF24]" aria-hidden="true"></span>
+                <span>Medium Risk</span>
+            </div>
+            <div class="tr-kpi-value text-2xl text-[var(--tr-signal-medium)]">
                 {verdictCounts.medium}
             </div>
         </div>
@@ -335,7 +347,7 @@
     <FilterBar>
         <div class="grid grid-cols-1 gap-4 md:grid-cols-12 items-end">
             <div class="md:col-span-6 space-y-1.5">
-                <Label for="search" class="text-xs font-medium text-[#98A2B3]"
+                <Label for="search" class="text-xs font-medium text-muted-foreground"
                     >Search Scan History</Label
                 >
                 <Input
@@ -347,7 +359,7 @@
             </div>
 
             <div class="md:col-span-4 space-y-1.5">
-                <Label class="text-xs font-medium text-[#98A2B3]">Verdict</Label
+                <Label class="text-xs font-medium text-muted-foreground">Verdict</Label
                 >
                 <Select type="single" bind:value={verdict}>
                     <SelectTrigger class="w-full">
@@ -373,14 +385,14 @@
     </FilterBar>
 
     <!-- Scan History Table -->
-    <div class="tr-panel overflow-hidden">
+    <div class="tr-panel overflow-clip">
         {#if scans.data.length === 0}
             <EmptyState
                 title="No Website Scans Yet"
                 description="Submit a URL above to execute ThreatRadar's automated website threat detection pipeline and generate a forensic report."
             >
                 {#snippet icon()}
-                    <Globe class="size-5 text-[#38BDF8]" />
+                    <Globe class="size-5 text-primary" />
                 {/snippet}
             </EmptyState>
         {:else}
@@ -404,17 +416,17 @@
                                 <td data-label="Scan #">
                                     <Link
                                         href={show({ scan: item.id })}
-                                        class="font-mono text-xs font-semibold text-[#38BDF8] hover:underline"
+                                        class="font-mono text-xs font-semibold text-primary hover:underline"
                                     >
                                         {item.scan_number}
                                     </Link>
                                 </td>
                                 <td data-label="Website / Domain">
-                                    <div class="font-medium text-[#F4F6FB]">
+                                    <div class="font-medium text-foreground">
                                         {item.domain}
                                     </div>
                                     <div
-                                        class="max-w-[300px] truncate font-mono text-xs text-[#6B7280]"
+                                        class="max-w-[300px] truncate font-mono text-xs text-muted-foreground"
                                     >
                                         {item.normalized_url}
                                     </div>
@@ -431,7 +443,7 @@
                                 </td>
                                 <td
                                     data-label="Risk Score"
-                                    class="font-mono text-xs font-semibold text-[#F4F6FB] tr-tabular"
+                                    class="font-mono text-xs font-semibold text-foreground tr-tabular"
                                 >
                                     {item.risk_score !== null
                                         ? `${Number(item.risk_score).toFixed(1)} / 100`
@@ -439,19 +451,19 @@
                                 </td>
                                 <td
                                     data-label="Findings"
-                                    class="font-mono text-xs text-[#CBD5E1] tr-tabular"
+                                    class="font-mono text-xs text-foreground tr-tabular"
                                 >
                                     {item.findings_count}
                                 </td>
                                 <td
                                     data-label="HTTP"
-                                    class="font-mono text-xs text-[#98A2B3] tr-tabular"
+                                    class="font-mono text-xs text-muted-foreground tr-tabular"
                                 >
                                     {item.http_status_code ?? "-"}
                                 </td>
                                 <td
                                     data-label="Completed"
-                                    class="text-xs text-[#98A2B3] tr-tabular"
+                                    class="text-xs text-muted-foreground tr-tabular"
                                 >
                                     {formatDate(
                                         item.completed_at ?? item.created_at,
@@ -462,7 +474,7 @@
                                         <Button
                                             variant="ghost"
                                             size="sm"
-                                            class="text-[#38BDF8] hover:text-[#7DD3FC]"
+                                            class="text-primary hover:text-primary"
                                         >
                                             Inspect
                                         </Button>
