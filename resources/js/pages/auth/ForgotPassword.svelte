@@ -67,7 +67,7 @@
 {#if status}
     <div
         role="status"
-        class="mb-5 rounded-lg border border-[#34D399]/30 bg-[#34D399]/10 px-3.5 py-2.5 text-center text-xs font-medium text-[#6EE7B7]"
+        class="mb-5 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3.5 py-2.5 text-center text-xs font-medium text-[var(--tr-signal-safe)]"
     >
         {status}
     </div>
@@ -82,7 +82,7 @@
     {#snippet children({ errors, processing })}
         <div class="grid gap-4">
             <div class="grid gap-1.5">
-                <Label for="email" class="text-xs font-medium text-[#CBD5E1]">
+                <Label for="email" class="text-xs font-medium text-foreground">
                     Email address
                 </Label>
                 <Input
@@ -96,7 +96,7 @@
                 />
                 <InputError message={errors.email} />
                 {#if retrySecondsRemaining > 0}
-                    <p role="timer" aria-live="polite" class="text-xs text-[#FBBF24] tabular-nums">
+                    <p role="timer" aria-live="polite" class="text-xs text-[var(--tr-signal-medium)] tabular-nums">
                         Please wait {retrySecondsRemaining}s before requesting another reset link.
                     </p>
                 {/if}
@@ -121,7 +121,7 @@
             </Button>
         </div>
 
-        <div class="border-t border-white/[0.08] pt-4 text-center text-sm text-[#98A2B3]">
+        <div class="border-t border-border pt-4 text-center text-sm text-muted-foreground">
             Or, return to
             <TextLink href={login()} class="ml-1">Log in</TextLink>
         </div>

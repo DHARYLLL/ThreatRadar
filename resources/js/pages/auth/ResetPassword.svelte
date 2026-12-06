@@ -38,7 +38,7 @@
     {#snippet children({ errors, processing })}
         <div class="grid gap-4">
             <div class="grid gap-1.5">
-                <Label for="email" class="text-xs font-medium text-[#CBD5E1]">
+                <Label for="email" class="text-xs font-medium text-foreground">
                     Email address
                 </Label>
                 <Input
@@ -54,7 +54,7 @@
             </div>
 
             <div class="grid gap-1.5">
-                <Label for="password" class="text-xs font-medium text-[#CBD5E1]">
+                <Label for="password" class="text-xs font-medium text-foreground">
                     New password
                 </Label>
                 <PasswordInput
@@ -70,7 +70,7 @@
             </div>
 
             <div class="grid gap-1.5">
-                <Label for="password_confirmation" class="text-xs font-medium text-[#CBD5E1]">
+                <Label for="password_confirmation" class="text-xs font-medium text-foreground">
                     Confirm password
                 </Label>
                 <PasswordInput

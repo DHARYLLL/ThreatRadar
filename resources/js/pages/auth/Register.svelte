@@ -31,7 +31,7 @@
     {#snippet children({ errors, processing })}
         <div class="grid gap-4">
             <div class="grid gap-1.5">
-                <Label for="name" class="text-xs font-medium text-[#CBD5E1]">
+                <Label for="name" class="text-xs font-medium text-foreground">
                     Full name
                 </Label>
                 <Input
@@ -47,7 +47,7 @@
             </div>
 
             <div class="grid gap-1.5">
-                <Label for="email" class="text-xs font-medium text-[#CBD5E1]">
+                <Label for="email" class="text-xs font-medium text-foreground">
                     Email address
                 </Label>
                 <Input
@@ -63,7 +63,7 @@
             </div>
 
             <div class="grid gap-1.5">
-                <Label for="password" class="text-xs font-medium text-[#CBD5E1]">
+                <Label for="password" class="text-xs font-medium text-foreground">
                     Password
                 </Label>
                 <PasswordInput
@@ -79,7 +79,7 @@
             </div>
 
             <div class="grid gap-1.5">
-                <Label for="password_confirmation" class="text-xs font-medium text-[#CBD5E1]">
+                <Label for="password_confirmation" class="text-xs font-medium text-foreground">
                     Confirm password
                 </Label>
                 <PasswordInput
@@ -104,12 +104,12 @@
                 <span>{processing ? 'Creating account...' : 'Create account'}</span>
             </Button>
 
-            <p class="text-center text-[11px] leading-relaxed text-[#6B7280]">
+            <p class="text-center text-[11px] leading-relaxed text-muted-foreground">
                 New accounts start with read-only Manager access until an Administrator assigns an operational role.
             </p>
         </div>
 
-        <div class="border-t border-white/[0.08] pt-4 text-center text-sm text-[#98A2B3]">
+        <div class="border-t border-border pt-4 text-center text-sm text-muted-foreground">
             Already have an account?
             <TextLink href={login()} class="ml-1">Log in</TextLink>
         </div>

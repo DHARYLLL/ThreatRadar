@@ -35,7 +35,7 @@
 {#if status}
     <div
         role="status"
-        class="mb-5 rounded-lg border border-[#34D399]/30 bg-[#34D399]/10 px-3.5 py-2.5 text-center text-xs font-medium text-[#6EE7B7]"
+        class="mb-5 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3.5 py-2.5 text-center text-xs font-medium text-[var(--tr-signal-safe)]"
     >
         {status}
     </div>
@@ -51,7 +51,7 @@
     {#snippet children({ errors, processing })}
         <div class="grid gap-4">
             <div class="grid gap-1.5">
-                <Label for="email" class="text-xs font-medium text-[#CBD5E1]">
+                <Label for="email" class="text-xs font-medium text-foreground">
                     Email address
                 </Label>
                 <Input
@@ -67,7 +67,7 @@
             </div>
 
             <div class="grid gap-1.5">
-                <Label for="password" class="text-xs font-medium text-[#CBD5E1]">
+                <Label for="password" class="text-xs font-medium text-foreground">
                     Password
                 </Label>
                 <PasswordInput
@@ -84,7 +84,7 @@
             <div class="flex flex-wrap items-center justify-between gap-2 pt-0.5">
                 <Label
                     for="remember"
-                    class="flex cursor-pointer items-center gap-2.5 text-xs font-normal text-[#98A2B3]"
+                    class="flex cursor-pointer items-center gap-2.5 text-xs font-normal text-muted-foreground"
                 >
                     <Checkbox id="remember" name="remember" />
                     <span>Remember me on this device</span>
@@ -107,7 +107,7 @@
             </Button>
         </div>
 
-        <div class="border-t border-white/[0.08] pt-4 text-center text-sm text-[#98A2B3]">
+        <div class="border-t border-border pt-4 text-center text-sm text-muted-foreground">
             Don't have an account?
             <TextLink href={register()} class="ml-1">Create an account</TextLink>
         </div>
