@@ -1,18 +1,21 @@
 <script lang="ts">
     import AlertCircle from '@lucide/svelte/icons/alert-circle';
+    import { cn } from '@/lib/utils';
 
     let {
         message = '',
         id,
+        class: className = '',
     }: {
         message?: string;
         id?: string;
+        class?: string;
     } = $props();
 </script>
 
 {#if message}
-    <div {id} class="tr-field-error" role="alert">
-        <AlertCircle class="size-4 shrink-0 text-[#ef4444]" aria-hidden="true" />
+    <div {id} class={cn('tr-field-error', className)} role="alert">
+        <AlertCircle class="size-4 shrink-0 text-destructive" aria-hidden="true" />
         <span>{message}</span>
     </div>
 {/if}
@@ -23,10 +26,10 @@
         align-items: center;
         gap: 0.5rem;
         padding: 0.65rem 0.9rem;
-        border-radius: 0.625rem;
-        background: rgba(239, 68, 68, 0.14);
-        border: 1px solid rgba(239, 68, 68, 0.42);
-        color: #fecaca;
+        border-radius: 0.5rem;
+        background: color-mix(in oklab, var(--destructive) 12%, transparent);
+        border: 1px solid color-mix(in oklab, var(--destructive) 36%, transparent);
+        color: var(--destructive);
         font-size: 0.85rem;
         line-height: 1.4;
     }

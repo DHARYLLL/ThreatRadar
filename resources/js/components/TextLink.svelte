@@ -29,7 +29,7 @@
     {method}
     {as}
     class={cn(
-        'font-medium text-sky-600 underline decoration-current/35 underline-offset-4 transition-colors duration-150 hover:text-sky-700 hover:decoration-current dark:text-[#38BDF8] dark:hover:text-[#7DD3FC]',
+        'font-medium text-primary underline decoration-current/35 underline-offset-4 transition-colors duration-150 hover:opacity-85 hover:decoration-current',
         className,
     )}
     {...rest}

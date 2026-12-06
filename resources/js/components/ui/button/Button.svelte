@@ -17,17 +17,17 @@
     };
 
     const base =
-        'inline-flex items-center justify-center gap-2 rounded-lg text-sm font-medium whitespace-nowrap transition-[background-color,border-color,color,transform] duration-150 active:translate-y-px focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#38BDF8]/50 focus-visible:ring-offset-0 disabled:pointer-events-none disabled:opacity-50 cursor-pointer';
+        'inline-flex items-center justify-center gap-2 rounded-lg text-sm font-medium whitespace-nowrap transition-[background-color,border-color,color,transform] duration-150 active:translate-y-px focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:ring-offset-0 disabled:pointer-events-none disabled:opacity-50 cursor-pointer';
 
     const variants: Record<Variant, string> = {
-        default: 'bg-[#38BDF8] text-[#031525] font-semibold shadow-xs hover:bg-[#5CC9FA]',
+        default: 'bg-primary text-primary-foreground font-semibold hover:brightness-110',
         secondary:
-            'bg-[#141B2B] text-[#F4F6FB] border border-white/12 hover:bg-[#1B2438] hover:border-white/20',
-        ghost: 'text-[#98A2B3] hover:bg-white/[0.06] hover:text-[#F4F6FB]',
+            'bg-secondary text-secondary-foreground border border-border hover:bg-accent hover:text-accent-foreground',
+        ghost: 'text-muted-foreground hover:bg-accent/70 hover:text-foreground',
         destructive:
-            'bg-[#F43F5E] text-white font-semibold hover:bg-[#FB7185]',
-        outline: 'border border-white/14 bg-transparent text-[#F4F6FB] hover:bg-white/[0.06] hover:border-white/24',
-        link: 'text-[#38BDF8] underline-offset-4 hover:underline',
+            'bg-destructive text-destructive-foreground font-semibold hover:brightness-110',
+        outline: 'border border-input bg-transparent text-foreground hover:bg-accent/60 hover:border-ring/50',
+        link: 'text-primary underline-offset-4 hover:underline',
     };
 
     const sizes: Record<Size, string> = {

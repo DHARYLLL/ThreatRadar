@@ -83,7 +83,7 @@
 
         .tr-table-region :global(tbody tr) {
             padding: 0.75rem 1rem;
-            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+            border-bottom: 1px solid var(--border);
         }
 
         .tr-table-region :global(td) {
@@ -102,7 +102,7 @@
             font-weight: 600;
             text-transform: uppercase;
             letter-spacing: 0.05em;
-            color: #6b7280;
+            color: var(--muted-foreground);
             text-align: left;
             flex-shrink: 0;
         }

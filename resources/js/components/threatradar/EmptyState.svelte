@@ -20,7 +20,7 @@
         {#if icon}
             {@render icon()}
         {:else}
-            <ShieldAlert class="size-5 text-[#38BDF8]" />
+            <ShieldAlert class="size-5 text-primary" />
         {/if}
     </div>
     <h2 class="tr-empty-title">{title}</h2>
@@ -50,9 +50,9 @@
         width: 2.75rem;
         height: 2.75rem;
         border-radius: 10px;
-        background: rgba(56, 189, 248, 0.1);
-        border: 1px solid rgba(56, 189, 248, 0.22);
-        color: #38bdf8;
+        background: var(--accent);
+        border: 1px solid color-mix(in oklab, var(--primary) 24%, transparent);
+        color: var(--primary);
         margin-bottom: 0.25rem;
     }
 

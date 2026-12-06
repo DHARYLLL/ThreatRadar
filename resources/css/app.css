@@ -119,8 +119,16 @@
 
     --tr-input-bg: #f8fafc;
     --tr-table-head: #f1f5f9;
-    --tr-row-hover: rgba(2, 132, 199, 0.06);
-    --tr-panel-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
+    --tr-surface-subtle: #f8fafc;
+    --tr-hairline: rgba(15, 23, 42, 0.08);
+    --tr-command-border: rgba(2, 132, 199, 0.28);
+    --tr-row-hover: rgba(2, 132, 199, 0.05);
+    --tr-panel-shadow: none;
+    --tr-signal-critical: #be123c;
+    --tr-signal-high: #c2410c;
+    --tr-signal-medium: #a16207;
+    --tr-signal-low: #0369a1;
+    --tr-signal-safe: #047857;
 }
 
 .dark {
@@ -141,7 +149,7 @@
     --secondary: #141b2b;
     --secondary-foreground: #cbd5e1;
     --muted: #111827;
-    --muted-foreground: #98a2b3;
+    --muted-foreground: #94a3b8;
     --accent: rgba(56, 189, 248, 0.14);
     --accent-foreground: #f4f6fb;
     --destructive: #f43f5e;
@@ -161,8 +169,16 @@
 
     --tr-input-bg: #090d16;
     --tr-table-head: #0b101b;
+    --tr-surface-subtle: #090d16;
+    --tr-hairline: rgba(255, 255, 255, 0.07);
+    --tr-command-border: rgba(56, 189, 248, 0.26);
     --tr-row-hover: rgba(56, 189, 248, 0.045);
-    --tr-panel-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+    --tr-panel-shadow: none;
+    --tr-signal-critical: #fda4af;
+    --tr-signal-high: #fdba74;
+    --tr-signal-medium: #fde68a;
+    --tr-signal-low: #7dd3fc;
+    --tr-signal-safe: #6ee7b7;
 }
 
 @layer base {
@@ -228,21 +244,21 @@
     }
 }
 
-/* Unified ThreatRadar Instrument Primitives (Light & Dark aware) */
+/* Unified ThreatRadar Instrument Primitives (70% Minimalism / 20% Tactical / 10% Bento) */
 .tr-page {
     width: 100%;
     max-width: 1380px;
-    margin: 0 auto;
-    padding: 1.5rem 1.5rem 3rem;
+    margin-inline: auto;
+    padding: 1.75rem 1.5rem 3.5rem;
     display: flex;
     flex-direction: column;
-    gap: 1.25rem;
+    gap: 1.5rem;
 }
 
 @media (max-width: 640px) {
     .tr-page {
         padding: 1rem 1rem 2.5rem;
-        gap: 1rem;
+        gap: 1.125rem;
     }
 }
 
@@ -252,7 +268,47 @@
     color: var(--card-foreground);
     border: 1px solid var(--border);
     border-radius: 12px;
-    box-shadow: var(--tr-panel-shadow);
+    min-inline-size: 0;
+}
+
+.tr-bento {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    gap: 1rem;
+}
+
+.tr-bento-tile {
+    background: var(--card);
+    color: var(--card-foreground);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    min-inline-size: 0;
+    overflow: clip;
+    display: flex;
+    flex-direction: column;
+}
+
+.tr-command-bar {
+    background: var(--card);
+    color: var(--card-foreground);
+    border: 1px solid var(--tr-command-border);
+    border-radius: 12px;
+    min-inline-size: 0;
+}
+
+.tr-kpi-value {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
+    letter-spacing: -0.025em;
+}
+
+.tr-micro-label {
+    font-family: var(--font-mono);
+    font-size: 0.6875rem;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--muted-foreground);
 }
 
 .tr-elevated {
@@ -260,15 +316,11 @@
     color: var(--popover-foreground);
     border: 1px solid var(--border);
     border-radius: 12px;
-    box-shadow:
-        var(--tr-panel-shadow),
-        0 18px 40px -14px rgba(15, 23, 42, 0.16);
+    box-shadow: 0 18px 40px -14px rgba(15, 23, 42, 0.16);
 }
 
 .dark .tr-elevated {
-    box-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, 0.05),
-        0 18px 40px -14px rgba(0, 0, 0, 0.72);
+    box-shadow: 0 18px 40px -14px rgba(0, 0, 0, 0.72);
 }
 
 .tr-input {
@@ -324,45 +376,6 @@
 
 .tr-mono {
     font-family: var(--font-mono);
-}
-
-/* Light mode harmonization for pages carrying Obsidian hex utilities */
-html:not(.dark) [class*="bg-[#07090F]"],
-html:not(.dark) [class*="bg-[#090D16]"] {
-    background-color: #f8fafc !important;
-}
-
-html:not(.dark) [class*="bg-[#0A0D16]"],
-html:not(.dark) [class*="bg-[#0E131F]"] {
-    background-color: #ffffff !important;
-}
-
-html:not(.dark) [class*="bg-[#141B2B]"] {
-    background-color: #eef2f7 !important;
-}
-
-html:not(.dark) [class*="text-[#F4F6FB]"] {
-    color: #0f172a !important;
-}
-
-html:not(.dark) [class*="text-[#CBD5E1]"] {
-    color: #334155 !important;
-}
-
-html:not(.dark) [class*="text-[#98A2B3]"] {
-    color: #475569 !important;
-}
-
-html:not(.dark) [class*="text-[#6B7280]"] {
-    color: #64748b !important;
-}
-
-html:not(.dark) [class*="border-white/"] {
-    border-color: rgba(15, 23, 42, 0.11) !important;
-}
-
-html:not(.dark) [class*="divide-white/"] > :not(:last-child) {
-    border-color: rgba(15, 23, 42, 0.08) !important;
 }
 
 @media (prefers-reduced-transparency: reduce) {

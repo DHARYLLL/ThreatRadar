@@ -65,8 +65,8 @@
 <div class="tr-panel p-5 sm:p-6 space-y-4">
     <div class="flex flex-wrap items-center justify-between gap-2">
         <div>
-            <h2 class="text-base font-semibold text-[#F4F6FB]">Module Permission Matrix</h2>
-            <p class="text-xs text-[#98A2B3] mt-0.5">
+            <h2 class="text-base font-semibold text-foreground">Module Permission Matrix</h2>
+            <p class="text-xs text-muted-foreground mt-0.5">
                 Configure backend-enforced permissions for each ThreatRadar module ({selectedIds.length} of {totalPermissions} enabled).
             </p>
         </div>
@@ -83,13 +83,13 @@
             {@const allUnlockedSelected = group.permissions
                 .filter((p) => !isLocked(p.name))
                 .every((p) => selectedIds.includes(p.id))}
-            <div class="rounded-lg border border-white/[0.08] bg-[#090D16] p-4 space-y-3">
-                <div class="flex items-center justify-between gap-2 border-b border-white/[0.06] pb-2.5">
+            <div class="rounded-xl border border-border bg-[var(--tr-surface-subtle)] p-4 space-y-3">
+                <div class="flex items-center justify-between gap-2 border-b border-border pb-2.5">
                     <div class="flex items-center gap-2">
-                        <span class="font-mono text-xs font-semibold uppercase tracking-wider text-[#38BDF8]">
+                        <span class="font-mono text-xs font-semibold uppercase tracking-wider text-primary">
                             {group.label}
                         </span>
-                        <span class="font-mono text-[11px] text-[#6B7280] tr-tabular">
+                        <span class="font-mono text-[11px] text-muted-foreground tr-tabular">
                             {selectedCount}/{group.permissions.length}
                         </span>
                     </div>
@@ -97,7 +97,7 @@
                         <button
                             type="button"
                             onclick={() => toggleModule(group)}
-                            class="text-[11px] font-medium text-[#7DD3FC] hover:text-[#38BDF8] cursor-pointer"
+                            class="text-[11px] font-medium text-primary hover:underline cursor-pointer"
                         >
                             {allUnlockedSelected ? 'Clear Module' : 'Select All'}
                         </button>
@@ -113,10 +113,10 @@
                             disabled={locked}
                             onclick={() => togglePermission(perm)}
                             class="w-full text-left flex items-start gap-2.5 rounded-md border px-3 py-2 transition-colors {locked
-                                ? 'border-[#38BDF8]/25 bg-[#38BDF8]/[0.05] cursor-not-allowed opacity-85'
+                                ? 'border-primary/25 bg-primary/5 cursor-not-allowed opacity-85'
                                 : checked
-                                  ? 'border-[#38BDF8]/40 bg-[#38BDF8]/[0.08] cursor-pointer'
-                                  : 'border-white/[0.06] bg-[#0E131F]/60 hover:border-white/15 cursor-pointer'}"
+                                  ? 'border-primary/40 bg-primary/8 cursor-pointer'
+                                  : 'border-border bg-card hover:border-ring/50 cursor-pointer'}"
                         >
                             <input
                                 type="checkbox"
@@ -124,19 +124,19 @@
                                 disabled={locked}
                                 tabindex={-1}
                                 readonly
-                                class="pointer-events-none mt-0.5 size-4 rounded border-white/25 accent-[#38BDF8]"
+                                class="pointer-events-none mt-0.5 size-4 rounded border-input accent-primary"
                             />
                             <div class="min-w-0 flex-1 space-y-0.5">
                                 <div class="flex items-center justify-between gap-2">
-                                    <span class="font-mono text-xs font-medium text-[#F4F6FB]">{perm.name}</span>
+                                    <span class="font-mono text-xs font-medium text-foreground">{perm.name}</span>
                                     {#if locked}
-                                        <span class="inline-flex items-center gap-1 text-[10px] font-mono uppercase text-[#7DD3FC]">
+                                        <span class="inline-flex items-center gap-1 text-[10px] font-mono uppercase text-primary">
                                             <Lock class="size-3" /> Core
                                         </span>
                                     {/if}
                                 </div>
                                 {#if perm.description}
-                                    <p class="text-[11px] text-[#98A2B3] leading-snug">{perm.description}</p>
+                                    <p class="text-[11px] text-muted-foreground leading-snug">{perm.description}</p>
                                 {/if}
                             </div>
                         </button>

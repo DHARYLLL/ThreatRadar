@@ -10,6 +10,6 @@
 
 {#if message}
     <div class={className}>
-        <p class="text-xs font-medium text-[#E11D48] dark:text-[#FDA4AF]">{message}</p>
+        <p class="text-xs font-medium text-destructive">{message}</p>
     </div>
 {/if}
