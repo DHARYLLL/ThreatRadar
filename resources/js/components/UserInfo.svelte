@@ -22,7 +22,7 @@
     {#if showAvatar}
         <AvatarImage src={user.avatar!} alt={user.name} />
     {/if}
-    <AvatarFallback class="rounded-lg bg-[#141B2B] text-xs font-semibold text-[#38BDF8] border border-white/10">
+    <AvatarFallback class="rounded-lg bg-muted text-xs font-semibold text-primary border border-border">
         {getInitials(user.name)}
     </AvatarFallback>
 </Avatar>
