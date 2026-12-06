@@ -9,8 +9,8 @@
 
 @theme inline {
     --font-sans:
-        'Plus Jakarta Sans', ui-sans-serif, system-ui, -apple-system, sans-serif,
-        'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol',
+        'Plus Jakarta Sans', ui-sans-serif, system-ui, -apple-system,
+        sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol',
         'Noto Color Emoji';
     --font-mono:
         'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
@@ -187,7 +187,7 @@
     }
 
     body {
-        @apply bg-background text-foreground font-sans antialiased;
+        @apply bg-background font-sans text-foreground antialiased;
         background-image: radial-gradient(
             ellipse 70% 42% at 50% -6%,
             rgba(2, 132, 199, 0.07) 0%,
@@ -328,7 +328,9 @@
     border: 1px solid var(--input) !important;
     border-radius: 8px !important;
     color: var(--foreground) !important;
-    transition: border-color 150ms ease, box-shadow 150ms ease;
+    transition:
+        border-color 150ms ease,
+        box-shadow 150ms ease;
 }
 
 .tr-input:hover {
@@ -346,7 +348,9 @@
     font-weight: 600 !important;
     border: 1px solid transparent !important;
     border-radius: 8px !important;
-    transition: background-color 150ms ease, transform 120ms ease;
+    transition:
+        background-color 150ms ease,
+        transform 120ms ease;
 }
 
 .tr-btn-primary:hover {
@@ -363,7 +367,9 @@
     border: 1px solid var(--border) !important;
     border-radius: 8px !important;
     font-weight: 500 !important;
-    transition: background-color 150ms ease, border-color 150ms ease;
+    transition:
+        background-color 150ms ease,
+        border-color 150ms ease;
 }
 
 .tr-btn-secondary:hover {

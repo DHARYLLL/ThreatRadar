@@ -1,23 +1,23 @@
 services:
-  app:
-    build:
-      context: .
-      dockerfile: Dockerfile
-    container_name: threatradar-app
-    restart: unless-stopped
-    env_file:
-      - .env
-    environment:
-      PORT: ${PORT:-10000}
-      RUN_MIGRATIONS: ${RUN_MIGRATIONS:-false}
-    ports:
-      - "80:10000"
-    volumes:
-      - threatradar_storage:/app/storage/app
-      - caddy_data:/data
-      - caddy_config:/config
+    app:
+        build:
+            context: .
+            dockerfile: Dockerfile
+        container_name: threatradar-app
+        restart: unless-stopped
+        env_file:
+            - .env
+        environment:
+            PORT: ${PORT:-10000}
+            RUN_MIGRATIONS: ${RUN_MIGRATIONS:-false}
+        ports:
+            - '80:10000'
+        volumes:
+            - threatradar_storage:/app/storage/app
+            - caddy_data:/data
+            - caddy_config:/config
 
 volumes:
-  threatradar_storage:
-  caddy_data:
-  caddy_config:
+    threatradar_storage:
+    caddy_data:
+    caddy_config:
