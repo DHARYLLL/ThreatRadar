@@ -98,7 +98,7 @@
             {#if user.id !== currentUserId}
                 <Button
                     variant="outline"
-                    class={user.is_active ? 'text-[#FDA4AF]' : 'text-[#6EE7B7]'}
+                    class={user.is_active ? 'text-[var(--tr-signal-critical)]' : 'text-[var(--tr-signal-safe)]'}
                     onclick={handleToggleActive}
                 >
                     {user.is_active ? 'Deactivate Account' : 'Activate Account'}
@@ -113,88 +113,88 @@
         {/snippet}
     </PageHeader>
 
-    <div class="grid grid-cols-1 gap-5 lg:grid-cols-12">
+    <div class="grid grid-cols-1 gap-5 lg:grid-cols-12 items-start">
         <!-- Account Metadata -->
-        <section class="tr-panel p-5 sm:p-6 space-y-4 lg:col-span-5">
-            <div class="flex items-center justify-between">
-                <h2 class="text-base font-semibold text-[#F4F6FB]">Account Security Profile</h2>
+        <section class="tr-panel overflow-clip lg:col-span-5">
+            <div class="flex items-center justify-between border-b border-border px-5 py-3.5">
+                <h2 class="text-sm font-semibold text-foreground">Account Security Profile</h2>
                 <ThreatBadge variant={user.is_active ? 'active' : 'critical'} size="sm" pulse={user.is_active}>
                     {user.is_active ? 'Active' : 'Deactivated'}
                 </ThreatBadge>
             </div>
 
-            <dl class="divide-y divide-white/[0.06] text-sm">
-                <div class="flex justify-between gap-4 py-2.5">
-                    <dt class="text-[#98A2B3]">Operator Name</dt>
-                    <dd class="font-medium text-[#F4F6FB] text-right">{user.name}</dd>
+            <dl class="divide-y divide-border text-sm">
+                <div class="flex justify-between gap-4 px-5 py-3">
+                    <dt class="text-muted-foreground">Operator Name</dt>
+                    <dd class="font-medium text-foreground text-right">{user.name}</dd>
                 </div>
-                <div class="flex justify-between gap-4 py-2.5">
-                    <dt class="text-[#98A2B3]">Email</dt>
-                    <dd class="font-mono text-xs text-[#F4F6FB] text-right">{user.email}</dd>
+                <div class="flex justify-between gap-4 px-5 py-3">
+                    <dt class="text-muted-foreground">Email</dt>
+                    <dd class="font-mono text-xs text-foreground text-right">{user.email}</dd>
                 </div>
-                <div class="flex justify-between gap-4 py-2.5">
-                    <dt class="text-[#98A2B3]">Email Verification</dt>
+                <div class="flex justify-between gap-4 px-5 py-3">
+                    <dt class="text-muted-foreground">Email Verification</dt>
                     <dd class="text-right">
                         {#if user.email_verified_at}
-                            <span class="inline-flex items-center gap-1 text-xs font-medium text-[#6EE7B7]">
+                            <span class="inline-flex items-center gap-1 text-xs font-medium text-[var(--tr-signal-safe)]">
                                 <ShieldCheck class="size-3.5" /> Verified
                             </span>
                         {:else}
-                            <span class="text-xs font-medium text-[#FBBF24]">Unverified</span>
+                            <span class="text-xs font-medium text-[var(--tr-signal-medium)]">Unverified</span>
                         {/if}
                     </dd>
                 </div>
-                <div class="flex justify-between gap-4 py-2.5">
-                    <dt class="text-[#98A2B3]">Two-Factor Auth</dt>
-                    <dd class="font-mono text-xs text-right {user.two_factor_enabled ? 'text-[#34D399]' : 'text-[#6B7280]'}">
+                <div class="flex justify-between gap-4 px-5 py-3">
+                    <dt class="text-muted-foreground">Two-Factor Auth</dt>
+                    <dd class="font-mono text-xs text-right {user.two_factor_enabled ? 'text-[var(--tr-signal-safe)]' : 'text-muted-foreground'}">
                         {user.two_factor_enabled ? 'Configured' : 'Disabled'}
                     </dd>
                 </div>
-                <div class="flex justify-between gap-4 py-2.5">
-                    <dt class="text-[#98A2B3]">Provisioned</dt>
-                    <dd class="text-xs text-[#CBD5E1] tr-tabular text-right">{formatDate(user.created_at)}</dd>
+                <div class="flex justify-between gap-4 px-5 py-3">
+                    <dt class="text-muted-foreground">Provisioned</dt>
+                    <dd class="text-xs text-foreground tr-tabular text-right">{formatDate(user.created_at)}</dd>
                 </div>
             </dl>
         </section>
 
         <!-- Assigned Roles -->
-        <section class="tr-panel p-5 sm:p-6 space-y-4 lg:col-span-7">
-            <div class="flex items-center justify-between gap-2">
+        <section class="tr-panel overflow-clip lg:col-span-7">
+            <div class="flex items-center justify-between gap-2 border-b border-border px-5 py-3.5">
                 <div class="flex items-center gap-2">
-                    <KeyRound class="size-4 text-[#38BDF8]" />
-                    <h2 class="text-base font-semibold text-[#F4F6FB]">Assigned Roles ({user.roles.length})</h2>
+                    <KeyRound class="size-4 text-primary" />
+                    <h2 class="text-sm font-semibold text-foreground">Assigned Roles ({user.roles.length})</h2>
                 </div>
-                <Link href={edit(user.id)} class="text-xs font-medium text-[#38BDF8] hover:underline">
+                <Link href={edit(user.id)} class="text-xs font-medium text-primary hover:underline">
                     Modify Roles
                 </Link>
             </div>
 
             {#if user.roles.length === 0}
-                <div class="rounded-lg border border-dashed border-white/12 bg-[#090D16] p-6 text-center text-sm text-[#98A2B3]">
+                <div class="p-6 text-center text-sm text-muted-foreground">
                     No RBAC roles assigned. This user will receive 403 Forbidden across protected SOC modules until a role is granted.
                 </div>
             {:else}
-                <div class="space-y-2.5">
+                <div class="divide-y divide-border">
                     {#each user.roles as role (role.id)}
-                        <div class="rounded-lg border border-white/[0.08] bg-[#090D16] p-3.5 flex flex-wrap items-center justify-between gap-3">
+                        <div class="px-5 py-3.5 flex flex-wrap items-center justify-between gap-3 hover:bg-[var(--tr-row-hover)] transition-colors">
                             <div class="space-y-1">
                                 <div class="flex items-center gap-2">
                                     {#if can(userPermissions, 'roles.manage')}
-                                        <Link href={showRole(role.id)} class="text-sm font-semibold text-[#38BDF8] hover:underline">
+                                        <Link href={showRole(role.id)} class="text-sm font-semibold text-primary hover:underline">
                                             {formatRoleName(role.name)}
                                         </Link>
                                     {:else}
-                                        <span class="text-sm font-semibold text-[#F4F6FB]">{formatRoleName(role.name)}</span>
+                                        <span class="text-sm font-semibold text-foreground">{formatRoleName(role.name)}</span>
                                     {/if}
                                     <ThreatBadge variant={role.is_system_role ? 'system' : 'default'} size="sm">
                                         {role.is_system_role ? 'System' : 'Custom'}
                                     </ThreatBadge>
                                 </div>
                                 {#if role.description}
-                                    <p class="text-xs text-[#98A2B3]">{role.description}</p>
+                                    <p class="text-xs text-muted-foreground">{role.description}</p>
                                 {/if}
                             </div>
-                            <span class="font-mono text-[11px] text-[#6B7280] tr-tabular">
+                            <span class="font-mono text-[11px] text-muted-foreground tr-tabular">
                                 Assigned {formatDate(role.assigned_at)}
                             </span>
                         </div>
@@ -205,29 +205,31 @@
     </div>
 
     <!-- Effective Permissions Matrix -->
-    <section class="tr-panel p-5 sm:p-6 space-y-4">
-        <div class="flex items-center justify-between gap-2">
+    <section class="tr-panel overflow-clip">
+        <div class="flex items-center justify-between gap-2 border-b border-border px-5 py-3.5">
             <div>
-                <h2 class="text-base font-semibold text-[#F4F6FB]">Effective Module Permissions ({effectivePermissions.length})</h2>
-                <p class="text-xs text-[#98A2B3] mt-0.5">Union of all permissions granted by assigned roles.</p>
+                <h2 class="text-sm font-semibold text-foreground">Effective Module Permissions ({effectivePermissions.length})</h2>
+                <p class="text-xs text-muted-foreground mt-0.5">Union of all permissions granted by assigned roles.</p>
             </div>
         </div>
 
         {#if permissionsByModule.length === 0}
-            <p class="text-sm text-[#6B7280]">No active module permissions.</p>
+            <p class="p-6 text-sm text-muted-foreground">No active module permissions.</p>
         {:else}
-            <div class="grid grid-cols-1 gap-3.5 md:grid-cols-2 xl:grid-cols-3">
+            <div class="divide-y divide-border">
                 {#each permissionsByModule as [moduleName, perms] (moduleName)}
-                    <div class="rounded-lg border border-white/[0.08] bg-[#090D16] p-4 space-y-2.5">
-                        <div class="text-xs font-mono uppercase tracking-wider text-[#38BDF8]">
-                            {moduleName}
+                    <div class="grid grid-cols-1 gap-3 px-5 py-4 md:grid-cols-12">
+                        <div class="md:col-span-3">
+                            <div class="font-mono text-xs font-semibold uppercase tracking-wider text-primary">
+                                {moduleName}
+                            </div>
                         </div>
-                        <ul class="space-y-1.5">
+                        <ul class="md:col-span-9 grid grid-cols-1 gap-x-6 gap-y-2 sm:grid-cols-2">
                             {#each perms as p (p.id)}
                                 <li class="text-xs">
-                                    <span class="font-mono font-medium text-[#F4F6FB]">{p.name}</span>
+                                    <span class="font-mono font-medium text-foreground">{p.name}</span>
                                     {#if p.description}
-                                        <p class="text-[11px] text-[#98A2B3]">{p.description}</p>
+                                        <p class="text-[11px] text-muted-foreground">{p.description}</p>
                                     {/if}
                                 </li>
                             {/each}

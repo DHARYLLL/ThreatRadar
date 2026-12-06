@@ -172,22 +172,22 @@
     </PageHeader>
 
     <!-- Account Posture KPI Rail -->
-    <div class="tr-panel grid grid-cols-2 sm:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-white/[0.07] overflow-hidden">
+    <div class="tr-panel grid grid-cols-2 sm:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-border overflow-clip">
         <div class="p-4 space-y-0.5">
-            <div class="text-xs font-medium text-[#98A2B3]">Total Accounts</div>
-            <div class="font-mono text-2xl font-bold text-[#F4F6FB] tr-tabular">{summary.total}</div>
+            <div class="text-xs font-medium text-muted-foreground">Total Accounts</div>
+            <div class="tr-kpi-value text-2xl text-foreground">{summary.total}</div>
         </div>
         <div class="p-4 space-y-0.5">
-            <div class="text-xs font-medium text-[#98A2B3]">Active Operators</div>
-            <div class="font-mono text-2xl font-bold text-[#34D399] tr-tabular">{summary.active}</div>
+            <div class="text-xs font-medium text-muted-foreground">Active Operators</div>
+            <div class="tr-kpi-value text-2xl text-[var(--tr-signal-safe)]">{summary.active}</div>
         </div>
         <div class="p-4 space-y-0.5">
-            <div class="text-xs font-medium text-[#98A2B3]">Deactivated</div>
-            <div class="font-mono text-2xl font-bold text-[#F43F5E] tr-tabular">{summary.inactive}</div>
+            <div class="text-xs font-medium text-muted-foreground">Deactivated</div>
+            <div class="tr-kpi-value text-2xl text-[var(--tr-signal-critical)]">{summary.inactive}</div>
         </div>
         <div class="p-4 space-y-0.5">
-            <div class="text-xs font-medium text-[#98A2B3]">Active Administrators</div>
-            <div class="font-mono text-2xl font-bold text-[#38BDF8] tr-tabular">{summary.administrators}</div>
+            <div class="text-xs font-medium text-muted-foreground">Active Administrators</div>
+            <div class="tr-kpi-value text-2xl text-primary">{summary.administrators}</div>
         </div>
     </div>
 
@@ -195,7 +195,7 @@
     <FilterBar>
         <div class="grid grid-cols-1 gap-4 md:grid-cols-12 items-end">
             <div class="md:col-span-5 space-y-1.5">
-                <Label for="search" class="text-xs font-medium text-[#98A2B3]">Search Users</Label>
+                <Label for="search" class="text-xs font-medium text-muted-foreground">Search Users</Label>
                 <Input
                     id="search"
                     type="text"
@@ -205,7 +205,7 @@
             </div>
 
             <div class="md:col-span-3 space-y-1.5">
-                <Label class="text-xs font-medium text-[#98A2B3]">Assigned Role</Label>
+                <Label class="text-xs font-medium text-muted-foreground">Assigned Role</Label>
                 <Select type="single" bind:value={role}>
                     <SelectTrigger class="w-full">
                         {roles.find((r) => String(r.id) === role)
@@ -222,7 +222,7 @@
             </div>
 
             <div class="md:col-span-2 space-y-1.5">
-                <Label class="text-xs font-medium text-[#98A2B3]">Account Status</Label>
+                <Label class="text-xs font-medium text-muted-foreground">Account Status</Label>
                 <Select type="single" bind:value={status}>
                     <SelectTrigger class="w-full">
                         {statusOptions.find((o) => o.value === status)?.label ?? 'All Statuses'}
@@ -244,14 +244,14 @@
     </FilterBar>
 
     <!-- Users Table -->
-    <div class="tr-panel overflow-hidden">
+    <div class="tr-panel overflow-clip">
         {#if users.data.length === 0}
             <EmptyState
                 title="No Matching User Accounts"
                 description="No operator accounts match the current search or filter criteria."
             >
                 {#snippet icon()}
-                    <UsersIcon class="size-5 text-[#38BDF8]" />
+                    <UsersIcon class="size-5 text-primary" />
                 {/snippet}
                 {#snippet action()}
                     <Button variant="outline" onclick={clearFilters}>Clear Filters</Button>
@@ -274,18 +274,18 @@
                             <tr>
                                 <td data-label="Operator">
                                     <div class="flex items-center gap-2">
-                                        <Link href={show(item.id)} class="font-semibold text-[#F4F6FB] hover:text-[#38BDF8] transition-colors">
+                                        <Link href={show(item.id)} class="font-semibold text-foreground hover:text-primary transition-colors">
                                             {item.name}
                                         </Link>
                                         {#if item.id === currentUserId}
                                             <ThreatBadge variant="system" size="sm">You</ThreatBadge>
                                         {/if}
                                     </div>
-                                    <div class="font-mono text-xs text-[#98A2B3]">{item.email}</div>
+                                    <div class="font-mono text-xs text-muted-foreground">{item.email}</div>
                                 </td>
                                 <td data-label="Assigned Roles">
                                     {#if item.roles.length === 0}
-                                        <span class="text-xs text-[#6B7280] italic">No roles assigned</span>
+                                        <span class="text-xs text-muted-foreground italic">No roles assigned</span>
                                     {:else}
                                         <div class="flex flex-wrap gap-1.5">
                                             {#each item.roles as r (r.id)}
@@ -299,14 +299,14 @@
                                 <td data-label="Verification & MFA">
                                     <div class="flex flex-wrap items-center gap-1.5 text-xs">
                                         {#if item.email_verified_at}
-                                            <span class="inline-flex items-center gap-1 text-[#6EE7B7]">
+                                            <span class="inline-flex items-center gap-1 text-[var(--tr-signal-safe)]">
                                                 <ShieldCheck class="size-3.5" /> Verified
                                             </span>
                                         {:else}
-                                            <span class="text-[#FBBF24]">Unverified</span>
+                                            <span class="text-[var(--tr-signal-medium)]">Unverified</span>
                                         {/if}
                                         {#if item.two_factor_enabled}
-                                            <span class="rounded border border-[#38BDF8]/30 bg-[#38BDF8]/10 px-1.5 py-0.5 font-mono text-[10px] text-[#7DD3FC]">
+                                            <span class="rounded border border-primary/30 bg-primary/10 px-1.5 py-0.5 font-mono text-[10px] text-primary">
                                                 2FA ON
                                             </span>
                                         {/if}
@@ -320,12 +320,12 @@
                                 <td data-label="Actions" class="text-right">
                                     <div class="inline-flex items-center justify-end gap-1.5">
                                         <Link href={show(item.id)}>
-                                            <Button variant="ghost" size="sm" class="text-[#38BDF8] hover:text-[#7DD3FC]">
+                                            <Button variant="ghost" size="sm" class="text-primary hover:text-primary">
                                                 Inspect
                                             </Button>
                                         </Link>
                                         <Link href={edit(item.id)}>
-                                            <Button variant="ghost" size="sm" class="text-[#CBD5E1]">
+                                            <Button variant="ghost" size="sm" class="text-secondary-foreground">
                                                 Edit
                                             </Button>
                                         </Link>
@@ -334,8 +334,8 @@
                                             size="sm"
                                             disabled={item.id === currentUserId}
                                             class={item.is_active
-                                                ? 'text-[#FDA4AF] hover:text-[#F43F5E]'
-                                                : 'text-[#6EE7B7] hover:text-[#34D399]'}
+                                                ? 'text-[var(--tr-signal-critical)] hover:text-[var(--tr-signal-critical)]'
+                                                : 'text-[var(--tr-signal-safe)] hover:text-[var(--tr-signal-safe)]'}
                                             onclick={() => handleToggleActive(item)}
                                         >
                                             {item.is_active ? 'Deactivate' : 'Activate'}

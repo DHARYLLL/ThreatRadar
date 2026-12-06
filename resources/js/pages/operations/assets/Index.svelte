@@ -17,9 +17,13 @@
 
 <script lang="ts">
     import { Link, page, router } from "@inertiajs/svelte";
+    import Plus from "@lucide/svelte/icons/plus";
     import Server from "@lucide/svelte/icons/server";
     import AppHead from "@/components/AppHead.svelte";
     import EmptyState from "@/components/threatradar/EmptyState.svelte";
+    import FilterBar from "@/components/threatradar/FilterBar.svelte";
+    import PageHeader from "@/components/threatradar/PageHeader.svelte";
+    import PaginationBar from "@/components/threatradar/PaginationBar.svelte";
     import ResponsiveTable from "@/components/threatradar/ResponsiveTable.svelte";
     import ThreatBadge from "@/components/threatradar/ThreatBadge.svelte";
     import { Button } from "@/components/ui/button";
@@ -151,143 +155,153 @@
 
 <AppHead title="Assets" />
 
-<div class="assets-shell">
-    <div class="assets-header">
-        <div>
-            <h1 class="assets-title">Managed Assets</h1>
-            <p class="assets-subtitle">
-                Organizational servers, applications, and endpoints with
-                criticality ratings and finding telemetry
-            </p>
-        </div>
-        <div class="header-actions">
+<div class="tr-page">
+    <PageHeader
+        title="Managed Assets"
+        description="Organizational servers, applications, and endpoints with criticality ratings and finding telemetry"
+    >
+        {#snippet actions()}
             <Link href={types()}>
-                <Button variant="outline" class="btn-types"
-                    >Asset Types ({assetTypes.length})</Button
-                >
+                <Button variant="secondary" size="sm">
+                    Asset Types ({assetTypes.length})
+                </Button>
             </Link>
             {#if can(userPermissions, "assets.manage")}
                 <Link href={create()}>
-                    <Button class="btn-create">
-                        <svg
-                            class="icon"
-                            viewBox="0 0 24 24"
-                            fill="none"
-                            stroke="currentColor"
-                            stroke-width="2"
-                        >
-                            <path d="M12 5v14M5 12h14" />
-                        </svg>
-                        Register Asset
+                    <Button size="sm">
+                        <Plus class="size-3.5" />
+                        <span>Register Asset</span>
                     </Button>
                 </Link>
             {/if}
-        </div>
-    </div>
+        {/snippet}
+    </PageHeader>
 
-    <div class="assets-filters">
-        <div class="filter-group">
-            <Label for="search">Search</Label>
-            <Input
-                id="search"
-                type="text"
-                placeholder="Tag, name, hostname, IP..."
-                bind:value={search}
-                class="filter-input"
-            />
-        </div>
-
-        <div class="filter-group">
-            <Label>Asset Type</Label>
-            <Select bind:value={type}>
-                <SelectTrigger class="filter-select">
-                    <span
-                        >{assetTypes.find((t) => String(t.id) === type)?.name ||
-                            "All Types"}</span
-                    >
-                </SelectTrigger>
-                <SelectContent>
-                    <SelectItem value="">All Types</SelectItem>
-                    {#each assetTypes as t (t.id)}
-                        <SelectItem value={String(t.id)}>{t.name}</SelectItem>
-                    {/each}
-                </SelectContent>
-            </Select>
-        </div>
-
-        <div class="filter-group">
-            <Label>Criticality</Label>
-            <Select bind:value={criticality}>
-                <SelectTrigger class="filter-select">
-                    <span
-                        >{criticalityOptions.find(
-                            (o) => o.value === criticality,
-                        )?.label || "All Criticalities"}</span
-                    >
-                </SelectTrigger>
-                <SelectContent>
-                    {#each criticalityOptions as opt (opt.value)}
-                        <SelectItem value={opt.value}>{opt.label}</SelectItem>
-                    {/each}
-                </SelectContent>
-            </Select>
-        </div>
-
-        <div class="filter-group">
-            <Label>Status</Label>
-            <Select bind:value={status}>
-                <SelectTrigger class="filter-select">
-                    <span
-                        >{statusOptions.find((o) => o.value === status)
-                            ?.label || "All Statuses"}</span
-                    >
-                </SelectTrigger>
-                <SelectContent>
-                    {#each statusOptions as opt (opt.value)}
-                        <SelectItem value={opt.value}>{opt.label}</SelectItem>
-                    {/each}
-                </SelectContent>
-            </Select>
-        </div>
-
-        {#if search || type || criticality || status}
-            <div class="filter-actions">
-                <Button
-                    variant="outline"
-                    onclick={clearFilters}
-                    class="btn-reset"
-                >
-                    Reset Filters
-                </Button>
+    <!-- KPI Summary Rail -->
+    <div
+        class="tr-panel grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-border overflow-clip"
+    >
+        <div class="p-4 space-y-0.5">
+            <div class="text-xs font-medium text-muted-foreground">
+                Total Assets
             </div>
-        {/if}
-    </div>
-
-    <div class="assets-stats">
-        <div class="stat-item">
-            <span class="stat-label">Total Assets</span>
-            <span class="stat-value">{assets.total}</span>
+            <div class="tr-kpi-value text-2xl text-foreground">
+                {assets.total}
+            </div>
         </div>
-        <div class="stat-item">
-            <span class="stat-label">Asset Types</span>
-            <span class="stat-value">{assetTypes.length}</span>
+        <div class="p-4 space-y-0.5">
+            <div class="text-xs font-medium text-muted-foreground">
+                Asset Types
+            </div>
+            <div class="tr-kpi-value text-2xl text-foreground">
+                {assetTypes.length}
+            </div>
         </div>
-        <div class="stat-item">
-            <span class="stat-label">Showing</span>
-            <span class="stat-value">
+        <div class="p-4 space-y-0.5">
+            <div class="text-xs font-medium text-muted-foreground">Showing</div>
+            <div class="tr-kpi-value text-2xl text-foreground">
                 {#if assets.from && assets.to}
                     {assets.from}–{assets.to}
                 {:else}
                     0
                 {/if}
-            </span>
+            </div>
         </div>
     </div>
 
-    {#if assets.data.length > 0}
-        <div class="assets-table-wrapper">
+    <FilterBar>
+        <div class="grid grid-cols-1 gap-4 md:grid-cols-12 items-end">
+            <div class="md:col-span-4 space-y-1.5">
+                <Label
+                    for="search"
+                    class="text-xs font-medium text-muted-foreground"
+                    >Search</Label
+                >
+                <Input
+                    id="search"
+                    type="text"
+                    placeholder="Tag, name, hostname, IP..."
+                    bind:value={search}
+                />
+            </div>
+
+            <div class="md:col-span-2 space-y-1.5">
+                <Label class="text-xs font-medium text-muted-foreground"
+                    >Asset Type</Label
+                >
+                <Select type="single" bind:value={type}>
+                    <SelectTrigger class="w-full">
+                        <span
+                            >{assetTypes.find((t) => String(t.id) === type)
+                                ?.name || "All Types"}</span
+                        >
+                    </SelectTrigger>
+                    <SelectContent>
+                        <SelectItem value="">All Types</SelectItem>
+                        {#each assetTypes as t (t.id)}
+                            <SelectItem value={String(t.id)}>{t.name}</SelectItem>
+                        {/each}
+                    </SelectContent>
+                </Select>
+            </div>
+
+            <div class="md:col-span-2 space-y-1.5">
+                <Label class="text-xs font-medium text-muted-foreground"
+                    >Criticality</Label
+                >
+                <Select type="single" bind:value={criticality}>
+                    <SelectTrigger class="w-full">
+                        <span
+                            >{criticalityOptions.find(
+                                (o) => o.value === criticality,
+                            )?.label || "All Criticalities"}</span
+                        >
+                    </SelectTrigger>
+                    <SelectContent>
+                        {#each criticalityOptions as opt (opt.value)}
+                            <SelectItem value={opt.value}>{opt.label}</SelectItem>
+                        {/each}
+                    </SelectContent>
+                </Select>
+            </div>
+
+            <div class="md:col-span-2 space-y-1.5">
+                <Label class="text-xs font-medium text-muted-foreground"
+                    >Status</Label
+                >
+                <Select type="single" bind:value={status}>
+                    <SelectTrigger class="w-full">
+                        <span
+                            >{statusOptions.find((o) => o.value === status)
+                                ?.label || "All Statuses"}</span
+                        >
+                    </SelectTrigger>
+                    <SelectContent>
+                        {#each statusOptions as opt (opt.value)}
+                            <SelectItem value={opt.value}>{opt.label}</SelectItem>
+                        {/each}
+                    </SelectContent>
+                </Select>
+            </div>
+
+            {#if search || type || criticality || status}
+                <div class="md:col-span-2">
+                    <Button
+                        variant="outline"
+                        onclick={clearFilters}
+                        class="w-full"
+                    >
+                        Reset Filters
+                    </Button>
+                </div>
+            {/if}
+        </div>
+    </FilterBar>
+
+    <div class="tr-panel overflow-clip">
+        {#if assets.data.length > 0}
             <ResponsiveTable label="Managed Assets Inventory">
-                <table class="assets-table">
+                <table>
                     <thead>
                         <tr>
                             <th>Tag</th>
@@ -303,23 +317,37 @@
                     <tbody>
                         {#each assets.data as a (a.id)}
                             <tr>
-                                <td class="asset-tag" data-label="Tag"
-                                    >{a.asset_tag || `AST-${a.id}`}</td
+                                <td
+                                    class="font-mono text-xs font-semibold text-primary"
+                                    data-label="Tag"
                                 >
+                                    <Link
+                                        href={show(a.id)}
+                                        class="hover:underline"
+                                    >
+                                        {a.asset_tag || `AST-${a.id}`}
+                                    </Link>
+                                </td>
                                 <td data-label="Asset Name">
-                                    <div class="asset-name">{a.name}</div>
-                                    <div class="asset-sub">
+                                    <div class="font-medium text-foreground">
+                                        {a.name}
+                                    </div>
+                                    <div class="text-xs text-muted-foreground">
                                         {a.operating_system ?? "—"}
                                     </div>
                                 </td>
-                                <td class="muted-cell" data-label="Type"
+                                <td
+                                    class="text-xs text-muted-foreground"
+                                    data-label="Type"
                                     >{a.asset_type_name ?? "—"}</td
                                 >
                                 <td data-label="Hostname / IP">
-                                    <div class="mono-cell">
+                                    <div
+                                        class="font-mono text-xs text-foreground"
+                                    >
                                         {a.ip_address ?? "—"}
                                     </div>
-                                    <div class="asset-sub">
+                                    <div class="text-xs text-muted-foreground">
                                         {a.hostname ?? ""}
                                     </div>
                                 </td>
@@ -340,7 +368,7 @@
                                     </ThreatBadge>
                                 </td>
                                 <td
-                                    class="muted-cell tr-tabular"
+                                    class="text-xs text-muted-foreground tr-tabular"
                                     data-label="Findings"
                                     >{a.findings_count} finding(s)</td
                                 >
@@ -349,7 +377,8 @@
                                         <Button
                                             variant="ghost"
                                             size="sm"
-                                            class="btn-view">Inspect</Button
+                                            class="text-primary hover:text-primary"
+                                            >Inspect</Button
                                         >
                                     </Link>
                                 </td>
@@ -358,36 +387,16 @@
                     </tbody>
                 </table>
             </ResponsiveTable>
-        </div>
 
-        {#if assets.last_page > 1}
-            <div class="pagination">
-                {#each assets.links as link, idx (idx)}
-                    {#if link.url}
-                        <button
-                            type="button"
-                            class="page-link"
-                            class:active={link.active}
-                            onclick={() =>
-                                link.url &&
-                                router.get(
-                                    link.url,
-                                    {},
-                                    { preserveState: true },
-                                )}
-                        >
-                            {@html link.label}
-                        </button>
-                    {:else}
-                        <span class="page-link disabled"
-                            >{@html link.label}</span
-                        >
-                    {/if}
-                {/each}
-            </div>
-        {/if}
-    {:else}
-        <div class="assets-table-wrapper">
+            <PaginationBar
+                from={assets.from}
+                to={assets.to}
+                total={assets.total}
+                lastPage={assets.last_page}
+                links={assets.links}
+                itemLabel="assets"
+            />
+        {:else}
             <EmptyState
                 title="No managed assets found"
                 description={search || type || criticality || status
@@ -395,263 +404,14 @@
                     : "Register your first organizational asset to track criticality and threat findings."}
             >
                 {#snippet icon()}
-                    <Server class="size-6 text-[#38BDF8]" />
+                    <Server class="size-5 text-primary" />
                 {/snippet}
                 {#snippet action()}
                     <Link href={create()}>
-                        <Button class="btn-create">Register Asset</Button>
+                        <Button size="sm">Register Asset</Button>
                     </Link>
                 {/snippet}
             </EmptyState>
-        </div>
-    {/if}
+        {/if}
+    </div>
 </div>
-
-<style>
-    .assets-shell {
-        width: 100%;
-        max-width: 1380px;
-        margin: 0 auto;
-        padding: 1.5rem 1.5rem 3rem;
-    }
-
-    .assets-header {
-        display: flex;
-        align-items: flex-end;
-        justify-content: space-between;
-        gap: 1rem;
-        flex-wrap: wrap;
-        padding-bottom: 1.25rem;
-        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-        margin-bottom: 1.25rem;
-    }
-
-    .assets-title {
-        font-size: 1.5rem;
-        font-weight: 700;
-        letter-spacing: -0.02em;
-        line-height: 1.25;
-        color: #f4f6fb;
-        margin-bottom: 0.25rem;
-    }
-
-    .assets-subtitle {
-        font-size: 14px;
-        color: #98a2b3;
-    }
-
-    .header-actions {
-        display: flex;
-        align-items: center;
-        gap: 12px;
-        flex-wrap: wrap;
-    }
-
-    :global(.btn-types) {
-        border-color: rgba(255, 255, 255, 0.14);
-        color: #f4f6fb;
-        background: rgba(255, 255, 255, 0.04);
-    }
-
-    :global(.btn-create) {
-        display: inline-flex;
-        align-items: center;
-        gap: 0.5rem;
-        background: #38bdf8;
-        color: #031525;
-        font-weight: 600;
-        padding: 0.5rem 1rem;
-        border-radius: 8px;
-    }
-
-    :global(.btn-create .icon) {
-        width: 18px;
-        height: 18px;
-    }
-
-    .assets-filters {
-        display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-        gap: 16px;
-        padding: 1rem;
-        background: #0e131f;
-        border: 1px solid rgba(255, 255, 255, 0.08);
-        border-radius: 12px;
-        margin-bottom: 20px;
-        align-items: end;
-    }
-
-    .filter-group {
-        display: flex;
-        flex-direction: column;
-        gap: 6px;
-    }
-
-    .filter-actions {
-        display: flex;
-        align-items: flex-end;
-    }
-
-    :global(.filter-input),
-    :global(.filter-select) {
-        background: #090d16;
-        border: 1px solid rgba(255, 255, 255, 0.14);
-        color: #f4f6fb;
-    }
-
-    :global(.btn-reset) {
-        border-color: rgba(150, 175, 230, 0.2);
-        color: #98a2b3;
-    }
-
-    .assets-stats {
-        display: flex;
-        gap: 28px;
-        margin-bottom: 20px;
-        padding: 0.875rem 1.25rem;
-        background: #0e131f;
-        border: 1px solid rgba(255, 255, 255, 0.08);
-        border-radius: 12px;
-    }
-
-    .stat-item {
-        display: flex;
-        align-items: center;
-        gap: 10px;
-    }
-
-    .stat-label {
-        font-size: 13px;
-        color: #98a2b3;
-    }
-
-    .stat-value {
-        font-size: 16px;
-        font-weight: 700;
-        color: #38bdf8;
-    }
-
-    .assets-table-wrapper {
-        overflow-x: auto;
-        background: #0e131f;
-        border: 1px solid rgba(255, 255, 255, 0.08);
-        border-radius: 12px;
-    }
-
-    .assets-table {
-        width: 100%;
-        border-collapse: collapse;
-    }
-
-    .assets-table thead {
-        background: #090d16;
-        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-    }
-
-    .assets-table th {
-        padding: 14px 16px;
-        text-align: left;
-        font-size: 12px;
-        font-weight: 600;
-        color: #98a2b3;
-        text-transform: uppercase;
-        letter-spacing: 0.05em;
-    }
-
-    .assets-table tbody tr {
-        border-bottom: 1px solid rgba(255, 255, 255, 0.06);
-        transition: background 0.2s;
-    }
-
-    .assets-table tbody tr:hover {
-        background: rgba(56, 189, 248, 0.05);
-    }
-
-    .assets-table td {
-        padding: 14px 16px;
-        font-size: 14px;
-        color: #f4f6fb;
-    }
-
-    .asset-tag {
-        font-weight: 600;
-        color: #38bdf8;
-        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
-            monospace;
-    }
-
-    .asset-name {
-        font-weight: 600;
-    }
-
-    .asset-sub {
-        font-size: 12px;
-        color: #6b7280;
-        margin-top: 2px;
-    }
-
-    .mono-cell {
-        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
-            monospace;
-        font-size: 13px;
-    }
-
-    .muted-cell {
-        color: #98a2b3;
-        font-size: 13px;
-    }
-
-    :global(.btn-view) {
-        color: #38bdf8;
-    }
-
-    .pagination {
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        gap: 8px;
-        margin-top: 24px;
-    }
-
-    .page-link {
-        padding: 8px 14px;
-        border-radius: 10px;
-        font-size: 13px;
-        color: #98a2b3;
-        background: #0e131f;
-        border: 1px solid rgba(255, 255, 255, 0.08);
-        cursor: pointer;
-    }
-
-    .page-link.active {
-        background: rgba(56, 189, 248, 0.16);
-        border-color: #38bdf8;
-        color: #38bdf8;
-        font-weight: 600;
-    }
-
-    .page-link.disabled {
-        opacity: 0.4;
-        cursor: not-allowed;
-    }
-
-    .empty-state {
-        text-align: center;
-        padding: 64px 24px;
-        background: #0e131f;
-        border: 1px solid rgba(255, 255, 255, 0.08);
-        border-radius: 12px;
-    }
-
-    .empty-title {
-        font-size: 18px;
-        font-weight: 700;
-        color: #f4f6fb;
-        margin-bottom: 6px;
-    }
-
-    .empty-text {
-        font-size: 14px;
-        color: #98a2b3;
-    }
-</style>

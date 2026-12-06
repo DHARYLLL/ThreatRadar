@@ -167,22 +167,22 @@
     </PageHeader>
 
     <!-- Audit KPI Strip -->
-    <div class="tr-panel grid grid-cols-2 sm:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-white/[0.07] overflow-hidden">
+    <div class="tr-panel grid grid-cols-2 sm:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-border overflow-clip">
         <div class="p-4 space-y-0.5">
-            <div class="text-xs font-medium text-[#98A2B3]">Total Events Logged</div>
-            <div class="font-mono text-2xl font-bold text-[#F4F6FB] tr-tabular">{summary.total}</div>
+            <div class="text-xs font-medium text-muted-foreground">Total Events Logged</div>
+            <div class="tr-kpi-value text-2xl text-foreground">{summary.total}</div>
         </div>
         <div class="p-4 space-y-0.5">
-            <div class="text-xs font-medium text-[#98A2B3]">Last 24 Hours</div>
-            <div class="font-mono text-2xl font-bold text-[#38BDF8] tr-tabular">{summary.last_24h}</div>
+            <div class="text-xs font-medium text-muted-foreground">Last 24 Hours</div>
+            <div class="tr-kpi-value text-2xl text-primary">{summary.last_24h}</div>
         </div>
         <div class="p-4 space-y-0.5">
-            <div class="text-xs font-medium text-[#98A2B3]">Distinct Operators</div>
-            <div class="font-mono text-2xl font-bold text-[#34D399] tr-tabular">{summary.unique_actors}</div>
+            <div class="text-xs font-medium text-muted-foreground">Distinct Operators</div>
+            <div class="tr-kpi-value text-2xl text-[var(--tr-signal-safe)]">{summary.unique_actors}</div>
         </div>
         <div class="p-4 space-y-0.5">
-            <div class="text-xs font-medium text-[#98A2B3]">Automated / Guest Events</div>
-            <div class="font-mono text-2xl font-bold text-[#CBD5E1] tr-tabular">{summary.system_events}</div>
+            <div class="text-xs font-medium text-muted-foreground">Automated / Guest Events</div>
+            <div class="tr-kpi-value text-2xl text-foreground">{summary.system_events}</div>
         </div>
     </div>
 
@@ -190,7 +190,7 @@
     <FilterBar>
         <div class="grid grid-cols-1 gap-3.5 md:grid-cols-12 items-end">
             <div class="md:col-span-4 space-y-1.5">
-                <Label for="audit-search" class="text-xs font-medium text-[#98A2B3]">Search</Label>
+                <Label for="audit-search" class="text-xs font-medium text-muted-foreground">Search</Label>
                 <Input
                     id="audit-search"
                     type="text"
@@ -200,7 +200,7 @@
             </div>
 
             <div class="md:col-span-2 space-y-1.5">
-                <Label class="text-xs font-medium text-[#98A2B3]">Action</Label>
+                <Label class="text-xs font-medium text-muted-foreground">Action</Label>
                 <Select type="single" bind:value={action}>
                     <SelectTrigger class="w-full">
                         {action || 'All Actions'}
@@ -215,7 +215,7 @@
             </div>
 
             <div class="md:col-span-2 space-y-1.5">
-                <Label class="text-xs font-medium text-[#98A2B3]">Entity</Label>
+                <Label class="text-xs font-medium text-muted-foreground">Entity</Label>
                 <Select type="single" bind:value={entityType}>
                     <SelectTrigger class="w-full">
                         {entityType || 'All Entities'}
@@ -230,7 +230,7 @@
             </div>
 
             <div class="md:col-span-2 space-y-1.5">
-                <Label class="text-xs font-medium text-[#98A2B3]">Actor</Label>
+                <Label class="text-xs font-medium text-muted-foreground">Actor</Label>
                 <Select type="single" bind:value={actor}>
                     <SelectTrigger class="w-full">
                         {selectedActorLabel()}
@@ -250,26 +250,26 @@
             </div>
 
             <div class="md:col-span-3 space-y-1.5">
-                <Label for="audit-from" class="text-xs font-medium text-[#98A2B3]">From Date</Label>
+                <Label for="audit-from" class="text-xs font-medium text-muted-foreground">From Date</Label>
                 <Input id="audit-from" type="date" bind:value={dateFrom} />
             </div>
 
             <div class="md:col-span-3 space-y-1.5">
-                <Label for="audit-to" class="text-xs font-medium text-[#98A2B3]">To Date</Label>
+                <Label for="audit-to" class="text-xs font-medium text-muted-foreground">To Date</Label>
                 <Input id="audit-to" type="date" bind:value={dateTo} />
             </div>
         </div>
     </FilterBar>
 
     <!-- Audit Table -->
-    <div class="tr-panel overflow-hidden">
+    <div class="tr-panel overflow-clip">
         {#if logs.data.length === 0}
             <EmptyState
                 title="No Audit Events Match"
                 description="No audit trail records match the selected filters or date range."
             >
                 {#snippet icon()}
-                    <ScrollText class="size-5 text-[#38BDF8]" />
+                    <ScrollText class="size-5 text-primary" />
                 {/snippet}
                 {#snippet action()}
                     <Button variant="outline" onclick={clearFilters}>Clear Filters</Button>
@@ -292,13 +292,13 @@
                     <tbody>
                         {#each logs.data as item (item.id)}
                             <tr>
-                                <td data-label="Timestamp" class="text-xs text-[#98A2B3] tr-tabular whitespace-nowrap">
+                                <td data-label="Timestamp" class="text-xs text-muted-foreground tr-tabular whitespace-nowrap">
                                     {formatDate(item.created_at)}
                                 </td>
                                 <td data-label="Actor">
                                     {#if item.actor}
-                                        <div class="font-medium text-[#F4F6FB]">{item.actor.name}</div>
-                                        <div class="font-mono text-[11px] text-[#98A2B3]">{item.actor.email}</div>
+                                        <div class="font-medium text-foreground">{item.actor.name}</div>
+                                        <div class="font-mono text-[11px] text-muted-foreground">{item.actor.email}</div>
                                     {:else}
                                         <ThreatBadge variant="default" size="sm">System / Guest</ThreatBadge>
                                     {/if}
@@ -311,19 +311,19 @@
                                 <td data-label="Entity" class="font-mono text-xs">
                                     {#if item.entity_type}
                                         {#if item.entity_url}
-                                            <Link href={item.entity_url} class="text-[#38BDF8] hover:underline">
+                                            <Link href={item.entity_url} class="text-primary hover:underline">
                                                 {item.entity_type}{item.entity_id ? ` #${item.entity_id}` : ''}
                                             </Link>
                                         {:else}
-                                            <span class="text-[#CBD5E1]">
+                                            <span class="text-foreground">
                                                 {item.entity_type}{item.entity_id ? ` #${item.entity_id}` : ''}
                                             </span>
                                         {/if}
                                     {:else}
-                                        <span class="text-[#6B7280]">—</span>
+                                        <span class="text-muted-foreground">—</span>
                                     {/if}
                                 </td>
-                                <td data-label="Changes" class="font-mono text-[11px] text-[#98A2B3]">
+                                <td data-label="Changes" class="font-mono text-[11px] text-muted-foreground">
                                     {#if item.has_old_values && item.has_new_values}
                                         Before → After
                                     {:else if item.has_new_values}
@@ -334,12 +334,12 @@
                                         —
                                     {/if}
                                 </td>
-                                <td data-label="IP Address" class="font-mono text-xs text-[#98A2B3]">
+                                <td data-label="IP Address" class="font-mono text-xs text-muted-foreground">
                                     {item.ip_address ?? '—'}
                                 </td>
                                 <td data-label="Details" class="text-right">
                                     <Link href={show(item.id)}>
-                                        <Button variant="ghost" size="sm" class="text-[#38BDF8]">
+                                        <Button variant="ghost" size="sm" class="text-primary hover:text-primary">
                                             Inspect
                                         </Button>
                                     </Link>

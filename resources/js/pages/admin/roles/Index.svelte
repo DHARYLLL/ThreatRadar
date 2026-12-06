@@ -87,33 +87,33 @@
     </PageHeader>
 
     <!-- RBAC KPI Strip -->
-    <div class="tr-panel grid grid-cols-2 sm:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-white/[0.07] overflow-hidden">
+    <div class="tr-panel grid grid-cols-2 sm:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-border overflow-clip">
         <div class="p-4 space-y-0.5">
-            <div class="text-xs font-medium text-[#98A2B3]">Total Roles</div>
-            <div class="font-mono text-2xl font-bold text-[#F4F6FB] tr-tabular">{roles.length}</div>
+            <div class="text-xs font-medium text-muted-foreground">Total Roles</div>
+            <div class="tr-kpi-value text-2xl text-foreground">{roles.length}</div>
         </div>
         <div class="p-4 space-y-0.5">
-            <div class="text-xs font-medium text-[#98A2B3]">Built-in System Roles</div>
-            <div class="font-mono text-2xl font-bold text-[#38BDF8] tr-tabular">{systemRolesCount}</div>
+            <div class="text-xs font-medium text-muted-foreground">Built-in System Roles</div>
+            <div class="tr-kpi-value text-2xl text-primary">{systemRolesCount}</div>
         </div>
         <div class="p-4 space-y-0.5">
-            <div class="text-xs font-medium text-[#98A2B3]">Custom Roles</div>
-            <div class="font-mono text-2xl font-bold text-[#34D399] tr-tabular">{customRolesCount}</div>
+            <div class="text-xs font-medium text-muted-foreground">Custom Roles</div>
+            <div class="tr-kpi-value text-2xl text-[var(--tr-signal-safe)]">{customRolesCount}</div>
         </div>
         <div class="p-4 space-y-0.5">
-            <div class="text-xs font-medium text-[#98A2B3]">Module Permissions</div>
-            <div class="font-mono text-2xl font-bold text-[#CBD5E1] tr-tabular">{totalPermissions}</div>
+            <div class="text-xs font-medium text-muted-foreground">Module Permissions</div>
+            <div class="tr-kpi-value text-2xl text-foreground">{totalPermissions}</div>
         </div>
     </div>
 
-    <div class="tr-panel overflow-hidden">
+    <div class="tr-panel overflow-clip">
         {#if roles.length === 0}
             <EmptyState
                 title="No RBAC Roles Defined"
                 description="Run RoleSeeder and PermissionSeeder to initialize ThreatRadar's built-in SOC roles."
             >
                 {#snippet icon()}
-                    <KeyRound class="size-5 text-[#38BDF8]" />
+                    <KeyRound class="size-5 text-primary" />
                 {/snippet}
             </EmptyState>
         {:else}
@@ -133,12 +133,12 @@
                         {#each roles as role (role.id)}
                             <tr>
                                 <td data-label="Role">
-                                    <Link href={show(role.id)} class="font-semibold text-[#F4F6FB] hover:text-[#38BDF8] transition-colors">
+                                    <Link href={show(role.id)} class="font-semibold text-foreground hover:text-primary transition-colors">
                                         {formatRoleName(role.name)}
                                     </Link>
-                                    <div class="font-mono text-[11px] text-[#6B7280]">{role.name}</div>
+                                    <div class="font-mono text-[11px] text-muted-foreground">{role.name}</div>
                                     {#if role.description}
-                                        <p class="mt-0.5 max-w-md text-xs text-[#98A2B3]">{role.description}</p>
+                                        <p class="mt-0.5 max-w-md text-xs text-muted-foreground">{role.description}</p>
                                     {/if}
                                 </td>
                                 <td data-label="Type">
@@ -146,16 +146,16 @@
                                         {role.is_system_role ? 'System Role' : 'Custom'}
                                     </ThreatBadge>
                                 </td>
-                                <td data-label="Operators" class="font-mono text-xs text-[#F4F6FB] tr-tabular">
+                                <td data-label="Operators" class="font-mono text-xs text-foreground tr-tabular">
                                     {role.users_count}
                                 </td>
-                                <td data-label="Permissions" class="font-mono text-xs text-[#7DD3FC] tr-tabular">
+                                <td data-label="Permissions" class="font-mono text-xs text-primary tr-tabular">
                                     {role.permissions_count} / {totalPermissions}
                                 </td>
                                 <td data-label="Module Coverage">
                                     <div class="flex flex-wrap gap-1 max-w-xs">
                                         {#each role.modules as mod (mod)}
-                                            <span class="rounded border border-white/10 bg-[#090D16] px-1.5 py-0.5 font-mono text-[10px] uppercase text-[#98A2B3]">
+                                            <span class="rounded border border-border bg-[var(--tr-surface-subtle)] px-1.5 py-0.5 font-mono text-[10px] uppercase text-secondary-foreground">
                                                 {mod}
                                             </span>
                                         {/each}
@@ -164,12 +164,12 @@
                                 <td data-label="Actions" class="text-right">
                                     <div class="inline-flex items-center justify-end gap-1.5">
                                         <Link href={show(role.id)}>
-                                            <Button variant="ghost" size="sm" class="text-[#38BDF8] hover:text-[#7DD3FC]">
+                                            <Button variant="ghost" size="sm" class="text-primary hover:text-primary">
                                                 Inspect
                                             </Button>
                                         </Link>
                                         <Link href={edit(role.id)}>
-                                            <Button variant="ghost" size="sm" class="text-[#CBD5E1]">
+                                            <Button variant="ghost" size="sm" class="text-secondary-foreground">
                                                 Edit Matrix
                                             </Button>
                                         </Link>
@@ -179,7 +179,7 @@
                                                 size="sm"
                                                 disabled={role.users_count > 0}
                                                 title={role.users_count > 0 ? 'Unassign users before deleting role' : 'Delete custom role'}
-                                                class="text-[#FDA4AF] hover:text-[#F43F5E]"
+                                                class="text-[var(--tr-signal-critical)] hover:text-[var(--tr-signal-critical)]"
                                                 onclick={() => handleDelete(role)}
                                             >
                                                 Delete

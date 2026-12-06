@@ -93,43 +93,43 @@
     </PageHeader>
 
     <!-- Metadata Strip -->
-    <div class="tr-panel grid grid-cols-1 gap-4 p-5 sm:grid-cols-2 lg:grid-cols-4">
-        <div class="space-y-1">
-            <div class="text-xs font-medium text-[#98A2B3]">Action</div>
+    <div class="tr-panel grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-border overflow-clip">
+        <div class="p-4 sm:p-5 space-y-1">
+            <div class="text-xs font-medium text-muted-foreground">Action</div>
             <div><ThreatBadge variant="system" size="sm">{log.action}</ThreatBadge></div>
         </div>
-        <div class="space-y-1">
-            <div class="text-xs font-medium text-[#98A2B3]">Actor</div>
-            <div class="text-sm font-medium text-[#F4F6FB]">
+        <div class="p-4 sm:p-5 space-y-1">
+            <div class="text-xs font-medium text-muted-foreground">Actor</div>
+            <div class="text-sm font-medium text-foreground">
                 {log.actor ? log.actor.name : 'System / Guest'}
             </div>
             {#if log.actor}
-                <div class="font-mono text-xs text-[#98A2B3]">{log.actor.email}</div>
+                <div class="font-mono text-xs text-muted-foreground">{log.actor.email}</div>
             {/if}
         </div>
-        <div class="space-y-1">
-            <div class="text-xs font-medium text-[#98A2B3]">Target Entity</div>
-            <div class="font-mono text-sm text-[#F4F6FB]">
+        <div class="p-4 sm:p-5 space-y-1">
+            <div class="text-xs font-medium text-muted-foreground">Target Entity</div>
+            <div class="font-mono text-sm text-foreground">
                 {log.entity_type ?? '—'}{log.entity_id ? ` #${log.entity_id}` : ''}
             </div>
         </div>
-        <div class="space-y-1">
-            <div class="text-xs font-medium text-[#98A2B3]">Network Context</div>
-            <div class="font-mono text-xs text-[#F4F6FB]">{log.ip_address ?? 'No IP recorded'}</div>
-            <div class="truncate font-mono text-[11px] text-[#6B7280]" title={log.user_agent ?? ''}>
+        <div class="p-4 sm:p-5 space-y-1 min-w-0">
+            <div class="text-xs font-medium text-muted-foreground">Network Context</div>
+            <div class="font-mono text-xs text-foreground">{log.ip_address ?? 'No IP recorded'}</div>
+            <div class="truncate font-mono text-[11px] text-muted-foreground" title={log.user_agent ?? ''}>
                 {log.user_agent ?? 'No User-Agent'}
             </div>
         </div>
     </div>
 
     <!-- Field-by-Field Diff Table -->
-    <section class="tr-panel overflow-hidden">
-        <div class="border-b border-white/[0.08] px-5 py-3.5">
-            <h2 class="text-sm font-semibold text-[#F4F6FB]">Field-Level State Comparison</h2>
+    <section class="tr-panel overflow-clip">
+        <div class="border-b border-border px-5 py-3.5">
+            <h2 class="text-sm font-semibold text-foreground">Field-Level State Comparison</h2>
         </div>
 
         {#if diffRows.length === 0}
-            <div class="p-6 text-sm text-[#98A2B3]">No before/after field attributes recorded for this event.</div>
+            <div class="p-6 text-sm text-muted-foreground">No before/after field attributes recorded for this event.</div>
         {:else}
             <ResponsiveTable label="Audit Field Diff">
                 <table>
@@ -142,14 +142,14 @@
                     </thead>
                     <tbody>
                         {#each diffRows as row (row.key)}
-                            <tr class={row.changed ? 'bg-[#38BDF8]/[0.04]' : ''}>
-                                <td data-label="Field" class="font-mono text-xs font-semibold text-[#F4F6FB]">
+                            <tr class={row.changed ? 'bg-[var(--tr-row-hover)]' : ''}>
+                                <td data-label="Field" class="font-mono text-xs font-semibold text-foreground">
                                     {row.key}
                                 </td>
-                                <td data-label="Before" class="font-mono text-xs text-[#FDA4AF] break-all">
+                                <td data-label="Before" class="font-mono text-xs text-[var(--tr-signal-critical)] break-all">
                                     {row.before ?? '—'}
                                 </td>
-                                <td data-label="After" class="font-mono text-xs text-[#6EE7B7] break-all">
+                                <td data-label="After" class="font-mono text-xs text-[var(--tr-signal-safe)] break-all">
                                     {row.after ?? '—'}
                                 </td>
                             </tr>
@@ -164,24 +164,24 @@
     <div class="grid grid-cols-1 gap-5 lg:grid-cols-2">
         <section class="tr-panel p-5 space-y-3">
             <div class="flex items-center justify-between gap-2">
-                <h2 class="text-sm font-semibold text-[#F4F6FB]">Raw Old Values (JSONB)</h2>
+                <h2 class="text-sm font-semibold text-foreground">Raw Old Values (JSONB)</h2>
                 <Button variant="ghost" size="sm" onclick={() => copyJson('Old values', log.old_values)}>
                     <Copy class="size-3.5" />
                     <span>Copy</span>
                 </Button>
             </div>
-            <pre class="max-h-80 overflow-auto rounded-lg border border-white/10 bg-[#090D16] p-3.5 font-mono text-xs text-[#CBD5E1]">{formatJson(log.old_values)}</pre>
+            <pre class="max-h-80 overflow-auto rounded-lg border border-border bg-[var(--tr-input-bg)] p-3.5 font-mono text-xs text-foreground">{formatJson(log.old_values)}</pre>
         </section>
 
         <section class="tr-panel p-5 space-y-3">
             <div class="flex items-center justify-between gap-2">
-                <h2 class="text-sm font-semibold text-[#F4F6FB]">Raw New Values (JSONB)</h2>
+                <h2 class="text-sm font-semibold text-foreground">Raw New Values (JSONB)</h2>
                 <Button variant="ghost" size="sm" onclick={() => copyJson('New values', log.new_values)}>
                     <Copy class="size-3.5" />
                     <span>Copy</span>
                 </Button>
             </div>
-            <pre class="max-h-80 overflow-auto rounded-lg border border-white/10 bg-[#090D16] p-3.5 font-mono text-xs text-[#CBD5E1]">{formatJson(log.new_values)}</pre>
+            <pre class="max-h-80 overflow-auto rounded-lg border border-border bg-[var(--tr-input-bg)] p-3.5 font-mono text-xs text-foreground">{formatJson(log.new_values)}</pre>
         </section>
     </div>
 </div>

@@ -23,6 +23,8 @@
 <script lang="ts">
     import { Link, router } from '@inertiajs/svelte';
     import AppHead from '@/components/AppHead.svelte';
+    import FormFieldError from '@/components/threatradar/FormFieldError.svelte';
+    import PageHeader from '@/components/threatradar/PageHeader.svelte';
     import { Button } from '@/components/ui/button';
     import { Input } from '@/components/ui/input';
     import { Label } from '@/components/ui/label';
@@ -89,36 +91,33 @@
 
 <AppHead title={`Edit ${source.name}`} />
 
-<div class="edit-shell">
-    <div class="edit-header">
-        <div>
-            <h1 class="edit-title">Edit Event Source: {source.name}</h1>
-            <p class="edit-subtitle">
-                Update telemetry source classification, integration link, or description
-            </p>
-        </div>
-        <Link href={show({ source: source.id })}>
-            <Button variant="outline" class="btn-back">Back to Source</Button>
-        </Link>
-    </div>
+<div class="tr-page">
+    <PageHeader
+        title={`Edit Event Source: ${source.name}`}
+        description="Update telemetry source classification, integration link, or description"
+    >
+        {#snippet actions()}
+            <Link href={show({ source: source.id })}>
+                <Button variant="outline" size="sm">Back to Source</Button>
+            </Link>
+        {/snippet}
+    </PageHeader>
 
     {#if Object.keys(errors).length > 0}
-        <div class="notice-banner" style="border-color: rgba(239,68,68,0.45); background: rgba(239,68,68,0.12); color: #fca5a5;">
-            {Object.values(errors)[0]}
-        </div>
+        <FormFieldError message={Object.values(errors)[0]} />
     {/if}
 
-    <form onsubmit={handleSubmit} class="form-panel">
-        <div class="form-grid">
-            <div class="field">
-                <Label for="name">Source Name</Label>
-                <Input id="name" type="text" bind:value={name} class="glass-input" required />
+    <form onsubmit={handleSubmit} class="tr-panel p-5 sm:p-6 space-y-6">
+        <div class="grid grid-cols-1 gap-5 md:grid-cols-2">
+            <div class="space-y-1.5">
+                <Label for="name" class="text-xs font-medium text-muted-foreground">Source Name</Label>
+                <Input id="name" type="text" bind:value={name} required />
             </div>
 
-            <div class="field">
-                <Label>Source Type</Label>
+            <div class="space-y-1.5">
+                <Label class="text-xs font-medium text-muted-foreground">Source Type</Label>
                 <Select type="single" bind:value={sourceType}>
-                    <SelectTrigger class="glass-select">
+                    <SelectTrigger class="w-full">
                         {sourceTypeOptions.find((o) => o.value === sourceType)?.label ?? sourceType}
                     </SelectTrigger>
                     <SelectContent>
@@ -129,10 +128,10 @@
                 </Select>
             </div>
 
-            <div class="field field-full">
-                <Label>Linked Integration Connector (Optional)</Label>
+            <div class="md:col-span-2 space-y-1.5">
+                <Label class="text-xs font-medium text-muted-foreground">Linked Integration Connector (Optional)</Label>
                 <Select type="single" bind:value={integrationId}>
-                    <SelectTrigger class="glass-select">
+                    <SelectTrigger class="w-full">
                         {integrations.find((i) => String(i.id) === integrationId)?.name ?? 'Manual / Standalone (No Integration)'}
                     </SelectTrigger>
                     <SelectContent>
@@ -144,129 +143,24 @@
                 </Select>
             </div>
 
-            <div class="field field-full">
-                <Label for="description">Description</Label>
+            <div class="md:col-span-2 space-y-1.5">
+                <Label for="description" class="text-xs font-medium text-muted-foreground">Description</Label>
                 <Textarea
                     id="description"
                     rows={4}
                     value={description}
                     oninput={(e: Event) => (description = (e.currentTarget as HTMLTextAreaElement).value)}
-                    class="glass-input"
                 />
             </div>
         </div>
 
-        <div class="form-footer">
+        <div class="flex items-center justify-end gap-3 border-t border-border pt-5">
             <Link href={show({ source: source.id })}>
-                <Button type="button" variant="outline" class="btn-back">Cancel</Button>
+                <Button type="button" variant="outline">Cancel</Button>
             </Link>
-            <Button type="submit" class="btn-primary" disabled={processing}>
+            <Button type="submit" disabled={processing}>
                 {processing ? 'Updating...' : 'Update Source'}
             </Button>
         </div>
     </form>
 </div>
-
-<style>
-    .edit-shell {
-        width: 100%;
-        max-width: 1380px;
-        margin: 0 auto;
-        padding: 1.5rem 1.5rem 3rem;
-        display: flex;
-        flex-direction: column;
-        gap: 1.25rem;
-    }
-
-    .edit-header {
-        display: flex;
-        align-items: flex-end;
-        justify-content: space-between;
-        gap: 1rem;
-        flex-wrap: wrap;
-        padding-bottom: 1.25rem;
-        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-    }
-
-    .edit-title {
-        font-size: 1.5rem;
-        font-weight: 700;
-        letter-spacing: -0.02em;
-        line-height: 1.25;
-        color: #f4f6fb;
-        margin-bottom: 0.25rem;
-    }
-
-    .edit-subtitle {
-        font-size: 0.875rem;
-        color: #98a2b3;
-        margin-top: 0.2rem;
-    }
-
-    .notice-banner {
-        background: rgba(56, 189, 248, 0.08);
-        border: 1px solid rgba(56, 189, 248, 0.3);
-        border-radius: 0.75rem;
-        padding: 0.85rem 1.1rem;
-        font-size: 0.85rem;
-        color: #d6fbe9;
-    }
-
-    .form-panel {
-        background: #0e131f;
-        border: 1px solid rgba(255, 255, 255, 0.08);
-        border-radius: 12px;
-        padding: 1.5rem;
-    }
-
-    .form-grid {
-        display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 1.15rem;
-    }
-
-    @media (max-width: 720px) {
-        .form-grid {
-            grid-template-columns: 1fr;
-        }
-    }
-
-    .field {
-        display: flex;
-        flex-direction: column;
-        gap: 0.45rem;
-    }
-
-    .field-full {
-        grid-column: 1 / -1;
-    }
-
-    :global(.glass-input),
-    :global(.glass-select) {
-        background: #090d16 !important;
-        border-color: rgba(154, 166, 196, 0.2) !important;
-        color: #f4f6fb !important;
-    }
-
-    :global(.btn-back) {
-        background: transparent !important;
-        border-color: rgba(255, 255, 255, 0.14) !important;
-        color: #f4f6fb !important;
-    }
-
-    :global(.btn-primary) {
-        background: #38bdf8 !important;
-        color: #04060f !important;
-        font-weight: 600 !important;
-        border: none !important;
-    }
-
-    .form-footer {
-        display: flex;
-        justify-content: flex-end;
-        gap: 0.75rem;
-        margin-top: 1.5rem;
-        padding-top: 1.15rem;
-        border-top: 1px solid rgba(255, 255, 255, 0.08);
-    }
-</style>

@@ -21,7 +21,10 @@
 
 <script lang="ts">
     import { Link, router } from '@inertiajs/svelte';
+    import ArrowLeft from '@lucide/svelte/icons/arrow-left';
     import AppHead from '@/components/AppHead.svelte';
+    import FormFieldError from '@/components/threatradar/FormFieldError.svelte';
+    import PageHeader from '@/components/threatradar/PageHeader.svelte';
     import { Button } from '@/components/ui/button';
     import { Input } from '@/components/ui/input';
     import { Label } from '@/components/ui/label';
@@ -108,31 +111,31 @@
 
 <AppHead title="Register Asset" />
 
-<div class="create-shell">
-    <div class="create-header">
-        <div>
-            <h1 class="create-title">Register Organizational Asset</h1>
-            <p class="create-subtitle">
-                Add a server, application, or endpoint to track criticality and threat associations
-            </p>
-        </div>
-        <Link href={index()}>
-            <Button variant="outline" class="btn-back">Back to Assets</Button>
-        </Link>
-    </div>
+<div class="tr-page">
+    <PageHeader
+        title="Register Organizational Asset"
+        description="Add a server, application, or endpoint to track criticality and threat associations"
+    >
+        {#snippet actions()}
+            <Link href={index()}>
+                <Button variant="outline" size="sm">
+                    <ArrowLeft class="size-3.5" />
+                    <span>Back to Assets</span>
+                </Button>
+            </Link>
+        {/snippet}
+    </PageHeader>
 
     {#if Object.keys(errors).length > 0}
-        <div class="notice-banner" style="border-color: rgba(239,68,68,0.45); background: rgba(239,68,68,0.12); color: #fca5a5;">
-            {Object.values(errors)[0]}
-        </div>
+        <FormFieldError message={Object.values(errors)[0]} />
     {/if}
 
-    <form onsubmit={handleSubmit} class="form-card">
-        <div class="form-grid-2">
-            <div class="field">
-                <Label>Asset Type *</Label>
-                <Select bind:value={assetTypeId}>
-                    <SelectTrigger class="field-input">
+    <form onsubmit={handleSubmit} class="tr-panel p-6 space-y-5">
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div class="space-y-1.5">
+                <Label class="text-xs font-medium text-muted-foreground">Asset Type *</Label>
+                <Select type="single" bind:value={assetTypeId}>
+                    <SelectTrigger class="w-full">
                         <span>{assetTypes.find((t) => String(t.id) === assetTypeId)?.name || 'Select asset type...'}</span>
                     </SelectTrigger>
                     <SelectContent>
@@ -143,51 +146,51 @@
                 </Select>
             </div>
 
-            <div class="field">
-                <Label for="asset_tag">Asset Tag (Optional, Unique)</Label>
-                <Input id="asset_tag" type="text" placeholder="e.g. AST-004" bind:value={assetTag} class="field-input" />
+            <div class="space-y-1.5">
+                <Label for="asset_tag" class="text-xs font-medium text-muted-foreground">Asset Tag (Optional, Unique)</Label>
+                <Input id="asset_tag" type="text" placeholder="e.g. AST-004" bind:value={assetTag} />
             </div>
         </div>
 
-        <div class="form-grid-2">
-            <div class="field">
-                <Label for="name">Asset Name *</Label>
-                <Input id="name" type="text" placeholder="e.g. Core Identity Gateway" bind:value={name} required class="field-input" />
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div class="space-y-1.5">
+                <Label for="name" class="text-xs font-medium text-muted-foreground">Asset Name *</Label>
+                <Input id="name" type="text" placeholder="e.g. Core Identity Gateway" bind:value={name} required />
             </div>
 
-            <div class="field">
-                <Label for="hostname">Hostname</Label>
-                <Input id="hostname" type="text" placeholder="e.g. idp-gw-01.internal" bind:value={hostname} class="field-input" />
-            </div>
-        </div>
-
-        <div class="field">
-            <Label for="url">Website URL (Optional)</Label>
-            <Input id="url" type="url" placeholder="https://example.com" bind:value={url} class="field-input" />
-        </div>
-
-        <div class="form-grid-3">
-            <div class="field">
-                <Label for="ip_address">IP Address (IPv4/IPv6)</Label>
-                <Input id="ip_address" type="text" placeholder="e.g. 10.24.10.15" bind:value={ipAddress} class="field-input" />
-            </div>
-
-            <div class="field">
-                <Label for="operating_system">Operating System</Label>
-                <Input id="operating_system" type="text" placeholder="e.g. Ubuntu 24.04 LTS" bind:value={operatingSystem} class="field-input" />
-            </div>
-
-            <div class="field">
-                <Label for="location">Location</Label>
-                <Input id="location" type="text" placeholder="e.g. Primary DC - Rack A2" bind:value={location} class="field-input" />
+            <div class="space-y-1.5">
+                <Label for="hostname" class="text-xs font-medium text-muted-foreground">Hostname</Label>
+                <Input id="hostname" type="text" placeholder="e.g. idp-gw-01.internal" bind:value={hostname} />
             </div>
         </div>
 
-        <div class="form-grid-3">
-            <div class="field">
-                <Label>Criticality *</Label>
-                <Select bind:value={criticality}>
-                    <SelectTrigger class="field-input">
+        <div class="space-y-1.5">
+            <Label for="url" class="text-xs font-medium text-muted-foreground">Website URL (Optional)</Label>
+            <Input id="url" type="url" placeholder="https://example.com" bind:value={url} />
+        </div>
+
+        <div class="grid grid-cols-1 gap-4 md:grid-cols-3">
+            <div class="space-y-1.5">
+                <Label for="ip_address" class="text-xs font-medium text-muted-foreground">IP Address (IPv4/IPv6)</Label>
+                <Input id="ip_address" type="text" placeholder="e.g. 10.24.10.15" bind:value={ipAddress} />
+            </div>
+
+            <div class="space-y-1.5">
+                <Label for="operating_system" class="text-xs font-medium text-muted-foreground">Operating System</Label>
+                <Input id="operating_system" type="text" placeholder="e.g. Ubuntu 24.04 LTS" bind:value={operatingSystem} />
+            </div>
+
+            <div class="space-y-1.5">
+                <Label for="location" class="text-xs font-medium text-muted-foreground">Location</Label>
+                <Input id="location" type="text" placeholder="e.g. Primary DC - Rack A2" bind:value={location} />
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 gap-4 md:grid-cols-3">
+            <div class="space-y-1.5">
+                <Label class="text-xs font-medium text-muted-foreground">Criticality *</Label>
+                <Select type="single" bind:value={criticality}>
+                    <SelectTrigger class="w-full">
                         <span>{criticalityOptions.find((o) => o.value === criticality)?.label ?? 'Medium'}</span>
                     </SelectTrigger>
                     <SelectContent>
@@ -198,10 +201,10 @@
                 </Select>
             </div>
 
-            <div class="field">
-                <Label>Status *</Label>
-                <Select bind:value={status}>
-                    <SelectTrigger class="field-input">
+            <div class="space-y-1.5">
+                <Label class="text-xs font-medium text-muted-foreground">Status *</Label>
+                <Select type="single" bind:value={status}>
+                    <SelectTrigger class="w-full">
                         <span>{statusOptions.find((o) => o.value === status)?.label ?? 'Active'}</span>
                     </SelectTrigger>
                     <SelectContent>
@@ -212,10 +215,10 @@
                 </Select>
             </div>
 
-            <div class="field">
-                <Label>Asset Owner (Optional)</Label>
-                <Select bind:value={ownerUserId}>
-                    <SelectTrigger class="field-input">
+            <div class="space-y-1.5">
+                <Label class="text-xs font-medium text-muted-foreground">Asset Owner (Optional)</Label>
+                <Select type="single" bind:value={ownerUserId}>
+                    <SelectTrigger class="w-full">
                         <span>{users.find((u) => String(u.id) === ownerUserId)?.name || 'Unassigned'}</span>
                     </SelectTrigger>
                     <SelectContent>
@@ -228,135 +231,24 @@
             </div>
         </div>
 
-        <div class="field">
-            <Label for="description">Description</Label>
+        <div class="space-y-1.5">
+            <Label for="description" class="text-xs font-medium text-muted-foreground">Description</Label>
             <Textarea
                 id="description"
                 rows={3}
                 placeholder="Role, network zone, or business purpose..."
                 value={description}
                 oninput={(e: Event) => (description = (e.currentTarget as HTMLTextAreaElement).value)}
-                class="field-input"
             />
         </div>
 
-        <div class="form-actions">
+        <div class="flex items-center justify-end gap-3 border-t border-border pt-4">
             <Link href={index()}>
-                <Button type="button" variant="outline" class="btn-back">Cancel</Button>
+                <Button type="button" variant="outline">Cancel</Button>
             </Link>
-            <Button type="submit" class="btn-submit" disabled={processing || !assetTypeId}>
+            <Button type="submit" disabled={processing || !assetTypeId}>
                 {processing ? 'Registering...' : 'Register Asset'}
             </Button>
         </div>
     </form>
 </div>
-
-<style>
-    .create-shell {
-        width: 100%;
-        max-width: 1380px;
-        margin: 0 auto;
-        padding: 1.5rem 1.5rem 3rem;
-    }
-
-    .create-header {
-        display: flex;
-        align-items: flex-end;
-        justify-content: space-between;
-        gap: 1rem;
-        flex-wrap: wrap;
-        padding-bottom: 1.25rem;
-        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-        margin-bottom: 1.25rem;
-    }
-
-    .create-title {
-        font-size: 1.5rem;
-        font-weight: 700;
-        letter-spacing: -0.02em;
-        line-height: 1.25;
-        color: #f4f6fb;
-        margin-bottom: 0.25rem;
-    }
-
-    .create-subtitle {
-        font-size: 14px;
-        color: #98a2b3;
-        margin-top: 4px;
-    }
-
-    .notice-banner {
-        padding: 12px 16px;
-        border-radius: 12px;
-        background: rgba(56, 189, 248, 0.08);
-        border: 1px solid rgba(56, 189, 248, 0.24);
-        color: #98a2b3;
-        font-size: 13px;
-        margin-bottom: 20px;
-    }
-
-    .notice-banner strong {
-        color: #38bdf8;
-    }
-
-    .form-card {
-        padding: 24px;
-        border-radius: 12px;
-        background: #0e131f;
-        border: 1px solid rgba(255, 255, 255, 0.08);
-        display: flex;
-        flex-direction: column;
-        gap: 20px;
-    }
-
-    .form-grid-2 {
-        display: grid;
-        grid-template-columns: repeat(2, 1fr);
-        gap: 16px;
-    }
-
-    .form-grid-3 {
-        display: grid;
-        grid-template-columns: repeat(3, 1fr);
-        gap: 16px;
-    }
-
-    .field {
-        display: flex;
-        flex-direction: column;
-        gap: 8px;
-    }
-
-    :global(.field-input) {
-        background: #090d16;
-        border: 1px solid rgba(255, 255, 255, 0.14);
-        color: #f4f6fb;
-    }
-
-    .form-actions {
-        display: flex;
-        justify-content: flex-end;
-        gap: 12px;
-    }
-
-    :global(.btn-back) {
-        border-color: rgba(255, 255, 255, 0.14);
-        color: #f4f6fb;
-        background: rgba(255, 255, 255, 0.04);
-    }
-
-    :global(.btn-submit) {
-        background: #38bdf8;
-        color: #031525;
-        font-weight: 600;
-        border-radius: 8px;
-        padding: 10px 22px;
-    }
-
-    @media (max-width: 720px) {
-        .form-grid-2,
-        .form-grid-3 {
-            grid-template-columns: 1fr;
-        }
-    }
-</style>

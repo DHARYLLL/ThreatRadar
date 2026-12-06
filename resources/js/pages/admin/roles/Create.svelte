@@ -72,11 +72,11 @@
 
     <form onsubmit={handleSubmit} class="space-y-5">
         <div class="tr-panel p-5 sm:p-6 space-y-4">
-            <h2 class="text-base font-semibold text-[#F4F6FB]">Role Definition</h2>
+            <h2 class="text-base font-semibold text-foreground">Role Definition</h2>
 
             <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
                 <div class="space-y-1.5">
-                    <Label for="name" class="text-xs font-medium text-[#CBD5E1]">Role Identifier * (lowercase slug)</Label>
+                    <Label for="name" class="text-xs font-medium text-foreground">Role Identifier * (lowercase slug)</Label>
                     <Input
                         id="name"
                         type="text"
@@ -85,12 +85,12 @@
                         placeholder="e.g. junior_analyst"
                         class="font-mono"
                     />
-                    <p class="text-[11px] text-[#6B7280]">Lowercase letters, numbers, underscores, or hyphens only.</p>
+                    <p class="text-[11px] text-muted-foreground">Lowercase letters, numbers, underscores, or hyphens only.</p>
                     <FormFieldError message={errors.name} />
                 </div>
 
                 <div class="space-y-1.5">
-                    <Label for="description" class="text-xs font-medium text-[#CBD5E1]">Description</Label>
+                    <Label for="description" class="text-xs font-medium text-foreground">Description</Label>
                     <Textarea
                         id="description"
                         bind:value={description}

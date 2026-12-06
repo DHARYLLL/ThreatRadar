@@ -22,14 +22,9 @@
 <script lang="ts">
     import { Link, page, router } from "@inertiajs/svelte";
     import AppHead from "@/components/AppHead.svelte";
+    import BentoTile from "@/components/threatradar/BentoTile.svelte";
     import ThreatBadge from "@/components/threatradar/ThreatBadge.svelte";
     import { Button } from "@/components/ui/button";
-    import {
-        Card,
-        CardContent,
-        CardHeader,
-        CardTitle,
-    } from "@/components/ui/card";
     import { can } from "@/lib/permissions";
     import { edit } from "@/routes/threats/findings";
     import { show as showScan } from "@/routes/scans";
@@ -146,33 +141,29 @@
 
 <AppHead title={`${finding.finding_number} - ${finding.title}`} />
 
-<div class="details-shell">
-    <div class="details-header">
-        <div class="header-content">
-            <div class="header-top">
-                <span class="finding-number">{finding.finding_number}</span>
-                <div class="header-badges">
-                    <ThreatBadge variant={finding.severity}
-                        >{finding.severity}</ThreatBadge
+<div class="tr-page">
+    <div class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between border-b border-border pb-5">
+        <div class="min-w-0 space-y-2">
+            <div class="flex flex-wrap items-center gap-2">
+                <span class="font-mono text-xs font-semibold text-primary">{finding.finding_number}</span>
+                <ThreatBadge variant={finding.severity} size="sm">{finding.severity}</ThreatBadge>
+                <span class="rounded-md border border-border bg-muted px-2 py-0.5 font-mono text-[11px] uppercase text-muted-foreground">
+                    {formatStatus(finding.status)}
+                </span>
+                {#if finding.url_scan}
+                    <Link
+                        href={showScan({ scan: finding.url_scan.id })}
+                        class="rounded-md border border-primary/30 bg-primary/10 px-2 py-0.5 font-mono text-[11px] text-primary transition-colors hover:bg-primary/15"
                     >
-                    <span class="status-badge"
-                        >{formatStatus(finding.status)}</span
-                    >
-                    {#if finding.url_scan}
-                        <Link
-                            href={showScan({ scan: finding.url_scan.id })}
-                            class="status-badge scan-link-badge"
-                        >
-                            Source Scan: {finding.url_scan.scan_number}
-                        </Link>
-                    {/if}
-                </div>
+                        Source Scan: {finding.url_scan.scan_number}
+                    </Link>
+                {/if}
             </div>
-            <h1 class="finding-title">{finding.title}</h1>
-            <div class="finding-meta">
-                <span>
+            <h1 class="text-xl sm:text-2xl font-semibold tracking-tight text-foreground">{finding.title}</h1>
+            <div class="flex flex-wrap items-center gap-4 text-xs text-muted-foreground tr-tabular">
+                <span class="inline-flex items-center gap-1.5">
                     <svg
-                        class="meta-icon"
+                        class="size-3.5 shrink-0"
                         viewBox="0 0 24 24"
                         fill="none"
                         stroke="currentColor"
@@ -186,9 +177,9 @@
                     </svg>
                     {finding.creator?.name || "System"}
                 </span>
-                <span>
+                <span class="inline-flex items-center gap-1.5">
                     <svg
-                        class="meta-icon"
+                        class="size-3.5 shrink-0"
                         viewBox="0 0 24 24"
                         fill="none"
                         stroke="currentColor"
@@ -211,595 +202,166 @@
             </div>
         </div>
         {#if can(userPermissions, "threats.manage")}
-            <div class="header-actions">
+            <div class="flex shrink-0 flex-wrap items-center gap-2">
                 <Link href={edit(finding.id)}>
-                    <Button variant="outline">Edit Finding</Button>
+                    <Button variant="outline" size="sm">Edit Finding</Button>
                 </Link>
-                <Button variant="destructive" onclick={handleDelete}
-                    >Delete</Button
-                >
+                <Button variant="destructive" size="sm" onclick={handleDelete}>Delete</Button>
             </div>
         {/if}
     </div>
 
-    <div class="details-grid">
-        <div class="main-content">
-            <Card class="detail-card">
-                <CardHeader>
-                    <CardTitle>Description</CardTitle>
-                </CardHeader>
-                <CardContent>
-                    <p class="description-text">{finding.description}</p>
-                </CardContent>
-            </Card>
+    <div class="tr-bento items-start">
+        <div class="col-span-12 lg:col-span-8 space-y-4">
+            <BentoTile title="Description">
+                <p class="text-sm leading-relaxed text-foreground whitespace-pre-wrap">{finding.description}</p>
+            </BentoTile>
 
             {#if finding.security_event}
-                <Card class="detail-card">
-                    <CardHeader>
-                        <CardTitle>Related Security Event</CardTitle>
-                    </CardHeader>
-                    <CardContent>
-                        <div class="event-info">
-                            <div class="info-row">
-                                <span class="info-label">Event Type</span>
-                                <span class="info-value"
-                                    >{finding.security_event.event_type}</span
-                                >
-                            </div>
-                            <div class="info-row">
-                                <span class="info-label">Source</span>
-                                <span class="info-value">
-                                    {finding.security_event.event_source
-                                        ?.name || "Unknown"}
-                                </span>
-                            </div>
-                            <div class="info-row">
-                                <span class="info-label">Occurred</span>
-                                <span class="info-value">
-                                    {formatDate(
-                                        finding.security_event.occurred_at,
-                                    )}
-                                </span>
-                            </div>
+                <BentoTile title="Related Security Event" bodyClass="p-0">
+                    <dl class="divide-y divide-border text-sm">
+                        <div class="flex justify-between gap-4 px-5 py-3">
+                            <dt class="text-muted-foreground">Event Type</dt>
+                            <dd class="font-medium text-foreground text-right">{finding.security_event.event_type}</dd>
                         </div>
-                    </CardContent>
-                </Card>
+                        <div class="flex justify-between gap-4 px-5 py-3">
+                            <dt class="text-muted-foreground">Source</dt>
+                            <dd class="font-medium text-foreground text-right">
+                                {finding.security_event.event_source?.name || "Unknown"}
+                            </dd>
+                        </div>
+                        <div class="flex justify-between gap-4 px-5 py-3">
+                            <dt class="text-muted-foreground">Occurred</dt>
+                            <dd class="font-mono text-xs text-foreground text-right tr-tabular">
+                                {formatDate(finding.security_event.occurred_at)}
+                            </dd>
+                        </div>
+                    </dl>
+                </BentoTile>
             {/if}
 
             {#if finding.assets.length > 0}
-                <Card class="detail-card">
-                    <CardHeader>
-                        <CardTitle
-                            >Affected Assets ({finding.assets
-                                .length})</CardTitle
-                        >
-                    </CardHeader>
-                    <CardContent>
-                        <div class="asset-list">
-                            {#each finding.assets as asset}
-                                <div class="asset-item">
-                                    <div class="asset-info">
-                                        <span class="asset-name"
-                                            >{asset.name}</span
-                                        >
-                                        {#if asset.asset_tag}
-                                            <span class="asset-tag"
-                                                >{asset.asset_tag}</span
-                                            >
-                                        {/if}
-                                    </div>
+                <BentoTile title={`Affected Assets (${finding.assets.length})`} bodyClass="p-0">
+                    <div class="divide-y divide-border">
+                        {#each finding.assets as asset}
+                            <div class="flex items-center justify-between gap-3 px-5 py-3">
+                                <div class="min-w-0 space-y-0.5">
+                                    <div class="text-sm font-medium text-foreground truncate">{asset.name}</div>
+                                    {#if asset.asset_tag}
+                                        <div class="font-mono text-xs text-muted-foreground">{asset.asset_tag}</div>
+                                    {/if}
                                 </div>
-                            {/each}
-                        </div>
-                    </CardContent>
-                </Card>
+                            </div>
+                        {/each}
+                    </div>
+                </BentoTile>
             {/if}
 
             {#if finding.correlation_groups.length > 0}
-                <Card class="detail-card">
-                    <CardHeader>
-                        <CardTitle
-                            >Correlation Groups ({finding.correlation_groups
-                                .length})</CardTitle
-                        >
-                    </CardHeader>
-                    <CardContent>
-                        <div class="group-list">
-                            {#each finding.correlation_groups as group}
-                                <div class="group-item">
-                                    <div class="group-info">
-                                        <span class="group-number"
-                                            >{group.group_number}</span
-                                        >
-                                        <span class="group-name"
-                                            >{group.name}</span
-                                        >
-                                    </div>
-                                    <span class="group-status"
-                                        >{formatStatus(group.status)}</span
-                                    >
+                <BentoTile title={`Correlation Groups (${finding.correlation_groups.length})`} bodyClass="p-0">
+                    <div class="divide-y divide-border">
+                        {#each finding.correlation_groups as group}
+                            <div class="flex items-center justify-between gap-3 px-5 py-3">
+                                <div class="min-w-0 space-y-0.5">
+                                    <div class="font-mono text-xs font-semibold text-primary">{group.group_number}</div>
+                                    <div class="text-sm font-medium text-foreground truncate">{group.name}</div>
                                 </div>
-                            {/each}
-                        </div>
-                    </CardContent>
-                </Card>
+                                <span class="shrink-0 text-xs font-medium text-muted-foreground">
+                                    {formatStatus(group.status)}
+                                </span>
+                            </div>
+                        {/each}
+                    </div>
+                </BentoTile>
             {/if}
 
             {#if finding.incidents.length > 0}
-                <Card class="detail-card">
-                    <CardHeader>
-                        <CardTitle
-                            >Linked Incidents ({finding.incidents
-                                .length})</CardTitle
-                        >
-                    </CardHeader>
-                    <CardContent>
-                        <div class="incident-list">
-                            {#each finding.incidents as incident}
-                                <div class="incident-item">
-                                    <div class="incident-info">
-                                        <span class="incident-number"
-                                            >{incident.incident_number}</span
-                                        >
-                                        <span class="incident-title"
-                                            >{incident.title}</span
-                                        >
-                                    </div>
-                                    <div class="incident-meta">
-                                        <ThreatBadge
-                                            variant={incident.severity}
-                                            size="sm"
-                                        >
-                                            {incident.severity}
-                                        </ThreatBadge>
-                                        <span class="incident-status">
-                                            {formatStatus(incident.status)}
-                                        </span>
-                                    </div>
+                <BentoTile title={`Linked Incidents (${finding.incidents.length})`} bodyClass="p-0">
+                    <div class="divide-y divide-border">
+                        {#each finding.incidents as incident}
+                            <div class="flex items-center justify-between gap-3 px-5 py-3">
+                                <div class="min-w-0 space-y-0.5">
+                                    <div class="font-mono text-xs font-semibold text-primary">{incident.incident_number}</div>
+                                    <div class="text-sm font-medium text-foreground truncate">{incident.title}</div>
                                 </div>
-                            {/each}
-                        </div>
-                    </CardContent>
-                </Card>
+                                <div class="flex shrink-0 items-center gap-2.5">
+                                    <ThreatBadge variant={incident.severity} size="sm">
+                                        {incident.severity}
+                                    </ThreatBadge>
+                                    <span class="text-xs text-muted-foreground">
+                                        {formatStatus(incident.status)}
+                                    </span>
+                                </div>
+                            </div>
+                        {/each}
+                    </div>
+                </BentoTile>
             {/if}
         </div>
 
-        <div class="sidebar-content">
-            <Card class="detail-card">
-                <CardHeader>
-                    <CardTitle>Classification</CardTitle>
-                </CardHeader>
-                <CardContent>
-                    <div class="info-grid">
-                        <div class="info-item">
-                            <span class="info-label">Category</span>
-                            <span class="info-value"
-                                >{finding.category?.name || "—"}</span
-                            >
-                        </div>
-                        <div class="info-item">
-                            <span class="info-label">Severity</span>
-                            <ThreatBadge variant={finding.severity}
-                                >{finding.severity}</ThreatBadge
-                            >
-                        </div>
-                        <div class="info-item">
-                            <span class="info-label">Status</span>
-                            <span class="info-value"
-                                >{formatStatus(finding.status)}</span
-                            >
-                        </div>
+        <div class="col-span-12 lg:col-span-4 space-y-4">
+            <BentoTile title="Classification" bodyClass="p-0">
+                <dl class="divide-y divide-border text-sm">
+                    <div class="flex items-center justify-between gap-4 px-5 py-3">
+                        <dt class="text-muted-foreground">Category</dt>
+                        <dd class="font-medium text-foreground text-right">{finding.category?.name || "—"}</dd>
                     </div>
-                </CardContent>
-            </Card>
+                    <div class="flex items-center justify-between gap-4 px-5 py-3">
+                        <dt class="text-muted-foreground">Severity</dt>
+                        <dd><ThreatBadge variant={finding.severity} size="sm">{finding.severity}</ThreatBadge></dd>
+                    </div>
+                    <div class="flex items-center justify-between gap-4 px-5 py-3">
+                        <dt class="text-muted-foreground">Status</dt>
+                        <dd class="font-medium text-foreground text-right">{formatStatus(finding.status)}</dd>
+                    </div>
+                </dl>
+            </BentoTile>
 
             {#if latestRiskAssessment}
-                <Card class="detail-card risk-card">
-                    <CardHeader>
-                        <CardTitle>Risk Assessment</CardTitle>
-                    </CardHeader>
-                    <CardContent>
-                        <div class="risk-score">
-                            <span class="risk-value"
-                                >{latestRiskAssessment.risk_score.toFixed(
-                                    2,
-                                )}</span
-                            >
-                            <span class="risk-level"
-                                >{latestRiskAssessment.risk_level}</span
-                            >
+                <BentoTile title="Risk Assessment" bodyClass="p-0">
+                    <div class="border-b border-border bg-[var(--tr-surface-subtle)] p-5 text-center space-y-1">
+                        <div class="tr-kpi-value text-3xl text-primary">
+                            {latestRiskAssessment.risk_score.toFixed(2)}
                         </div>
-                        <div class="risk-factors">
-                            <div class="factor">
-                                <span class="factor-label">Likelihood</span>
-                                <span class="factor-value"
-                                    >{latestRiskAssessment.likelihood}/5</span
-                                >
-                            </div>
-                            <div class="factor">
-                                <span class="factor-label">Impact</span>
-                                <span class="factor-value"
-                                    >{latestRiskAssessment.impact}/5</span
-                                >
-                            </div>
-                        </div>
-                        <div class="assessment-meta">
-                            <span
-                                >Assessed by {latestRiskAssessment.assessor
-                                    ?.name || "System"}</span
-                            >
-                            <span
-                                >{formatDate(
-                                    latestRiskAssessment.assessed_at,
-                                )}</span
-                            >
-                        </div>
-                    </CardContent>
-                </Card>
-            {/if}
-
-            <Card class="detail-card">
-                <CardHeader>
-                    <CardTitle>Timeline</CardTitle>
-                </CardHeader>
-                <CardContent>
-                    <div class="timeline">
-                        <div class="timeline-item">
-                            <span class="timeline-label">Created</span>
-                            <span class="timeline-value"
-                                >{formatDate(finding.created_at)}</span
-                            >
-                        </div>
-                        <div class="timeline-item">
-                            <span class="timeline-label">Last Updated</span>
-                            <span class="timeline-value"
-                                >{formatDate(finding.updated_at)}</span
-                            >
+                        <div class="font-mono text-xs font-semibold uppercase tracking-wider text-primary">
+                            {latestRiskAssessment.risk_level}
                         </div>
                     </div>
-                </CardContent>
-            </Card>
+                    <div class="grid grid-cols-2 divide-x divide-border">
+                        <div class="p-4 text-center space-y-0.5">
+                            <div class="text-xs text-muted-foreground">Likelihood</div>
+                            <div class="tr-kpi-value text-lg text-foreground">{latestRiskAssessment.likelihood}/5</div>
+                        </div>
+                        <div class="p-4 text-center space-y-0.5">
+                            <div class="text-xs text-muted-foreground">Impact</div>
+                            <div class="tr-kpi-value text-lg text-foreground">{latestRiskAssessment.impact}/5</div>
+                        </div>
+                    </div>
+                    {#snippet footer()}
+                        <div class="flex flex-col gap-0.5 text-center text-xs text-muted-foreground tr-tabular">
+                            <span>Assessed by {latestRiskAssessment.assessor?.name || "System"}</span>
+                            <span>{formatDate(latestRiskAssessment.assessed_at)}</span>
+                        </div>
+                    {/snippet}
+                </BentoTile>
+            {/if}
+
+            <BentoTile title="Timeline" bodyClass="p-0">
+                <dl class="divide-y divide-border text-sm">
+                    <div class="flex justify-between gap-4 px-5 py-3">
+                        <dt class="text-muted-foreground">Created</dt>
+                        <dd class="font-mono text-xs text-foreground text-right tr-tabular">
+                            {formatDate(finding.created_at)}
+                        </dd>
+                    </div>
+                    <div class="flex justify-between gap-4 px-5 py-3">
+                        <dt class="text-muted-foreground">Last Updated</dt>
+                        <dd class="font-mono text-xs text-foreground text-right tr-tabular">
+                            {formatDate(finding.updated_at)}
+                        </dd>
+                    </div>
+                </dl>
+            </BentoTile>
         </div>
     </div>
 </div>
-
-<style>
-    .details-shell {
-        width: 100%;
-        max-width: 1380px;
-        margin: 0 auto;
-        padding: 1.5rem 1.5rem 3rem;
-    }
-
-    .details-header {
-        display: flex;
-        align-items: flex-end;
-        justify-content: space-between;
-        gap: 1rem;
-        flex-wrap: wrap;
-        padding-bottom: 1.25rem;
-        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-        margin-bottom: 1.25rem;
-    }
-
-    .header-content {
-        flex: 1;
-    }
-
-    .header-top {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        margin-bottom: 12px;
-    }
-
-    .finding-number {
-        font-family: "JetBrains Mono", monospace;
-        font-size: 14px;
-        font-weight: 600;
-        color: #38bdf8;
-        background: rgba(56, 189, 248, 0.1);
-        border: 1px solid rgba(56, 189, 248, 0.24);
-        padding: 4px 12px;
-        border-radius: 999px;
-    }
-
-    .header-badges {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-    }
-
-    .status-badge {
-        font-size: 13px;
-        font-weight: 600;
-        color: #98a2b3;
-        background: rgba(255, 255, 255, 0.04);
-        border: 1px solid rgba(255, 255, 255, 0.08);
-        padding: 4px 12px;
-        border-radius: 999px;
-    }
-
-    .finding-title {
-        font-size: 24px;
-        font-weight: 800;
-        color: #f4f6fb;
-        margin-bottom: 12px;
-        line-height: 1.3;
-    }
-
-    .finding-meta {
-        display: flex;
-        align-items: center;
-        gap: 20px;
-        font-size: 13px;
-        color: #98a2b3;
-    }
-
-    .finding-meta span {
-        display: flex;
-        align-items: center;
-        gap: 6px;
-    }
-
-    .meta-icon {
-        width: 16px;
-        height: 16px;
-    }
-
-    .header-actions {
-        display: flex;
-        gap: 8px;
-    }
-
-    .details-grid {
-        display: grid;
-        grid-template-columns: 1fr 380px;
-        gap: 24px;
-        align-items: start;
-    }
-
-    .main-content {
-        display: flex;
-        flex-direction: column;
-        gap: 20px;
-    }
-
-    .sidebar-content {
-        display: flex;
-        flex-direction: column;
-        gap: 20px;
-    }
-
-    :global(.detail-card) {
-        background: #0e131f;
-        border: 1px solid rgba(255, 255, 255, 0.08);
-    }
-
-    .description-text {
-        font-size: 14px;
-        line-height: 1.7;
-        color: #e0e4f0;
-        white-space: pre-wrap;
-    }
-
-    .event-info,
-    .info-grid {
-        display: flex;
-        flex-direction: column;
-        gap: 12px;
-    }
-
-    .info-row,
-    .info-item {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        padding: 10px;
-        background: #090d16;
-        border: 1px solid rgba(255, 255, 255, 0.06);
-        border-radius: 8px;
-    }
-
-    .info-label {
-        font-size: 13px;
-        color: #98a2b3;
-    }
-
-    .info-value {
-        font-size: 14px;
-        font-weight: 600;
-        color: #f4f6fb;
-    }
-
-    .asset-list,
-    .group-list,
-    .incident-list {
-        display: flex;
-        flex-direction: column;
-        gap: 10px;
-    }
-
-    .asset-item,
-    .group-item,
-    .incident-item {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        padding: 12px;
-        background: #090d16;
-        border: 1px solid rgba(255, 255, 255, 0.06);
-        border-radius: 10px;
-    }
-
-    .asset-info,
-    .group-info,
-    .incident-info {
-        display: flex;
-        flex-direction: column;
-        gap: 4px;
-    }
-
-    .asset-name,
-    .group-name,
-    .incident-title {
-        font-size: 14px;
-        font-weight: 600;
-        color: #f4f6fb;
-    }
-
-    .asset-tag {
-        font-family: "JetBrains Mono", monospace;
-        font-size: 12px;
-        color: #98a2b3;
-    }
-
-    .group-number,
-    .incident-number {
-        font-family: "JetBrains Mono", monospace;
-        font-size: 12px;
-        font-weight: 600;
-        color: #38bdf8;
-    }
-
-    .group-status,
-    .incident-status {
-        font-size: 12px;
-        color: #98a2b3;
-    }
-
-    .incident-meta {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-    }
-
-    .risk-card :global(.card-content) {
-        display: flex;
-        flex-direction: column;
-        gap: 16px;
-    }
-
-    .risk-score {
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        padding: 20px;
-        background: rgba(56, 189, 248, 0.1);
-        border: 1px solid rgba(56, 189, 248, 0.24);
-        border-radius: 12px;
-    }
-
-    .risk-value {
-        font-size: 36px;
-        font-weight: 800;
-        background: linear-gradient(180deg, #fff, #38bdf8);
-        -webkit-background-clip: text;
-        background-clip: text;
-        color: transparent;
-    }
-
-    .risk-level {
-        font-size: 14px;
-        font-weight: 600;
-        color: #38bdf8;
-        text-transform: uppercase;
-        letter-spacing: 0.05em;
-    }
-
-    .risk-factors {
-        display: grid;
-        grid-template-columns: repeat(2, 1fr);
-        gap: 10px;
-    }
-
-    .factor {
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        padding: 12px;
-        background: #090d16;
-        border: 1px solid rgba(255, 255, 255, 0.06);
-        border-radius: 8px;
-        gap: 4px;
-    }
-
-    .factor-label {
-        font-size: 12px;
-        color: #98a2b3;
-    }
-
-    .factor-value {
-        font-size: 18px;
-        font-weight: 700;
-        color: #f4f6fb;
-    }
-
-    .assessment-meta {
-        display: flex;
-        flex-direction: column;
-        gap: 2px;
-        font-size: 12px;
-        color: #98a2b3;
-        text-align: center;
-    }
-
-    .timeline {
-        display: flex;
-        flex-direction: column;
-        gap: 12px;
-    }
-
-    .timeline-item {
-        display: flex;
-        justify-content: space-between;
-        padding: 10px;
-        background: #090d16;
-        border: 1px solid rgba(255, 255, 255, 0.06);
-        border-radius: 8px;
-        font-size: 13px;
-    }
-
-    .timeline-label {
-        color: #98a2b3;
-    }
-
-    .timeline-value {
-        color: #f4f6fb;
-        font-weight: 600;
-    }
-
-    :global(.scan-link-badge) {
-        color: #38bdf8;
-        border-color: rgba(56, 189, 248, 0.35);
-        text-decoration: none;
-    }
-
-    :global(.scan-link-badge:hover) {
-        background: rgba(56, 189, 248, 0.12);
-    }
-
-    @media (max-width: 1024px) {
-        .details-grid {
-            grid-template-columns: 1fr;
-        }
-
-        .details-header {
-            display: flex;
-            align-items: flex-end;
-            justify-content: space-between;
-            gap: 1rem;
-            flex-wrap: wrap;
-            padding-bottom: 1.25rem;
-            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-        }
-
-        .header-actions {
-            width: 100%;
-        }
-
-        .header-actions :global(button) {
-            flex: 1;
-        }
-    }
-</style>

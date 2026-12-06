@@ -22,6 +22,9 @@
 <script lang="ts">
     import { Link, router } from '@inertiajs/svelte';
     import AppHead from '@/components/AppHead.svelte';
+    import BentoTile from '@/components/threatradar/BentoTile.svelte';
+    import FormFieldError from '@/components/threatradar/FormFieldError.svelte';
+    import PageHeader from '@/components/threatradar/PageHeader.svelte';
     import ThreatBadge from '@/components/threatradar/ThreatBadge.svelte';
     import { Button } from '@/components/ui/button';
     import { Label } from '@/components/ui/label';
@@ -130,32 +133,29 @@
 
 <AppHead title="Analyst Risk Reassessment" />
 
-<div class="create-shell">
-    <div class="create-header">
-        <div>
-            <h1 class="create-title">Analyst Risk Reassessment</h1>
-            <p class="create-subtitle">
-                Override an existing scan finding's Likelihood, Impact, or Asset Criticality (1–5 scale) while preserving prior automated scores in history
-            </p>
-        </div>
-        <Link href={index()}>
-            <Button variant="outline" class="btn-back">Back to Assessments</Button>
-        </Link>
-    </div>
+<div class="tr-page">
+    <PageHeader
+        title="Analyst Risk Reassessment"
+        description="Override an existing scan finding's Likelihood, Impact, or Asset Criticality (1–5 scale) while preserving prior automated scores in history"
+    >
+        {#snippet actions()}
+            <Link href={index()}>
+                <Button variant="outline" size="sm">Back to Assessments</Button>
+            </Link>
+        {/snippet}
+    </PageHeader>
 
     {#if Object.keys(errors).length > 0}
-        <div class="notice-banner" style="border-color: rgba(239,68,68,0.45); background: rgba(239,68,68,0.12); color: #fca5a5;">
-            {Object.values(errors)[0]}
-        </div>
+        <FormFieldError message={Object.values(errors)[0]} />
     {/if}
 
-    <div class="layout-grid">
-        <form onsubmit={handleSubmit} class="form-card">
-            <div class="field">
-                <Label for="finding">Threat Finding *</Label>
+    <div class="tr-bento items-start">
+        <form onsubmit={handleSubmit} class="tr-panel col-span-12 lg:col-span-7 p-6 space-y-5">
+            <div class="space-y-1.5">
+                <Label for="finding" class="text-xs font-medium text-muted-foreground">Threat Finding *</Label>
                 <Select bind:value={findingId}>
-                    <SelectTrigger class="field-input">
-                        <span>
+                    <SelectTrigger class="w-full">
+                        <span class="truncate">
                             {#if findingId}
                                 {findings.find((f) => String(f.id) === findingId)?.finding_number} · {findings.find((f) => String(f.id) === findingId)?.title}
                             {:else}
@@ -173,11 +173,11 @@
                 </Select>
             </div>
 
-            <div class="field">
-                <Label for="finding_asset">Affected Asset Association (Optional)</Label>
+            <div class="space-y-1.5">
+                <Label for="finding_asset" class="text-xs font-medium text-muted-foreground">Affected Asset Association (Optional)</Label>
                 <Select bind:value={findingAssetId} disabled={!findingId || filteredAssets.length === 0}>
-                    <SelectTrigger class="field-input">
-                        <span>
+                    <SelectTrigger class="w-full">
+                        <span class="truncate">
                             {#if !findingId}
                                 Select a finding first
                             {:else if filteredAssets.length === 0}
@@ -200,11 +200,11 @@
                 </Select>
             </div>
 
-            <div class="factors-grid">
-                <div class="field">
-                    <Label>Likelihood (L, 40%) *</Label>
+            <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                <div class="space-y-1.5">
+                    <Label class="text-xs font-medium text-muted-foreground">Likelihood (L, 40%) *</Label>
                     <Select bind:value={likelihood}>
-                        <SelectTrigger class="field-input">
+                        <SelectTrigger class="w-full">
                             <span>{scaleOptions.find((o) => o.value === likelihood)?.label}</span>
                         </SelectTrigger>
                         <SelectContent>
@@ -215,10 +215,10 @@
                     </Select>
                 </div>
 
-                <div class="field">
-                    <Label>Impact (I, 40%) *</Label>
+                <div class="space-y-1.5">
+                    <Label class="text-xs font-medium text-muted-foreground">Impact (I, 40%) *</Label>
                     <Select bind:value={impact}>
-                        <SelectTrigger class="field-input">
+                        <SelectTrigger class="w-full">
                             <span>{scaleOptions.find((o) => o.value === impact)?.label}</span>
                         </SelectTrigger>
                         <SelectContent>
@@ -229,10 +229,10 @@
                     </Select>
                 </div>
 
-                <div class="field">
-                    <Label>Asset Criticality (A, 20%) *</Label>
+                <div class="space-y-1.5">
+                    <Label class="text-xs font-medium text-muted-foreground">Asset Criticality (A, 20%) *</Label>
                     <Select bind:value={assetCriticality}>
-                        <SelectTrigger class="field-input">
+                        <SelectTrigger class="w-full">
                             <span>{scaleOptions.find((o) => o.value === assetCriticality)?.label}</span>
                         </SelectTrigger>
                         <SelectContent>
@@ -244,213 +244,72 @@
                 </div>
             </div>
 
-            <div class="field">
-                <Label for="justification">Assessment Justification</Label>
+            <div class="space-y-1.5">
+                <Label for="justification" class="text-xs font-medium text-muted-foreground">Assessment Justification</Label>
                 <Textarea
                     id="justification"
                     rows={3}
                     placeholder="Document evidence and reasoning behind Likelihood, Impact, and Asset Criticality ratings..."
                     value={justification}
                     oninput={(e: Event) => (justification = (e.currentTarget as HTMLTextAreaElement).value)}
-                    class="field-input"
                 />
             </div>
 
-            <div class="form-actions">
+            <div class="flex flex-col-reverse sm:flex-row sm:justify-end gap-3 border-t border-border pt-4">
                 <Link href={index()}>
-                    <Button type="button" variant="outline" class="btn-back">Cancel</Button>
+                    <Button type="button" variant="outline" class="w-full sm:w-auto">Cancel</Button>
                 </Link>
-                <Button type="submit" class="btn-submit" disabled={processing || !findingId}>
+                <Button type="submit" disabled={processing || !findingId}>
                     {processing ? 'Recording...' : 'Record Risk Assessment'}
                 </Button>
             </div>
         </form>
 
         <!-- Derived Live Risk Preview Card -->
-        <div class="preview-card">
-            <div class="preview-label">Derived Risk Score (Read-Only)</div>
-            <div class="preview-score">{calculatedScore.toFixed(2)}</div>
-            <div class="preview-badge">
-                <ThreatBadge variant={derivedLevel} size="lg">
-                    {derivedLevel.toUpperCase()} RISK
-                </ThreatBadge>
+        <BentoTile
+            title="Derived Risk Score (Read-Only)"
+            class="col-span-12 lg:col-span-5"
+            bodyClass="p-0"
+        >
+            <div class="p-6 text-center space-y-3 border-b border-border">
+                <div
+                    class="tr-kpi-value text-5xl {derivedLevel === 'critical'
+                        ? 'text-[var(--tr-signal-critical)]'
+                        : derivedLevel === 'high'
+                          ? 'text-[var(--tr-signal-high)]'
+                          : derivedLevel === 'medium'
+                            ? 'text-[var(--tr-signal-medium)]'
+                            : 'text-[var(--tr-signal-low)]'}"
+                >
+                    {calculatedScore.toFixed(2)}
+                </div>
+                <div>
+                    <ThreatBadge variant={derivedLevel} size="lg">
+                        {derivedLevel.toUpperCase()} RISK
+                    </ThreatBadge>
+                </div>
+                <div class="rounded-lg border border-border bg-[var(--tr-input-bg)] px-3 py-2 font-mono text-xs text-primary">
+                    <code>R = ({likelihood} × 0.40 + {impact} × 0.40 + {assetCriticality} × 0.20) × 20</code>
+                </div>
             </div>
-            <div class="formula-box">
-                <code>R = ({likelihood} × 0.40 + {impact} × 0.40 + {assetCriticality} × 0.20) × 20</code>
-            </div>
-            <div class="bands">
-                <div class="band"><span>80.00 – 100.00</span><span class="crit">Critical</span></div>
-                <div class="band"><span>60.00 – 79.99</span><span class="high">High</span></div>
-                <div class="band"><span>40.00 – 59.99</span><span class="med">Medium</span></div>
-                <div class="band"><span>20.00 – 39.99</span><span class="low">Low</span></div>
-            </div>
-        </div>
+            <dl class="divide-y divide-border text-xs">
+                <div class="flex items-center justify-between px-5 py-2.5">
+                    <dt class="font-mono text-muted-foreground tr-tabular">80.00 – 100.00</dt>
+                    <dd class="font-semibold text-[var(--tr-signal-critical)]">Critical</dd>
+                </div>
+                <div class="flex items-center justify-between px-5 py-2.5">
+                    <dt class="font-mono text-muted-foreground tr-tabular">60.00 – 79.99</dt>
+                    <dd class="font-semibold text-[var(--tr-signal-high)]">High</dd>
+                </div>
+                <div class="flex items-center justify-between px-5 py-2.5">
+                    <dt class="font-mono text-muted-foreground tr-tabular">40.00 – 59.99</dt>
+                    <dd class="font-semibold text-[var(--tr-signal-medium)]">Medium</dd>
+                </div>
+                <div class="flex items-center justify-between px-5 py-2.5">
+                    <dt class="font-mono text-muted-foreground tr-tabular">20.00 – 39.99</dt>
+                    <dd class="font-semibold text-[var(--tr-signal-low)]">Low</dd>
+                </div>
+            </dl>
+        </BentoTile>
     </div>
 </div>
-
-<style>
-    .create-shell {
-        width: 100%;
-        max-width: 1380px;
-        margin: 0 auto;
-        padding: 1.5rem 1.5rem 3rem;
-    }
-
-    .create-header {
-        display: flex;
-        align-items: flex-end;
-        justify-content: space-between;
-        gap: 1rem;
-        flex-wrap: wrap;
-        padding-bottom: 1.25rem;
-        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-        margin-bottom: 1.25rem;
-    }
-
-    .create-title {
-        font-size: 1.5rem;
-        font-weight: 700;
-        letter-spacing: -0.02em;
-        line-height: 1.25;
-        color: #f4f6fb;
-        margin-bottom: 0.25rem;
-    }
-
-    .create-subtitle {
-        font-size: 14px;
-        color: #98a2b3;
-        margin-top: 4px;
-    }
-
-    .notice-banner {
-        padding: 12px 16px;
-        border-radius: 12px;
-        background: rgba(56, 189, 248, 0.08);
-        border: 1px solid rgba(56, 189, 248, 0.24);
-        color: #98a2b3;
-        font-size: 13px;
-        margin-bottom: 20px;
-    }
-
-    .notice-banner strong {
-        color: #38bdf8;
-    }
-
-    .layout-grid {
-        display: grid;
-        grid-template-columns: 1.5fr 1fr;
-        gap: 20px;
-        align-items: start;
-    }
-
-    .form-card,
-    .preview-card {
-        padding: 24px;
-        border-radius: 12px;
-        background: #0e131f;
-        border: 1px solid rgba(255, 255, 255, 0.08);
-    }
-
-    .form-card {
-        display: flex;
-        flex-direction: column;
-        gap: 18px;
-    }
-
-    .factors-grid {
-        display: grid;
-        grid-template-columns: repeat(3, 1fr);
-        gap: 12px;
-    }
-
-    .field {
-        display: flex;
-        flex-direction: column;
-        gap: 7px;
-    }
-
-    :global(.field-input) {
-        background: #090d16;
-        border: 1px solid rgba(255, 255, 255, 0.14);
-        color: #f4f6fb;
-    }
-
-    .form-actions {
-        display: flex;
-        justify-content: flex-end;
-        gap: 12px;
-        padding-top: 8px;
-    }
-
-    :global(.btn-back) {
-        border-color: rgba(255, 255, 255, 0.14);
-        color: #f4f6fb;
-        background: rgba(255, 255, 255, 0.04);
-    }
-
-    :global(.btn-submit) {
-        background: #38bdf8;
-        color: #031525;
-        font-weight: 600;
-        border-radius: 8px;
-        padding: 10px 22px;
-    }
-
-    .preview-card {
-        text-align: center;
-        display: flex;
-        flex-direction: column;
-        gap: 14px;
-    }
-
-    .preview-label {
-        font-size: 12px;
-        text-transform: uppercase;
-        letter-spacing: 0.12em;
-        color: #98a2b3;
-    }
-
-    .preview-score {
-        font-size: 48px;
-        font-weight: 800;
-        color: #f4f6fb;
-        line-height: 1;
-        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-    }
-
-    .formula-box {
-        padding: 10px 12px;
-        border-radius: 10px;
-        background: #090d16;
-        border: 1px solid rgba(255, 255, 255, 0.08);
-        font-size: 12px;
-        color: #38bdf8;
-    }
-
-    .bands {
-        display: flex;
-        flex-direction: column;
-        gap: 8px;
-        padding-top: 8px;
-        border-top: 1px solid rgba(255, 255, 255, 0.08);
-        font-size: 12.5px;
-    }
-
-    .band {
-        display: flex;
-        justify-content: space-between;
-        color: #98a2b3;
-    }
-
-    .band .crit { color: #ef4444; font-weight: 600; }
-    .band .high { color: #f97316; font-weight: 600; }
-    .band .med { color: #f59e0b; font-weight: 600; }
-    .band .low { color: #38bdf8; font-weight: 600; }
-
-    @media (max-width: 900px) {
-        .layout-grid,
-        .factors-grid {
-            grid-template-columns: 1fr;
-        }
-    }
-</style>

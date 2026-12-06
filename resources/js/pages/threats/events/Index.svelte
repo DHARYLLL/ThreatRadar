@@ -18,6 +18,11 @@
 <script lang="ts">
     import { Link, router } from '@inertiajs/svelte';
     import AppHead from '@/components/AppHead.svelte';
+    import EmptyState from '@/components/threatradar/EmptyState.svelte';
+    import FilterBar from '@/components/threatradar/FilterBar.svelte';
+    import PageHeader from '@/components/threatradar/PageHeader.svelte';
+    import PaginationBar from '@/components/threatradar/PaginationBar.svelte';
+    import ResponsiveTable from '@/components/threatradar/ResponsiveTable.svelte';
     import ThreatBadge from '@/components/threatradar/ThreatBadge.svelte';
     import { Button } from '@/components/ui/button';
     import { Input } from '@/components/ui/input';
@@ -162,523 +167,244 @@
 
 <AppHead title="Security Events" />
 
-<div class="events-shell">
-    <div class="events-header">
-        <div>
-            <h1 class="events-title">Security Events</h1>
-            <p class="events-subtitle">
-                Raw security telemetry collected from external integrations and internal event sources
-            </p>
-        </div>
-        <div class="header-badge">
+<div class="tr-page">
+    <PageHeader
+        title="Security Events"
+        description="Raw security telemetry collected from external integrations and internal event sources"
+    >
+        {#snippet actions()}
             <ThreatBadge variant="active" size="md" pulse={true}>
                 Ingestion Pipeline Active
             </ThreatBadge>
-        </div>
-    </div>
+        {/snippet}
+    </PageHeader>
 
     <!-- Filters -->
-    <div class="events-filters">
-        <div class="filter-group">
-            <Label for="search">Search</Label>
-            <Input
-                id="search"
-                type="text"
-                placeholder="External ID, event type..."
-                bind:value={search}
-                class="filter-input"
-            />
-        </div>
-
-        <div class="filter-group">
-            <Label for="source">Event Source</Label>
-            <Select bind:value={source}>
-                <SelectTrigger class="filter-select">
-                    <span>
-                        {sources.find((s) => String(s.id) === source)?.name || 'All Sources'}
-                    </span>
-                </SelectTrigger>
-                <SelectContent>
-                    <SelectItem value="">All Sources</SelectItem>
-                    {#each sources as s (s.id)}
-                        <SelectItem value={String(s.id)}>{s.name}</SelectItem>
-                    {/each}
-                </SelectContent>
-            </Select>
-        </div>
-
-        <div class="filter-group">
-            <Label for="type">Event Type</Label>
-            <Select bind:value={type}>
-                <SelectTrigger class="filter-select">
-                    <span>
-                        {type ? formatEventType(type) : 'All Event Types'}
-                    </span>
-                </SelectTrigger>
-                <SelectContent>
-                    <SelectItem value="">All Event Types</SelectItem>
-                    {#each eventTypes as et (et)}
-                        <SelectItem value={et}>{formatEventType(et)}</SelectItem>
-                    {/each}
-                </SelectContent>
-            </Select>
-        </div>
-
-        {#if search || source || type}
-            <div class="filter-actions">
-                <Button variant="outline" onclick={clearFilters} class="btn-reset">
-                    Reset Filters
-                </Button>
+    <FilterBar>
+        <div class="grid grid-cols-1 gap-4 md:grid-cols-12 items-end">
+            <div class="md:col-span-4 space-y-1.5">
+                <Label for="search" class="text-xs font-medium text-muted-foreground">Search</Label>
+                <Input
+                    id="search"
+                    type="text"
+                    placeholder="External ID, event type..."
+                    bind:value={search}
+                />
             </div>
-        {/if}
-    </div>
+
+            <div class="md:col-span-3 space-y-1.5">
+                <Label for="source" class="text-xs font-medium text-muted-foreground">Event Source</Label>
+                <Select bind:value={source}>
+                    <SelectTrigger class="w-full">
+                        <span>
+                            {sources.find((s) => String(s.id) === source)?.name || 'All Sources'}
+                        </span>
+                    </SelectTrigger>
+                    <SelectContent>
+                        <SelectItem value="">All Sources</SelectItem>
+                        {#each sources as s (s.id)}
+                            <SelectItem value={String(s.id)}>{s.name}</SelectItem>
+                        {/each}
+                    </SelectContent>
+                </Select>
+            </div>
+
+            <div class="md:col-span-3 space-y-1.5">
+                <Label for="type" class="text-xs font-medium text-muted-foreground">Event Type</Label>
+                <Select bind:value={type}>
+                    <SelectTrigger class="w-full">
+                        <span>
+                            {type ? formatEventType(type) : 'All Event Types'}
+                        </span>
+                    </SelectTrigger>
+                    <SelectContent>
+                        <SelectItem value="">All Event Types</SelectItem>
+                        {#each eventTypes as et (et)}
+                            <SelectItem value={et}>{formatEventType(et)}</SelectItem>
+                        {/each}
+                    </SelectContent>
+                </Select>
+            </div>
+
+            {#if search || source || type}
+                <div class="md:col-span-2">
+                    <Button variant="outline" onclick={clearFilters} class="w-full">
+                        Reset Filters
+                    </Button>
+                </div>
+            {/if}
+        </div>
+    </FilterBar>
 
     <!-- Stats Summary Bar -->
-    <div class="events-stats">
-        <div class="stat-item">
-            <span class="stat-label">Total Events</span>
-            <span class="stat-value">{events.total}</span>
+    <div class="tr-panel grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-border overflow-clip">
+        <div class="p-4 space-y-0.5">
+            <div class="text-xs font-medium text-muted-foreground">Total Events</div>
+            <div class="tr-kpi-value text-2xl text-foreground">{events.total}</div>
         </div>
-        <div class="stat-item">
-            <span class="stat-label">Configured Sources</span>
-            <span class="stat-value">{sources.length}</span>
+        <div class="p-4 space-y-0.5">
+            <div class="text-xs font-medium text-muted-foreground">Configured Sources</div>
+            <div class="tr-kpi-value text-2xl text-foreground">{sources.length}</div>
         </div>
-        <div class="stat-item">
-            <span class="stat-label">Showing</span>
-            <span class="stat-value">
+        <div class="p-4 space-y-0.5">
+            <div class="text-xs font-medium text-muted-foreground">Showing</div>
+            <div class="tr-kpi-value text-2xl text-foreground">
                 {#if events.from && events.to}
                     {events.from}–{events.to}
                 {:else}
                     0
                 {/if}
-            </span>
+            </div>
         </div>
     </div>
 
     <!-- Events Table -->
-    {#if events.data.length > 0}
-        <div class="events-table-wrapper">
-            <table class="events-table">
-                <thead>
-                    <tr>
-                        <th>
-                            <button
-                                type="button"
-                                class="th-sort"
-                                class:active={sort === 'external_event_id'}
-                                onclick={() => toggleSort('external_event_id')}
-                            >
-                                External ID
-                                {#if sort === 'external_event_id'}
-                                    <span class="sort-icon">{direction === 'asc' ? '↑' : '↓'}</span>
-                                {/if}
-                            </button>
-                        </th>
-                        <th>
-                            <button
-                                type="button"
-                                class="th-sort"
-                                class:active={sort === 'event_type'}
-                                onclick={() => toggleSort('event_type')}
-                            >
-                                Event Type
-                                {#if sort === 'event_type'}
-                                    <span class="sort-icon">{direction === 'asc' ? '↑' : '↓'}</span>
-                                {/if}
-                            </button>
-                        </th>
-                        <th>Source</th>
-                        <th>Findings</th>
-                        <th>
-                            <button
-                                type="button"
-                                class="th-sort"
-                                class:active={sort === 'occurred_at'}
-                                onclick={() => toggleSort('occurred_at')}
-                            >
-                                Occurred
-                                {#if sort === 'occurred_at'}
-                                    <span class="sort-icon">{direction === 'asc' ? '↑' : '↓'}</span>
-                                {/if}
-                            </button>
-                        </th>
-                        <th>
-                            <button
-                                type="button"
-                                class="th-sort"
-                                class:active={sort === 'received_at'}
-                                onclick={() => toggleSort('received_at')}
-                            >
-                                Received
-                                {#if sort === 'received_at'}
-                                    <span class="sort-icon">{direction === 'asc' ? '↑' : '↓'}</span>
-                                {/if}
-                            </button>
-                        </th>
-                        <th class="text-right">Actions</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {#each events.data as ev (ev.id)}
+    <div class="tr-panel overflow-clip">
+        {#if events.data.length > 0}
+            <ResponsiveTable label="Security Events">
+                <table>
+                    <thead>
                         <tr>
-                            <td class="event-id">
-                                {ev.external_event_id || `EVT-${ev.id}`}
-                            </td>
-                            <td>
-                                <span class="event-type-pill">
-                                    {formatEventType(ev.event_type)}
-                                </span>
-                            </td>
-                            <td class="event-source">
-                                {#if ev.event_source}
-                                    <span>{ev.event_source.name}</span>
-                                {:else}
-                                    <span class="muted">Manual / Direct</span>
-                                {/if}
-                            </td>
-                            <td>
-                                {#if ev.findings && ev.findings.length > 0}
-                                    <ThreatBadge variant="active" size="sm">
-                                        {ev.findings.length} Linked
-                                    </ThreatBadge>
-                                {:else}
-                                    <ThreatBadge variant="default" size="sm">
-                                        Unlinked
-                                    </ThreatBadge>
-                                {/if}
-                            </td>
-                            <td class="event-date">{formatDate(ev.occurred_at)}</td>
-                            <td class="event-date">{formatDate(ev.received_at)}</td>
-                            <td class="event-actions">
-                                <Link href={show(ev.id)}>
-                                    <Button variant="ghost" size="sm" class="btn-view">
-                                        Inspect
-                                    </Button>
-                                </Link>
-                            </td>
+                            <th>
+                                <button
+                                    type="button"
+                                    class="inline-flex items-center gap-1.5 uppercase tracking-wider cursor-pointer transition-colors hover:text-primary {sort === 'external_event_id' ? 'text-primary' : ''}"
+                                    onclick={() => toggleSort('external_event_id')}
+                                >
+                                    External ID
+                                    {#if sort === 'external_event_id'}
+                                        <span>{direction === 'asc' ? '↑' : '↓'}</span>
+                                    {/if}
+                                </button>
+                            </th>
+                            <th>
+                                <button
+                                    type="button"
+                                    class="inline-flex items-center gap-1.5 uppercase tracking-wider cursor-pointer transition-colors hover:text-primary {sort === 'event_type' ? 'text-primary' : ''}"
+                                    onclick={() => toggleSort('event_type')}
+                                >
+                                    Event Type
+                                    {#if sort === 'event_type'}
+                                        <span>{direction === 'asc' ? '↑' : '↓'}</span>
+                                    {/if}
+                                </button>
+                            </th>
+                            <th>Source</th>
+                            <th>Findings</th>
+                            <th>
+                                <button
+                                    type="button"
+                                    class="inline-flex items-center gap-1.5 uppercase tracking-wider cursor-pointer transition-colors hover:text-primary {sort === 'occurred_at' ? 'text-primary' : ''}"
+                                    onclick={() => toggleSort('occurred_at')}
+                                >
+                                    Occurred
+                                    {#if sort === 'occurred_at'}
+                                        <span>{direction === 'asc' ? '↑' : '↓'}</span>
+                                    {/if}
+                                </button>
+                            </th>
+                            <th>
+                                <button
+                                    type="button"
+                                    class="inline-flex items-center gap-1.5 uppercase tracking-wider cursor-pointer transition-colors hover:text-primary {sort === 'received_at' ? 'text-primary' : ''}"
+                                    onclick={() => toggleSort('received_at')}
+                                >
+                                    Received
+                                    {#if sort === 'received_at'}
+                                        <span>{direction === 'asc' ? '↑' : '↓'}</span>
+                                    {/if}
+                                </button>
+                            </th>
+                            <th class="text-right">Actions</th>
                         </tr>
-                    {/each}
-                </tbody>
-            </table>
-        </div>
+                    </thead>
+                    <tbody>
+                        {#each events.data as ev (ev.id)}
+                            <tr>
+                                <td data-label="External ID">
+                                    <Link
+                                        href={show(ev.id)}
+                                        class="font-mono text-xs font-semibold text-primary hover:underline"
+                                    >
+                                        {ev.external_event_id || `EVT-${ev.id}`}
+                                    </Link>
+                                </td>
+                                <td data-label="Event Type">
+                                    <span class="inline-flex items-center rounded-md border border-border bg-muted px-2.5 py-0.5 text-xs font-medium text-foreground">
+                                        {formatEventType(ev.event_type)}
+                                    </span>
+                                </td>
+                                <td data-label="Source">
+                                    {#if ev.event_source}
+                                        <span class="text-xs text-muted-foreground">{ev.event_source.name}</span>
+                                    {:else}
+                                        <span class="text-xs italic text-muted-foreground">Manual / Direct</span>
+                                    {/if}
+                                </td>
+                                <td data-label="Findings">
+                                    {#if ev.findings && ev.findings.length > 0}
+                                        <ThreatBadge variant="active" size="sm">
+                                            {ev.findings.length} Linked
+                                        </ThreatBadge>
+                                    {:else}
+                                        <ThreatBadge variant="default" size="sm">
+                                            Unlinked
+                                        </ThreatBadge>
+                                    {/if}
+                                </td>
+                                <td data-label="Occurred" class="text-xs text-muted-foreground whitespace-nowrap tr-tabular">
+                                    {formatDate(ev.occurred_at)}
+                                </td>
+                                <td data-label="Received" class="text-xs text-muted-foreground whitespace-nowrap tr-tabular">
+                                    {formatDate(ev.received_at)}
+                                </td>
+                                <td data-label="Actions" class="text-right">
+                                    <Link href={show(ev.id)}>
+                                        <Button variant="ghost" size="sm" class="text-primary hover:text-primary">
+                                            Inspect
+                                        </Button>
+                                    </Link>
+                                </td>
+                            </tr>
+                        {/each}
+                    </tbody>
+                </table>
+            </ResponsiveTable>
 
-        {#if events.last_page > 1}
-            <div class="pagination">
-                {#each events.links as link, idx (idx)}
-                    {#if link.url}
-                        <button
-                            type="button"
-                            class="page-link"
-                            class:active={link.active}
-                            onclick={() => link.url && router.get(link.url, {}, { preserveState: true })}
-                        >
-                            {@html link.label}
-                        </button>
-                    {:else}
-                        <span class="page-link disabled">
-                            {@html link.label}
-                        </span>
-                    {/if}
-                {/each}
-            </div>
-        {/if}
-    {:else}
-        <div class="empty-state">
-            <svg
-                class="empty-icon"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="1.8"
+            <PaginationBar
+                from={events.from}
+                to={events.to}
+                total={events.total}
+                lastPage={events.last_page}
+                links={events.links}
+                itemLabel="events"
+            />
+        {:else}
+            <EmptyState
+                title="No security events found"
+                description={search || source || type
+                    ? 'Try adjusting your search or filter criteria.'
+                    : 'Security events ingested from integrations or manual feeds will appear here.'}
             >
-                <polyline points="22 12 18 12 15 21 9 3 6 12 2 12" />
-            </svg>
-            <h3 class="empty-title">No security events found</h3>
-            <p class="empty-text">
-                {#if search || source || type}
-                    Try adjusting your search or filter criteria.
-                {:else}
-                    Security events ingested from integrations or manual feeds will appear here.
-                {/if}
-            </p>
-            {#if search || source || type}
-                <Button variant="outline" onclick={clearFilters} class="mt-4">
-                    Clear Filters
-                </Button>
-            {/if}
-        </div>
-    {/if}
+                {#snippet icon()}
+                    <svg
+                        class="size-5 text-primary"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="1.8"
+                    >
+                        <polyline points="22 12 18 12 15 21 9 3 6 12 2 12" />
+                    </svg>
+                {/snippet}
+                {#snippet action()}
+                    {#if search || source || type}
+                        <Button variant="outline" size="sm" onclick={clearFilters}>
+                            Clear Filters
+                        </Button>
+                    {/if}
+                {/snippet}
+            </EmptyState>
+        {/if}
+    </div>
 </div>
-
-<style>
-    .events-shell {
-        width: 100%;
-        max-width: 1380px;
-        margin: 0 auto;
-        padding: 1.5rem 1.5rem 3rem;
-    }
-
-    .events-header {
-        display: flex;
-        align-items: flex-end;
-        justify-content: space-between;
-        gap: 1rem;
-        flex-wrap: wrap;
-        padding-bottom: 1.25rem;
-        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-        margin-bottom: 1.25rem;
-    }
-
-    .events-title {
-        font-size: 1.5rem;
-        font-weight: 700;
-        letter-spacing: -0.02em;
-        line-height: 1.25;
-        color: #f4f6fb;
-        margin-bottom: 0.25rem;
-    }
-
-    .events-subtitle {
-        font-size: 14px;
-        color: #98a2b3;
-    }
-
-    .events-filters {
-        display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-        gap: 16px;
-        padding: 1rem;
-        background: #0e131f;
-        border: 1px solid rgba(255, 255, 255, 0.08);
-        border-radius: 12px;
-        margin-bottom: 20px;
-        align-items: end;
-    }
-
-    .filter-group {
-        display: flex;
-        flex-direction: column;
-        gap: 6px;
-    }
-
-    .filter-actions {
-        display: flex;
-        align-items: flex-end;
-    }
-
-    :global(.filter-input),
-    :global(.filter-select) {
-        background: #090d16;
-        border: 1px solid rgba(255, 255, 255, 0.14);
-        color: #f4f6fb;
-    }
-
-    :global(.btn-reset) {
-        border-color: rgba(150, 175, 230, 0.2);
-        color: #98a2b3;
-    }
-
-    .events-stats {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 28px;
-        margin-bottom: 20px;
-        padding: 0.875rem 1.25rem;
-        background: #0e131f;
-        border: 1px solid rgba(255, 255, 255, 0.08);
-        border-radius: 12px;
-    }
-
-    .stat-item {
-        display: flex;
-        align-items: center;
-        gap: 10px;
-    }
-
-    .stat-label {
-        font-size: 13px;
-        color: #98a2b3;
-    }
-
-    .stat-value {
-        font-size: 16px;
-        font-weight: 700;
-        color: #38bdf8;
-    }
-
-    .events-table-wrapper {
-        overflow-x: auto;
-        background: #0e131f;
-        border: 1px solid rgba(255, 255, 255, 0.08);
-        border-radius: 12px;
-    }
-
-    .events-table {
-        width: 100%;
-        border-collapse: collapse;
-    }
-
-    .events-table thead {
-        background: #090d16;
-        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-    }
-
-    .events-table th {
-        padding: 14px 16px;
-        text-align: left;
-        font-size: 12px;
-        font-weight: 600;
-        color: #98a2b3;
-        text-transform: uppercase;
-        letter-spacing: 0.05em;
-    }
-
-    .th-sort {
-        display: inline-flex;
-        align-items: center;
-        gap: 6px;
-        background: none;
-        border: none;
-        color: inherit;
-        font: inherit;
-        cursor: pointer;
-        padding: 0;
-        transition: color 0.2s;
-    }
-
-    .th-sort:hover,
-    .th-sort.active {
-        color: #38bdf8;
-    }
-
-    .sort-icon {
-        font-size: 14px;
-    }
-
-    .events-table tbody tr {
-        border-bottom: 1px solid rgba(255, 255, 255, 0.06);
-        transition: background 0.2s;
-    }
-
-    .events-table tbody tr:hover {
-        background: rgba(56, 189, 248, 0.05);
-    }
-
-    .events-table td {
-        padding: 14px 16px;
-        font-size: 14px;
-        color: #f4f6fb;
-    }
-
-    .event-id {
-        font-weight: 600;
-        color: #38bdf8;
-        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-        font-size: 13px;
-    }
-
-    .event-type-pill {
-        display: inline-flex;
-        align-items: center;
-        padding: 3px 10px;
-        border-radius: 999px;
-        font-size: 12px;
-        font-weight: 500;
-        background: #141b2b;
-        border: 1px solid rgba(255, 255, 255, 0.14);
-        color: #f4f6fb;
-    }
-
-    .event-source {
-        color: #98a2b3;
-    }
-
-    .event-source .muted {
-        color: #6b7280;
-        font-style: italic;
-    }
-
-    .event-date {
-        color: #98a2b3;
-        font-size: 13px;
-        white-space: nowrap;
-    }
-
-    .event-actions {
-        text-align: right;
-    }
-
-    :global(.btn-view) {
-        color: #38bdf8;
-    }
-
-    :global(.btn-view:hover) {
-        background: rgba(56, 189, 248, 0.12);
-        color: #38bdf8;
-    }
-
-    .pagination {
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        gap: 8px;
-        margin-top: 24px;
-        flex-wrap: wrap;
-    }
-
-    .page-link {
-        padding: 8px 14px;
-        border-radius: 10px;
-        font-size: 13px;
-        color: #98a2b3;
-        background: #0e131f;
-        border: 1px solid rgba(255, 255, 255, 0.08);
-        cursor: pointer;
-        transition: all 0.2s;
-    }
-
-    .page-link:hover:not(.disabled) {
-        border-color: rgba(56, 189, 248, 0.4);
-        color: #f4f6fb;
-    }
-
-    .page-link.active {
-        background: rgba(56, 189, 248, 0.16);
-        border-color: #38bdf8;
-        color: #38bdf8;
-        font-weight: 600;
-    }
-
-    .page-link.disabled {
-        opacity: 0.4;
-        cursor: not-allowed;
-    }
-
-    .empty-state {
-        text-align: center;
-        padding: 64px 24px;
-        background: #0e131f;
-        border: 1px solid rgba(255, 255, 255, 0.08);
-        border-radius: 12px;
-    }
-
-    .empty-icon {
-        width: 48px;
-        height: 48px;
-        margin: 0 auto 16px;
-        color: #38bdf8;
-        opacity: 0.7;
-    }
-
-    .empty-title {
-        font-size: 18px;
-        font-weight: 700;
-        color: #f4f6fb;
-        margin-bottom: 6px;
-    }
-
-    .empty-text {
-        font-size: 14px;
-        color: #98a2b3;
-    }
-</style>

@@ -112,24 +112,26 @@
 
 <AppHead title={`Edit ${finding.finding_number}`} />
 
-<div class="edit-shell">
-    <div class="edit-header">
-        <div>
-            <div class="finding-number-badge">{finding.finding_number}</div>
-            <h1 class="edit-title">Edit Threat Finding</h1>
-            <p class="edit-subtitle">Update the details of this security threat</p>
+<div class="tr-page">
+    <div class="border-b border-border pb-5 space-y-2">
+        <div class="flex flex-wrap items-center gap-2">
+            <span class="rounded-md border border-primary/30 bg-primary/10 px-2.5 py-0.5 font-mono text-xs font-semibold text-primary">
+                {finding.finding_number}
+            </span>
         </div>
+        <h1 class="text-2xl font-semibold tracking-tight text-foreground">Edit Threat Finding</h1>
+        <p class="text-sm text-muted-foreground">Update the details of this security threat</p>
     </div>
 
-    <div class="form-card">
-        <Form {...FindingsController.update.form(finding.id)} method="put" class="finding-form">
+    <div class="tr-panel p-6 sm:p-8">
+        <Form {...FindingsController.update.form(finding.id)} method="put" class="space-y-8">
             {#snippet children({ errors, processing })}
-                <div class="form-section">
-                    <h2 class="section-title">Basic Information</h2>
+                <div class="space-y-5">
+                    <h2 class="border-b border-border pb-3 text-base font-semibold text-foreground">Basic Information</h2>
 
-                    <div class="form-grid">
-                        <div class="form-group full-width">
-                            <Label for="title">Finding Title *</Label>
+                    <div class="grid grid-cols-1 gap-5 md:grid-cols-2">
+                        <div class="md:col-span-2 space-y-2">
+                            <Label for="title" class="text-xs font-medium text-muted-foreground">Finding Title *</Label>
                             <Input
                                 id="title"
                                 name="title"
@@ -137,13 +139,12 @@
                                 value={finding.title}
                                 placeholder="e.g., Suspicious login attempts from unknown IP"
                                 required
-                                class="form-input"
                             />
                             <InputError message={errors.title} />
                         </div>
 
-                        <div class="form-group full-width">
-                            <Label for="description">Description *</Label>
+                        <div class="md:col-span-2 space-y-2">
+                            <Label for="description" class="text-xs font-medium text-muted-foreground">Description *</Label>
                             <Textarea
                                 id="description"
                                 name="description"
@@ -151,24 +152,23 @@
                                 placeholder="Provide detailed information about the threat finding..."
                                 rows={5}
                                 required
-                                class="form-textarea"
                             />
                             <InputError message={errors.description} />
-                            <p class="field-hint">
+                            <p class="text-xs text-muted-foreground">
                                 Include relevant context, indicators, and potential impact
                             </p>
                         </div>
                     </div>
                 </div>
 
-                <div class="form-section">
-                    <h2 class="section-title">Classification</h2>
+                <div class="space-y-5">
+                    <h2 class="border-b border-border pb-3 text-base font-semibold text-foreground">Classification</h2>
 
-                    <div class="form-grid">
-                        <div class="form-group">
-                            <Label for="threat_category_id">Threat Category *</Label>
+                    <div class="grid grid-cols-1 gap-5 md:grid-cols-2">
+                        <div class="space-y-2">
+                            <Label for="threat_category_id" class="text-xs font-medium text-muted-foreground">Threat Category *</Label>
                             <Select name="threat_category_id" bind:value={threatCategoryId} required>
-                                <SelectTrigger class="form-select">
+                                <SelectTrigger class="w-full">
                                     <span>
                                         {categories.find((c) => String(c.id) === threatCategoryId)?.name ||
                                             'Select category...'}
@@ -177,10 +177,10 @@
                                 <SelectContent>
                                     {#each categories as category}
                                         <SelectItem value={String(category.id)}>
-                                            <div class="select-option">
-                                                <span class="option-name">{category.name}</span>
+                                            <div class="flex flex-col gap-0.5">
+                                                <span class="font-medium text-foreground">{category.name}</span>
                                                 {#if category.description}
-                                                    <span class="option-desc">{category.description}</span>
+                                                    <span class="text-xs text-muted-foreground">{category.description}</span>
                                                 {/if}
                                             </div>
                                         </SelectItem>
@@ -190,34 +190,34 @@
                             <InputError message={errors.threat_category_id} />
                         </div>
 
-                        <div class="form-group">
-                            <Label for="severity">Severity *</Label>
+                        <div class="space-y-2">
+                            <Label for="severity" class="text-xs font-medium text-muted-foreground">Severity *</Label>
                             <Select name="severity" bind:value={severity} required>
-                                <SelectTrigger class="form-select">
+                                <SelectTrigger class="w-full">
                                     <span class="capitalize">{severity}</span>
                                 </SelectTrigger>
                                 <SelectContent>
                                     <SelectItem value="critical">
-                                        <div class="severity-option">
-                                            <span class="severity-dot critical"></span>
+                                        <div class="flex items-center gap-2">
+                                            <span class="size-2 rounded-full bg-[var(--tr-signal-critical)]"></span>
                                             Critical
                                         </div>
                                     </SelectItem>
                                     <SelectItem value="high">
-                                        <div class="severity-option">
-                                            <span class="severity-dot high"></span>
+                                        <div class="flex items-center gap-2">
+                                            <span class="size-2 rounded-full bg-[var(--tr-signal-high)]"></span>
                                             High
                                         </div>
                                     </SelectItem>
                                     <SelectItem value="medium">
-                                        <div class="severity-option">
-                                            <span class="severity-dot medium"></span>
+                                        <div class="flex items-center gap-2">
+                                            <span class="size-2 rounded-full bg-[var(--tr-signal-medium)]"></span>
                                             Medium
                                         </div>
                                     </SelectItem>
                                     <SelectItem value="low">
-                                        <div class="severity-option">
-                                            <span class="severity-dot low"></span>
+                                        <div class="flex items-center gap-2">
+                                            <span class="size-2 rounded-full bg-[var(--tr-signal-low)]"></span>
                                             Low
                                         </div>
                                     </SelectItem>
@@ -226,10 +226,10 @@
                             <InputError message={errors.severity} />
                         </div>
 
-                        <div class="form-group">
-                            <Label for="status">Status *</Label>
+                        <div class="space-y-2">
+                            <Label for="status" class="text-xs font-medium text-muted-foreground">Status *</Label>
                             <Select name="status" bind:value={status} required>
-                                <SelectTrigger class="form-select">
+                                <SelectTrigger class="w-full">
                                     <span class="capitalize">{status.replace('_', ' ')}</span>
                                 </SelectTrigger>
                                 <SelectContent>
@@ -243,29 +243,28 @@
                             <InputError message={errors.status} />
                         </div>
 
-                        <div class="form-group">
-                            <Label for="detected_at">Detected At</Label>
+                        <div class="space-y-2">
+                            <Label for="detected_at" class="text-xs font-medium text-muted-foreground">Detected At</Label>
                             <Input
                                 id="detected_at"
                                 name="detected_at"
                                 type="datetime-local"
                                 value={detectedAtFormatted}
-                                class="form-input"
                             />
                             <InputError message={errors.detected_at} />
-                            <p class="field-hint">When the threat was first detected</p>
+                            <p class="text-xs text-muted-foreground">When the threat was first detected</p>
                         </div>
                     </div>
                 </div>
 
-                <div class="form-section">
-                    <h2 class="section-title">Related Event (Optional)</h2>
+                <div class="space-y-5">
+                    <h2 class="border-b border-border pb-3 text-base font-semibold text-foreground">Related Event (Optional)</h2>
 
-                    <div class="form-grid">
-                        <div class="form-group full-width">
-                            <Label for="security_event_id">Security Event</Label>
+                    <div class="grid grid-cols-1 gap-5 md:grid-cols-2">
+                        <div class="md:col-span-2 space-y-2">
+                            <Label for="security_event_id" class="text-xs font-medium text-muted-foreground">Security Event</Label>
                             <Select name="security_event_id" bind:value={securityEventId}>
-                                <SelectTrigger class="form-select">
+                                <SelectTrigger class="w-full">
                                     <span>
                                         {securityEventId
                                             ? formatEventLabel(
@@ -284,14 +283,14 @@
                                 </SelectContent>
                             </Select>
                             <InputError message={errors.security_event_id} />
-                            <p class="field-hint">
+                            <p class="text-xs text-muted-foreground">
                                 Link to a security event if this finding originated from one
                             </p>
                         </div>
                     </div>
                 </div>
 
-                <div class="form-actions">
+                <div class="flex flex-col-reverse sm:flex-row sm:justify-end gap-3 border-t border-border pt-5">
                     <Button
                         type="button"
                         variant="outline"
@@ -300,7 +299,7 @@
                     >
                         Cancel
                     </Button>
-                    <Button type="submit" disabled={processing} class="btn-submit">
+                    <Button type="submit" disabled={processing}>
                         {processing ? 'Saving...' : 'Save Changes'}
                     </Button>
                 </div>
@@ -308,207 +307,3 @@
         </Form>
     </div>
 </div>
-
-<style>
-    .edit-shell {
-        width: 100%;
-        max-width: 1380px;
-        margin: 0 auto;
-        padding: 1.5rem 1.5rem 3rem;
-    }
-
-    .edit-header {
-        display: flex;
-        align-items: flex-end;
-        justify-content: space-between;
-        gap: 1rem;
-        flex-wrap: wrap;
-        padding-bottom: 1.25rem;
-        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-        margin-bottom: 1.25rem;
-    }
-
-    .finding-number-badge {
-        display: inline-block;
-        font-family: 'JetBrains Mono', monospace;
-        font-size: 13px;
-        font-weight: 600;
-        color: #38bdf8;
-        background: rgba(56, 189, 248, 0.1);
-        border: 1px solid rgba(56, 189, 248, 0.24);
-        padding: 4px 12px;
-        border-radius: 999px;
-        margin-bottom: 12px;
-    }
-
-    .edit-title {
-        font-size: 1.5rem;
-        font-weight: 700;
-        letter-spacing: -0.02em;
-        line-height: 1.25;
-        color: #f4f6fb;
-        margin-bottom: 0.25rem;
-    }
-
-    .edit-subtitle {
-        font-size: 14px;
-        color: #98a2b3;
-    }
-
-    .form-card {
-        background: #0e131f;
-        border: 1px solid rgba(255, 255, 255, 0.08);
-        border-radius: 18px;
-        padding: 32px;
-    }
-
-    .finding-form {
-        display: flex;
-        flex-direction: column;
-        gap: 32px;
-    }
-
-    .form-section {
-        display: flex;
-        flex-direction: column;
-        gap: 20px;
-    }
-
-    .section-title {
-        font-size: 18px;
-        font-weight: 700;
-        color: #f4f6fb;
-        padding-bottom: 12px;
-        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-    }
-
-    .form-grid {
-        display: grid;
-        grid-template-columns: repeat(2, 1fr);
-        gap: 20px;
-    }
-
-    .form-group {
-        display: flex;
-        flex-direction: column;
-        gap: 8px;
-    }
-
-    .form-group.full-width {
-        grid-column: 1 / -1;
-    }
-
-    :global(.form-input),
-    :global(.form-textarea),
-    :global(.form-select) {
-        background: #090d16;
-        border: 1px solid rgba(255, 255, 255, 0.14);
-        color: #f4f6fb;
-        transition: all 0.2s;
-    }
-
-    :global(.form-input:focus),
-    :global(.form-textarea:focus),
-    :global(.form-select:focus) {
-        border-color: rgba(56, 189, 248, 0.4);
-        box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.1);
-    }
-
-    .field-hint {
-        font-size: 12px;
-        color: #6b7280;
-        margin-top: -4px;
-    }
-
-    .select-option {
-        display: flex;
-        flex-direction: column;
-        gap: 2px;
-    }
-
-    .option-name {
-        font-weight: 600;
-        color: #f4f6fb;
-    }
-
-    .option-desc {
-        font-size: 12px;
-        color: #98a2b3;
-    }
-
-    .severity-option {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-    }
-
-    .severity-dot {
-        width: 8px;
-        height: 8px;
-        border-radius: 50%;
-    }
-
-    .severity-dot.critical {
-        background: #ef4444;
-        box-shadow: 0 0 8px rgba(239, 68, 68, 0.6);
-    }
-
-    .severity-dot.high {
-        background: #f97316;
-        box-shadow: 0 0 8px rgba(249, 115, 22, 0.6);
-    }
-
-    .severity-dot.medium {
-        background: #f59e0b;
-        box-shadow: 0 0 8px rgba(245, 158, 11, 0.6);
-    }
-
-    .severity-dot.low {
-        background: #38bdf8;
-        box-shadow: 0 0 8px rgba(56, 189, 248, 0.6);
-    }
-
-    .form-actions {
-        display: flex;
-        gap: 12px;
-        justify-content: flex-end;
-        padding-top: 20px;
-        border-top: 1px solid rgba(255, 255, 255, 0.08);
-    }
-
-    :global(.btn-submit) {
-        background: #38bdf8;
-        color: #031525;
-        font-weight: 600;
-        box-shadow: 0 10px 30px -8px rgba(56, 189, 248, 0.55);
-    }
-
-    :global(.btn-submit:hover) {
-        transform: translateY(-2px);
-        box-shadow: 0 16px 38px -8px rgba(56, 189, 248, 0.7);
-    }
-
-    :global(.btn-submit:disabled) {
-        opacity: 0.6;
-        cursor: not-allowed;
-        transform: none;
-    }
-
-    @media (max-width: 768px) {
-        .form-card {
-            padding: 24px;
-        }
-
-        .form-grid {
-            grid-template-columns: 1fr;
-        }
-
-        .form-actions {
-            flex-direction: column-reverse;
-        }
-
-        .form-actions :global(button) {
-            width: 100%;
-        }
-    }
-</style>

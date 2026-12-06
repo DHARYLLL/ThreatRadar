@@ -21,6 +21,9 @@
     import { Radio } from '@lucide/svelte';
     import AppHead from '@/components/AppHead.svelte';
     import EmptyState from '@/components/threatradar/EmptyState.svelte';
+    import FilterBar from '@/components/threatradar/FilterBar.svelte';
+    import PageHeader from '@/components/threatradar/PageHeader.svelte';
+    import PaginationBar from '@/components/threatradar/PaginationBar.svelte';
     import ResponsiveTable from '@/components/threatradar/ResponsiveTable.svelte';
     import { Button } from '@/components/ui/button';
     import { Input } from '@/components/ui/input';
@@ -111,36 +114,34 @@
 
 <AppHead title="Event Sources" />
 
-<div class="page-shell">
-    <div class="page-header">
-        <div>
-            <h1 class="page-title">Event Sources</h1>
-            <p class="page-subtitle">
-                Manage telemetry ingestion streams, syslog listeners, and manual event origins
-            </p>
-        </div>
-        <Link href={create()}>
-            <Button class="btn-primary">Add Event Source</Button>
-        </Link>
-    </div>
+<div class="tr-page">
+    <PageHeader
+        title="Event Sources"
+        description="Manage telemetry ingestion streams, syslog listeners, and manual event origins"
+    >
+        {#snippet actions()}
+            <Link href={create()}>
+                <Button size="sm">Add Event Source</Button>
+            </Link>
+        {/snippet}
+    </PageHeader>
 
-    <div class="filter-panel">
-        <div class="filter-grid">
-            <div class="filter-field">
-                <Label for="search">Search</Label>
+    <FilterBar>
+        <div class="grid grid-cols-1 gap-4 md:grid-cols-12 items-end">
+            <div class="md:col-span-6 space-y-1.5">
+                <Label for="search" class="text-xs font-medium text-muted-foreground">Search</Label>
                 <Input
                     id="search"
                     type="text"
                     placeholder="Search source name or description..."
                     bind:value={search}
-                    class="glass-input"
                 />
             </div>
 
-            <div class="filter-field">
-                <Label>Source Type</Label>
+            <div class="md:col-span-4 space-y-1.5">
+                <Label class="text-xs font-medium text-muted-foreground">Source Type</Label>
                 <Select type="single" bind:value={type}>
-                    <SelectTrigger class="glass-select">
+                    <SelectTrigger class="w-full">
                         {typeOptions.find((o) => o.value === type)?.label ?? 'All Source Types'}
                     </SelectTrigger>
                     <SelectContent>
@@ -151,30 +152,30 @@
                 </Select>
             </div>
 
-            <div class="filter-actions">
-                <Button variant="outline" onclick={clearFilters} class="btn-clear">Reset</Button>
+            <div class="md:col-span-2">
+                <Button variant="outline" onclick={clearFilters} class="w-full">Reset</Button>
             </div>
         </div>
-    </div>
+    </FilterBar>
 
-    <div class="table-panel">
+    <div class="tr-panel overflow-clip">
         {#if sources.data.length === 0}
             <EmptyState
                 title="No Event Sources Found"
                 description="No telemetry sources match your current filters, or none have been registered yet."
             >
                 {#snippet icon()}
-                    <Radio class="h-7 w-7 text-[#38BDF8]" />
+                    <Radio class="size-5 text-primary" />
                 {/snippet}
                 {#snippet action()}
                     <Link href={create()}>
-                        <Button class="btn-primary">Add Event Source</Button>
+                        <Button>Add Event Source</Button>
                     </Link>
                 {/snippet}
             </EmptyState>
         {:else}
             <ResponsiveTable label="Telemetry Event Sources">
-                <table class="data-table">
+                <table>
                     <thead>
                         <tr>
                             <th>Source Name</th>
@@ -189,27 +190,39 @@
                         {#each sources.data as item (item.id)}
                             <tr>
                                 <td data-label="Source Name">
-                                    <Link href={show({ source: item.id })} class="row-link">
+                                    <Link
+                                        href={show({ source: item.id })}
+                                        class="font-semibold text-foreground hover:text-primary transition-colors"
+                                    >
                                         {item.name}
                                     </Link>
                                 </td>
                                 <td data-label="Type">
-                                    <span class="type-pill">{formatType(item.source_type)}</span>
+                                    <span
+                                        class="inline-flex items-center rounded-md border border-border bg-muted px-2 py-0.5 text-xs font-medium text-secondary-foreground"
+                                    >
+                                        {formatType(item.source_type)}
+                                    </span>
                                 </td>
                                 <td data-label="Integration">
                                     {#if item.integration_id && item.integration_name}
-                                        <Link href={showIntegration({ integration: item.integration_id })} class="integration-link">
+                                        <Link
+                                            href={showIntegration({ integration: item.integration_id })}
+                                            class="text-sm font-medium text-primary hover:underline"
+                                        >
                                             {item.integration_name}
                                         </Link>
                                     {:else}
-                                        <span class="muted">Manual / Standalone</span>
+                                        <span class="text-xs text-muted-foreground">Manual / Standalone</span>
                                     {/if}
                                 </td>
-                                <td class="num-cell tr-tabular" data-label="Ingested Events">{item.events_count}</td>
-                                <td class="desc-cell" data-label="Description">{item.description ?? '—'}</td>
-                                <td class="actions-cell" data-label="Actions">
-                                    <Link href={show({ source: item.id })} class="action-link">View</Link>
-                                    <Link href={edit({ source: item.id })} class="action-link">Edit</Link>
+                                <td class="font-mono text-xs text-muted-foreground tr-tabular" data-label="Ingested Events">{item.events_count}</td>
+                                <td class="max-w-[320px] truncate text-xs text-muted-foreground" data-label="Description">{item.description ?? '—'}</td>
+                                <td class="text-right whitespace-nowrap" data-label="Actions">
+                                    <div class="inline-flex items-center justify-end gap-3">
+                                        <Link href={show({ source: item.id })} class="text-xs font-medium text-primary hover:underline">View</Link>
+                                        <Link href={edit({ source: item.id })} class="text-xs font-medium text-primary hover:underline">Edit</Link>
+                                    </div>
                                 </td>
                             </tr>
                         {/each}
@@ -217,283 +230,14 @@
                 </table>
             </ResponsiveTable>
 
-            {#if sources.last_page > 1}
-                <div class="pagination-bar">
-                    <span class="pagination-info">
-                        Showing {sources.from ?? 0} to {sources.to ?? 0} of {sources.total} sources
-                    </span>
-                    <div class="pagination-links">
-                        {#each sources.links as link, i (i)}
-                            <button
-                                type="button"
-                                class="page-btn"
-                                class:active={link.active}
-                                disabled={!link.url}
-                                onclick={() => link.url && router.get(link.url, {}, { preserveState: true })}
-                            >
-                                {@html link.label}
-                            </button>
-                        {/each}
-                    </div>
-                </div>
-            {/if}
+            <PaginationBar
+                from={sources.from}
+                to={sources.to}
+                total={sources.total}
+                lastPage={sources.last_page}
+                links={sources.links}
+                itemLabel="sources"
+            />
         {/if}
     </div>
 </div>
-
-<style>
-    .page-shell {
-        width: 100%;
-        max-width: 1380px;
-        margin: 0 auto;
-        padding: 1.5rem 1.5rem 3rem;
-        display: flex;
-        flex-direction: column;
-        gap: 1.25rem;
-    }
-
-    .page-header {
-        display: flex;
-        align-items: flex-end;
-        justify-content: space-between;
-        gap: 1rem;
-        flex-wrap: wrap;
-        padding-bottom: 1.25rem;
-        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-    }
-
-    .page-title {
-        font-size: 1.5rem;
-        font-weight: 700;
-        letter-spacing: -0.02em;
-        line-height: 1.25;
-        color: #f4f6fb;
-        margin-bottom: 0.25rem;
-    }
-
-    .page-subtitle {
-        font-size: 0.875rem;
-        color: #98a2b3;
-        margin-top: 0.2rem;
-    }
-
-    :global(.btn-primary) {
-        background: #38bdf8 !important;
-        color: #04060f !important;
-        font-weight: 600 !important;
-        border: none !important;
-    }
-
-    .filter-panel,
-    .table-panel {
-        background: #0e131f;
-        border: 1px solid rgba(255, 255, 255, 0.08);
-        border-radius: 12px;
-        padding: 1.15rem;
-    }
-
-    .filter-grid {
-        display: grid;
-        grid-template-columns: 2fr 1fr auto;
-        gap: 1rem;
-        align-items: end;
-    }
-
-    @media (max-width: 800px) {
-        .filter-grid {
-            grid-template-columns: 1fr;
-        }
-    }
-
-    .filter-field {
-        display: flex;
-        flex-direction: column;
-        gap: 0.4rem;
-    }
-
-    :global(.glass-input),
-    :global(.glass-select) {
-        background: #090d16 !important;
-        border-color: rgba(154, 166, 196, 0.2) !important;
-        color: #f4f6fb !important;
-    }
-
-    :global(.btn-clear) {
-        background: transparent !important;
-        border-color: rgba(255, 255, 255, 0.14) !important;
-        color: #98a2b3 !important;
-    }
-
-    .table-panel {
-        padding: 0;
-        overflow: hidden;
-    }
-
-    .table-scroll {
-        overflow-x: auto;
-    }
-
-    .data-table {
-        width: 100%;
-        border-collapse: collapse;
-        text-align: left;
-    }
-
-    .data-table th {
-        padding: 0.875rem 1.15rem;
-        font-size: 0.75rem;
-        font-weight: 600;
-        text-transform: uppercase;
-        letter-spacing: 0.05em;
-        color: #98a2b3;
-        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-        background: #090d16;
-    }
-
-    .data-table td {
-        padding: 0.9rem 1.15rem;
-        font-size: 0.875rem;
-        color: #f4f6fb;
-        border-bottom: 1px solid rgba(255, 255, 255, 0.06);
-    }
-
-    .data-table tbody tr:hover {
-        background: rgba(56, 189, 248, 0.04);
-    }
-
-    :global(.row-link) {
-        font-weight: 600;
-        color: #f4f6fb;
-        text-decoration: none;
-    }
-
-    :global(.row-link:hover),
-    :global(.integration-link:hover) {
-        color: #38bdf8;
-    }
-
-    :global(.integration-link) {
-        color: #d6fbe9;
-        text-decoration: none;
-    }
-
-    .type-pill {
-        display: inline-block;
-        padding: 0.2rem 0.6rem;
-        border-radius: 999px;
-        font-size: 0.75rem;
-        font-weight: 500;
-        background: rgba(255, 255, 255, 0.08);
-        color: #f4f6fb;
-        border: 1px solid rgba(154, 166, 196, 0.2);
-    }
-
-    .muted {
-        color: #98a2b3;
-        font-size: 0.8125rem;
-    }
-
-    .num-cell {
-        font-variant-numeric: tabular-nums;
-        color: #98a2b3;
-    }
-
-    .desc-cell {
-        color: #98a2b3;
-        max-width: 320px;
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
-    }
-
-    .actions-cell {
-        text-align: right;
-        white-space: nowrap;
-    }
-
-    :global(.action-link) {
-        color: #38bdf8;
-        font-size: 0.8125rem;
-        font-weight: 500;
-        margin-left: 0.85rem;
-        text-decoration: none;
-    }
-
-    :global(.action-link:hover) {
-        text-decoration: underline;
-    }
-
-    .text-right {
-        text-align: right;
-    }
-
-    .empty-state {
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        justify-content: center;
-        text-align: center;
-        padding: 3.5rem 1.5rem;
-        gap: 0.75rem;
-    }
-
-    .empty-icon {
-        font-size: 2rem;
-    }
-
-    .empty-title {
-        font-size: 1.125rem;
-        font-weight: 600;
-        color: #f4f6fb;
-    }
-
-    .empty-desc {
-        font-size: 0.875rem;
-        color: #98a2b3;
-        max-width: 420px;
-        margin-bottom: 0.5rem;
-    }
-
-    .pagination-bar {
-        display: flex;
-        flex-wrap: wrap;
-        justify-content: space-between;
-        align-items: center;
-        gap: 1rem;
-        padding: 0.9rem 1.15rem;
-        border-top: 1px solid rgba(255, 255, 255, 0.08);
-    }
-
-    .pagination-info {
-        font-size: 0.8125rem;
-        color: #98a2b3;
-    }
-
-    .pagination-links {
-        display: flex;
-        gap: 0.35rem;
-        flex-wrap: wrap;
-    }
-
-    .page-btn {
-        padding: 0.35rem 0.7rem;
-        border-radius: 0.45rem;
-        font-size: 0.8125rem;
-        background: #090d16;
-        color: #98a2b3;
-        border: 1px solid rgba(255, 255, 255, 0.14);
-        cursor: pointer;
-    }
-
-    .page-btn.active {
-        background: #38bdf8;
-        color: #04060f;
-        border-color: #38bdf8;
-        font-weight: 600;
-    }
-
-    .page-btn:disabled {
-        opacity: 0.45;
-        cursor: not-allowed;
-    }
-</style>

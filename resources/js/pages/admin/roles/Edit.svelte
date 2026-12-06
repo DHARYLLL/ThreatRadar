@@ -90,7 +90,7 @@
     <form onsubmit={handleSubmit} class="space-y-5">
         <div class="tr-panel p-5 sm:p-6 space-y-4">
             <div class="flex flex-wrap items-center justify-between gap-2">
-                <h2 class="text-base font-semibold text-[#F4F6FB]">Role Identity</h2>
+                <h2 class="text-base font-semibold text-foreground">Role Identity</h2>
                 <ThreatBadge variant={role.is_system_role ? 'system' : 'default'} size="sm">
                     {role.is_system_role ? 'Built-in System Role' : 'Custom Role'}
                 </ThreatBadge>
@@ -98,7 +98,7 @@
 
             <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
                 <div class="space-y-1.5">
-                    <Label for="name" class="text-xs font-medium text-[#CBD5E1]">Role Identifier</Label>
+                    <Label for="name" class="text-xs font-medium text-foreground">Role Identifier</Label>
                     <Input
                         id="name"
                         type="text"
@@ -108,13 +108,13 @@
                         class="font-mono"
                     />
                     {#if role.is_system_role}
-                        <p class="text-[11px] text-[#6B7280]">Built-in system role identifiers are locked to preserve platform integrity.</p>
+                        <p class="text-[11px] text-muted-foreground">Built-in system role identifiers are locked to preserve platform integrity.</p>
                     {/if}
                     <FormFieldError message={errors.name} />
                 </div>
 
                 <div class="space-y-1.5">
-                    <Label for="description" class="text-xs font-medium text-[#CBD5E1]">Description</Label>
+                    <Label for="description" class="text-xs font-medium text-foreground">Description</Label>
                     <Textarea id="description" bind:value={description} rows={2} />
                     <FormFieldError message={errors.description} />
                 </div>
