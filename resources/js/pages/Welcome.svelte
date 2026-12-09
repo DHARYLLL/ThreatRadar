@@ -19,6 +19,7 @@
     import BentoTile from '@/components/threatradar/BentoTile.svelte';
     import FormFieldError from '@/components/threatradar/FormFieldError.svelte';
     import PlanetCanvas from '@/components/threatradar/PlanetCanvas.svelte';
+    import PostScanGuidance from '@/components/threatradar/PostScanGuidance.svelte';
     import ThreatBadge from '@/components/threatradar/ThreatBadge.svelte';
     import { toUrl } from '@/lib/utils';
     import { dashboard, login, register } from '@/routes';
@@ -419,6 +420,14 @@
                         </BentoTile>
                     </div>
 
+                    <PostScanGuidance
+                        verdict={quickScanResult.verdict}
+                        sslValid={guestSsl.valid}
+                        sslChecked={guestSsl.checked}
+                        virusTotalMalicious={guestVirusTotal.malicious ?? 0}
+                        virusTotalSuspicious={guestVirusTotal.suspicious ?? 0}
+                    />
+
                     <!-- 4-Panel Bento Technical Diagnostic Breakdown -->
                     <div class="tr-bento">
                         <BentoTile title="SSL / TLS Certificate" class="col-span-12 lg:col-span-6" bodyClass="p-0">
@@ -689,11 +698,11 @@
 
                     <div class="border-t border-border bg-[var(--tr-surface-subtle)] grid grid-cols-2 divide-x divide-border text-center">
                         <div class="p-4">
-                            <div class="tr-kpi-value text-lg text-foreground">4</div>
+                            <div class="tr-kpi-value text-lg text-foreground">3</div>
                             <div class="text-[11px] text-muted-foreground">RBAC Security Roles</div>
                         </div>
                         <div class="p-4">
-                            <div class="tr-kpi-value text-lg text-foreground">19</div>
+                            <div class="tr-kpi-value text-lg text-foreground">10</div>
                             <div class="text-[11px] text-muted-foreground">Enforced Permissions</div>
                         </div>
                     </div>
@@ -709,7 +718,7 @@
                         Authorized Security Operations Workspace
                     </h2>
                     <p class="text-sm text-muted-foreground">
-                        Sign in to view full scan history, inspect raw JSONB telemetry, review event correlations, and manage escalated incidents.
+                        Sign in to view full scan history, inspect raw JSONB telemetry, triage threat findings, and manage escalated incidents.
                     </p>
                 </div>
                 <div class="flex shrink-0 flex-wrap items-center gap-2.5">
