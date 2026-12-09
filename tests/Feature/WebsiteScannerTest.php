@@ -6,6 +6,9 @@ use App\Models\ThreatCategory;
 use App\Models\UrlScan;
 use App\Models\User;
 use App\Services\Scanner\UrlValidationService;
+use Database\Seeders\PermissionSeeder;
+use Database\Seeders\RolePermissionSeeder;
+use Database\Seeders\RoleSeeder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 
@@ -16,6 +19,12 @@ beforeEach(function () {
     ]);
     DB::purge('pgsql');
     DB::beginTransaction();
+
+    $this->seed([
+        RoleSeeder::class,
+        PermissionSeeder::class,
+        RolePermissionSeeder::class,
+    ]);
 
     foreach (['Phishing', 'Malware', 'Brute Force', 'Vulnerability', 'Data Exposure'] as $name) {
         ThreatCategory::firstOrCreate(

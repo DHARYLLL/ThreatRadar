@@ -135,7 +135,7 @@ class ScansController extends Controller
             'asset:id,asset_tag,name,url,hostname,ip_address,criticality,status',
             'securityEvents.eventSource:id,name,source_type',
             'findings.category:id,name',
-            'findings.riskAssessments',
+            'findings.riskAssessments' => fn ($q) => $q->orderByDesc('assessed_at')->orderByDesc('id'),
             'findings.incidents:id,incident_number,title,status,severity',
         ]);
 

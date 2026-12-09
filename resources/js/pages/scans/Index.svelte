@@ -42,7 +42,7 @@
     import { show, store } from "@/routes/scans";
 
     const userPermissions = $derived(page.props.auth?.permissions ?? []);
-    const canSubmitScan = $derived(can(userPermissions, "threats.manage"));
+    const canSubmitScan = $derived(can(userPermissions, "scans.run"));
 
     interface ScanItem {
         id: number;

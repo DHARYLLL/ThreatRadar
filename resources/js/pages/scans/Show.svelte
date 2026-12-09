@@ -20,21 +20,26 @@
 </script>
 
 <script lang="ts">
-    import { Link, router } from '@inertiajs/svelte';
+    import { Link, page, router } from '@inertiajs/svelte';
     import AlertTriangle from '@lucide/svelte/icons/alert-triangle';
     import ArrowLeft from '@lucide/svelte/icons/arrow-left';
     import CheckCircle2 from '@lucide/svelte/icons/check-circle-2';
+    import Copy from '@lucide/svelte/icons/copy';
     import Flame from '@lucide/svelte/icons/flame';
     import ShieldCheck from '@lucide/svelte/icons/shield-check';
     import XCircle from '@lucide/svelte/icons/x-circle';
+    import { toast } from 'svelte-sonner';
     import AppHead from '@/components/AppHead.svelte';
     import BentoTile from '@/components/threatradar/BentoTile.svelte';
     import ThreatBadge from '@/components/threatradar/ThreatBadge.svelte';
     import { Button } from '@/components/ui/button';
+    import { can } from '@/lib/permissions';
     import { show as showAsset } from '@/routes/operations/assets';
     import { escalate } from '@/routes/scans';
-    import { show as showEvent } from '@/routes/threats/events';
     import { show as showFinding } from '@/routes/threats/findings';
+
+    const userPermissions = $derived(page.props.auth?.permissions ?? []);
+    const canEscalate = $derived(can(userPermissions, 'incidents.manage'));
 
     interface ScanDetail {
         id: number;
@@ -68,6 +73,7 @@
             id: number;
             external_event_id: string | null;
             event_type: string;
+            raw_payload: unknown;
             received_at: string | null;
             event_source?: { id: number; name: string; source_type: string } | null;
         }>;
@@ -100,6 +106,39 @@
     let { scan }: { scan: ScanDetail } = $props();
 
     let isEscalating = $state(false);
+    let expandedEventIds = $state<Record<number, boolean>>({});
+
+    function toggleEventJson(eventId: number) {
+        expandedEventIds = {
+            ...expandedEventIds,
+            [eventId]: !expandedEventIds[eventId],
+        };
+    }
+
+    function formatRawPayload(raw: unknown): string {
+        if (raw === null || raw === undefined) return '{}';
+        if (typeof raw === 'string') {
+            try {
+                return JSON.stringify(JSON.parse(raw), null, 2);
+            } catch {
+                return raw;
+            }
+        }
+        return JSON.stringify(raw, null, 2);
+    }
+
+    async function copyEventJson(raw: unknown) {
+        try {
+            await navigator.clipboard.writeText(formatRawPayload(raw));
+            toast.success('Telemetry Copied', {
+                description: 'Raw JSONB payload copied to clipboard.',
+            });
+        } catch {
+            toast.error('Copy Failed', {
+                description: 'Unable to access clipboard in this browser context.',
+            });
+        }
+    }
 
     const summary = $derived(scan.scan_summary ?? {});
     const heuristics = $derived(summary.heuristics ?? {});
@@ -188,15 +227,17 @@
                     <span>All Scans</span>
                 </Button>
             </Link>
-            <Button
-                variant="destructive"
-                size="sm"
-                onclick={handleEscalate}
-                disabled={isEscalating}
-            >
-                <Flame class="size-3.5" />
-                <span>{isEscalating ? 'Escalating...' : 'Escalate to Incident'}</span>
-            </Button>
+            {#if canEscalate}
+                <Button
+                    variant="destructive"
+                    size="sm"
+                    onclick={handleEscalate}
+                    disabled={isEscalating}
+                >
+                    <Flame class="size-3.5" />
+                    <span>{isEscalating ? 'Escalating...' : 'Escalate to Incident'}</span>
+                </Button>
+            {/if}
         </div>
     </div>
 
@@ -401,7 +442,7 @@
                 </div>
             {:else}
                 <p class="p-5 text-sm leading-relaxed text-muted-foreground">
-                    {virustotal.message ?? 'VirusTotal API key is not configured. Configure a VirusTotal connector in Integrations to enrich scans with multi-engine threat verdicts.'}
+                    {virustotal.message ?? 'VirusTotal API key is not configured. Set VIRUSTOTAL_API_KEY in .env to enrich scans with multi-engine threat verdicts.'}
                 </p>
             {/if}
         </BentoTile>
@@ -448,28 +489,51 @@
         {/if}
     </section>
 
-    <!-- Linked Raw Security Events -->
+    <!-- Embedded Raw Telemetry (Read-Only JSONB) -->
     {#if scan.security_events && scan.security_events.length > 0}
         <section class="tr-panel overflow-clip">
             <div class="border-b border-border px-5 py-3.5">
                 <h2 class="text-sm font-semibold text-foreground">
-                    Raw Telemetry Events ({scan.security_events.length})
+                    Raw Telemetry Payloads ({scan.security_events.length})
                 </h2>
+                <p class="text-xs text-muted-foreground">
+                    Immutable JSONB analyzer and VirusTotal payloads preserved for forensic verification.
+                </p>
             </div>
             <div class="divide-y divide-border">
                 {#each scan.security_events as ev (ev.id)}
-                    <div class="px-5 py-3 flex items-center justify-between gap-3">
-                        <div class="min-w-0">
-                            <div class="font-mono text-xs font-semibold text-foreground">
-                                {ev.external_event_id ?? `EVT-${ev.id}`}
+                    <div class="px-5 py-3.5 space-y-3">
+                        <div class="flex flex-wrap items-center justify-between gap-3">
+                            <div class="min-w-0">
+                                <div class="font-mono text-xs font-semibold text-foreground">
+                                    {ev.external_event_id ?? `EVT-${ev.id}`}
+                                </div>
+                                <div class="text-xs text-muted-foreground">
+                                    {ev.event_source?.name ?? 'Scanner'} · {ev.event_type} · {formatDate(ev.received_at)}
+                                </div>
                             </div>
-                            <div class="text-xs text-muted-foreground">
-                                {ev.event_source?.name ?? 'Scanner'} · {ev.event_type} · {formatDate(ev.received_at)}
+                            <div class="flex items-center gap-2">
+                                <Button
+                                    variant="outline"
+                                    size="sm"
+                                    onclick={() => copyEventJson(ev.raw_payload)}
+                                >
+                                    <Copy class="size-3.5" />
+                                    <span>Copy JSON</span>
+                                </Button>
+                                <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    class="text-primary"
+                                    onclick={() => toggleEventJson(ev.id)}
+                                >
+                                    {expandedEventIds[ev.id] ? 'Hide JSONB' : 'Inspect JSONB'}
+                                </Button>
                             </div>
                         </div>
-                        <Link href={showEvent(ev.id)}>
-                            <Button variant="ghost" size="sm" class="text-primary">View JSONB</Button>
-                        </Link>
+                        {#if expandedEventIds[ev.id]}
+                            <pre class="max-h-96 overflow-auto rounded-lg border border-border bg-[var(--tr-input-bg)] p-4 font-mono text-xs leading-relaxed text-foreground"><code>{formatRawPayload(ev.raw_payload)}</code></pre>
+                        {/if}
                     </div>
                 {/each}
             </div>
