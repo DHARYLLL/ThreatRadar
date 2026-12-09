@@ -4,7 +4,7 @@
     export const layout = {
         breadcrumbs: [
             {
-                title: "Threat Management",
+                title: "Threat Operations",
                 href: index(),
             },
             {
@@ -35,9 +35,9 @@
         SelectItem,
         SelectTrigger,
     } from "@/components/ui/select";
+    import { debounce } from "@/lib/utils";
     import { index as scansIndex } from "@/routes/scans";
     import { show } from "@/routes/threats/findings";
-    import { debounce } from "@/lib/utils";
 
     interface ThreatCategory {
         id: number;
@@ -53,6 +53,8 @@
         status: string;
         detected_at: string | null;
         created_at: string;
+        latest_risk_score?: number | string | null;
+        latest_risk_level?: "critical" | "high" | "medium" | "low" | null;
         category: ThreatCategory | null;
         creator: { name: string } | null;
         security_event: { id: number; event_type: string } | null;
@@ -92,6 +94,7 @@
             severity?: string;
             status?: string;
             category?: string;
+            risk_level?: string;
             sort?: string;
             direction?: string;
         };
@@ -111,6 +114,9 @@
     let category = $state(
         filterMap.category != null ? String(filterMap.category) : "",
     );
+    let riskLevel = $state(
+        typeof filterMap.risk_level === "string" ? filterMap.risk_level : "",
+    );
     let sort = $state(typeof filterMap.sort === "string" ? filterMap.sort : "");
     let direction = $state(
         typeof filterMap.direction === "string" && filterMap.direction
@@ -126,6 +132,14 @@
         { value: "low", label: "Low" },
     ];
 
+    const riskLevelOptions = [
+        { value: "", label: "All Risk Levels" },
+        { value: "critical", label: "Critical (80–100)" },
+        { value: "high", label: "High (60–79.99)" },
+        { value: "medium", label: "Medium (40–59.99)" },
+        { value: "low", label: "Low (20–39.99)" },
+    ];
+
     const statusOptions = [
         { value: "", label: "All Statuses" },
         { value: "new", label: "New" },
@@ -139,6 +153,7 @@
         { value: "", label: "Default (Newest)" },
         { value: "finding_number", label: "Finding Number" },
         { value: "severity", label: "Severity" },
+        { value: "risk_score", label: "Risk Score" },
         { value: "detected_at", label: "Detected Date" },
     ];
 
@@ -152,6 +167,7 @@
                 severity: severity || undefined,
                 status: status || undefined,
                 category: category || undefined,
+                risk_level: riskLevel || undefined,
                 sort: sort || undefined,
                 direction: sort ? direction || "desc" : undefined,
             },
@@ -197,6 +213,7 @@
         void severity;
         void status;
         void category;
+        void riskLevel;
         void sort;
         void direction;
 
@@ -214,7 +231,7 @@
 <div class="tr-page">
     <PageHeader
         title="Threat Findings"
-        description="Automated website threat findings generated from Link Scanner audits for analyst triage"
+        description="Automated website threat findings with integrated empirical risk scoring, raw telemetry inspection, and analyst triage"
     >
         {#snippet actions()}
             <Link href={scansIndex()}>
@@ -228,7 +245,7 @@
 
     <FilterBar>
         <div
-            class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5 items-end"
+            class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-6 items-end"
         >
             <div class="space-y-1.5">
                 <Label
@@ -261,6 +278,30 @@
                     </SelectTrigger>
                     <SelectContent>
                         {#each severityOptions as option}
+                            <SelectItem value={option.value}>
+                                {option.label}
+                            </SelectItem>
+                        {/each}
+                    </SelectContent>
+                </Select>
+            </div>
+
+            <div class="space-y-1.5">
+                <Label
+                    for="risk_level"
+                    class="text-xs font-medium text-muted-foreground"
+                >
+                    Risk Level
+                </Label>
+                <Select bind:value={riskLevel}>
+                    <SelectTrigger class="w-full">
+                        <span>
+                            {riskLevelOptions.find((o) => o.value === riskLevel)
+                                ?.label || "All Risk Levels"}
+                        </span>
+                    </SelectTrigger>
+                    <SelectContent>
+                        {#each riskLevelOptions as option}
                             <SelectItem value={option.value}>
                                 {option.label}
                             </SelectItem>
@@ -404,6 +445,24 @@
                                     {/if}
                                 </button>
                             </th>
+                            <th>
+                                <button
+                                    type="button"
+                                    class="inline-flex items-center gap-1.5 uppercase tracking-wider cursor-pointer transition-colors hover:text-primary {sort ===
+                                    'risk_score'
+                                        ? 'text-primary'
+                                        : ''}"
+                                    onclick={() =>
+                                        handleSortChange("risk_score")}
+                                >
+                                    Risk Score
+                                    {#if sort === "risk_score"}
+                                        <span>
+                                            {direction === "asc" ? "↑" : "↓"}
+                                        </span>
+                                    {/if}
+                                </button>
+                            </th>
                             <th>Status</th>
                             <th>
                                 <button
@@ -423,7 +482,6 @@
                                     {/if}
                                 </button>
                             </th>
-                            <th>Creator</th>
                             <th class="text-right">Actions</th>
                         </tr>
                     </thead>
@@ -458,6 +516,25 @@
                                         {finding.severity}
                                     </ThreatBadge>
                                 </td>
+                                <td data-label="Risk Score">
+                                    {#if finding.latest_risk_score !== null && finding.latest_risk_score !== undefined}
+                                        <div class="flex items-center gap-2">
+                                            <span class="font-mono text-xs font-semibold text-foreground tr-tabular">
+                                                {Number(finding.latest_risk_score).toFixed(1)}
+                                            </span>
+                                            {#if finding.latest_risk_level}
+                                                <ThreatBadge
+                                                    variant={finding.latest_risk_level}
+                                                    size="sm"
+                                                >
+                                                    {finding.latest_risk_level}
+                                                </ThreatBadge>
+                                            {/if}
+                                        </div>
+                                    {:else}
+                                        <span class="text-xs text-muted-foreground">—</span>
+                                    {/if}
+                                </td>
                                 <td
                                     data-label="Status"
                                     class="text-xs text-muted-foreground"
@@ -469,12 +546,6 @@
                                     class="text-xs text-muted-foreground tr-tabular whitespace-nowrap"
                                 >
                                     {formatDate(finding.detected_at)}
-                                </td>
-                                <td
-                                    data-label="Creator"
-                                    class="text-xs text-muted-foreground"
-                                >
-                                    {finding.creator?.name || "System"}
                                 </td>
                                 <td data-label="Actions" class="text-right">
                                     <Link href={show(finding.id)}>
@@ -504,7 +575,7 @@
         {:else}
             <EmptyState
                 title="No threat findings detected"
-                description={search || severity || status || category
+                description={search || severity || status || category || riskLevel
                     ? "Try adjusting your filters or search criteria."
                     : "Run a website scan in the Link Scanner to automatically detect and generate threat findings."}
             >

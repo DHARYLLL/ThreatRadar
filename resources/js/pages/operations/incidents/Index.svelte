@@ -35,7 +35,7 @@
         SelectItem,
         SelectTrigger,
     } from "@/components/ui/select";
-    import { canAny } from "@/lib/permissions";
+    import { can } from "@/lib/permissions";
     import { debounce } from "@/lib/utils";
     import { create, show } from "@/routes/operations/incidents";
 
@@ -173,7 +173,7 @@
         description="Track active investigations, responder assignments, containment actions, and incident closure"
     >
         {#snippet actions()}
-            {#if canAny(userPermissions, ["incidents.manage", "threats.manage"])}
+            {#if can(userPermissions, "incidents.manage")}
                 <Link href={create()}>
                     <Button size="sm">
                         <Plus class="size-3.5" />

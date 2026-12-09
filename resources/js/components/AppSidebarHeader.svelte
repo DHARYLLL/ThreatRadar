@@ -96,7 +96,7 @@
                         <Radio class="size-4 text-primary shrink-0 mt-0.5" />
                         <div class="space-y-0.5">
                             <p class="font-medium text-foreground">VirusTotal Intelligence</p>
-                            <p class="text-[11px] text-muted-foreground">Configure API keys and run tests in Integrations.</p>
+                            <p class="text-[11px] text-muted-foreground">Enriches passive scans via VIRUSTOTAL_API_KEY in .env.</p>
                         </div>
                     </div>
                 </div>

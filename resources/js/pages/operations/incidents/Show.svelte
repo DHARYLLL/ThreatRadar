@@ -20,7 +20,7 @@
 </script>
 
 <script lang="ts">
-    import { Link, router } from '@inertiajs/svelte';
+    import { Link, page, router } from '@inertiajs/svelte';
     import ArrowLeft from '@lucide/svelte/icons/arrow-left';
     import Pencil from '@lucide/svelte/icons/pencil';
     import AppHead from '@/components/AppHead.svelte';
@@ -30,10 +30,14 @@
     import { Label } from '@/components/ui/label';
     import { Select, SelectContent, SelectItem, SelectTrigger } from '@/components/ui/select';
     import { Textarea } from '@/components/ui/textarea';
+    import { can } from '@/lib/permissions';
     import { edit } from '@/routes/operations/incidents';
     import { store as storeAction } from '@/routes/operations/incidents/actions';
     import { store as storeAssignment, unassign } from '@/routes/operations/incidents/assignments';
     import { show as showFinding } from '@/routes/threats/findings';
+
+    const userPermissions = $derived(page.props.auth?.permissions ?? []);
+    const canManageIncidents = $derived(can(userPermissions, 'incidents.manage'));
 
     interface IncidentDetail {
         id: number;
@@ -205,12 +209,14 @@
                     <span>Back to Incidents</span>
                 </Button>
             </Link>
-            <Link href={edit(incident.id)}>
-                <Button size="sm">
-                    <Pencil class="size-3.5" />
-                    <span>Edit Incident</span>
-                </Button>
-            </Link>
+            {#if canManageIncidents}
+                <Link href={edit(incident.id)}>
+                    <Button size="sm">
+                        <Pencil class="size-3.5" />
+                        <span>Edit Incident</span>
+                    </Button>
+                </Link>
+            {/if}
         </div>
     </div>
 
@@ -249,32 +255,34 @@
             </BentoTile>
 
             <BentoTile title={`Response Action Timeline (${actions.length})`} bodyClass="p-0">
-                <form onsubmit={handleLogAction} class="space-y-3 border-b border-border bg-[var(--tr-surface-subtle)] p-5">
-                    <div class="space-y-1.5">
-                        <Label class="text-xs font-medium text-muted-foreground">Log Response Action</Label>
-                        <Select type="single" bind:value={actionType}>
-                            <SelectTrigger class="w-full">
-                                <span>{actionTypeOptions.find((o) => o.value === actionType)?.label ?? actionType}</span>
-                            </SelectTrigger>
-                            <SelectContent>
-                                {#each actionTypeOptions as opt (opt.value)}
-                                    <SelectItem value={opt.value}>{opt.label}</SelectItem>
-                                {/each}
-                            </SelectContent>
-                        </Select>
-                    </div>
-                    <Textarea
-                        rows={2}
-                        placeholder="Document containment, eradication, or investigation step..."
-                        value={actionDescription}
-                        oninput={(e: Event) => (actionDescription = (e.currentTarget as HTMLTextAreaElement).value)}
-                    />
-                    <div>
-                        <Button type="submit" size="sm" disabled={actionProcessing || !actionDescription.trim()}>
-                            {actionProcessing ? 'Logging...' : 'Log Action'}
-                        </Button>
-                    </div>
-                </form>
+                {#if canManageIncidents}
+                    <form onsubmit={handleLogAction} class="space-y-3 border-b border-border bg-[var(--tr-surface-subtle)] p-5">
+                        <div class="space-y-1.5">
+                            <Label class="text-xs font-medium text-muted-foreground">Log Response Action</Label>
+                            <Select type="single" bind:value={actionType}>
+                                <SelectTrigger class="w-full">
+                                    <span>{actionTypeOptions.find((o) => o.value === actionType)?.label ?? actionType}</span>
+                                </SelectTrigger>
+                                <SelectContent>
+                                    {#each actionTypeOptions as opt (opt.value)}
+                                        <SelectItem value={opt.value}>{opt.label}</SelectItem>
+                                    {/each}
+                                </SelectContent>
+                            </Select>
+                        </div>
+                        <Textarea
+                            rows={2}
+                            placeholder="Document containment, eradication, or investigation step..."
+                            value={actionDescription}
+                            oninput={(e: Event) => (actionDescription = (e.currentTarget as HTMLTextAreaElement).value)}
+                        />
+                        <div>
+                            <Button type="submit" size="sm" disabled={actionProcessing || !actionDescription.trim()}>
+                                {actionProcessing ? 'Logging...' : 'Log Action'}
+                            </Button>
+                        </div>
+                    </form>
+                {/if}
 
                 {#if actions.length > 0}
                     <div class="divide-y divide-border">
@@ -324,7 +332,7 @@
             </BentoTile>
 
             <BentoTile title={`Responder Assignments (${assignments.length})`} bodyClass="p-0">
-                {#if users.length > 0}
+                {#if canManageIncidents && users.length > 0}
                     <form onsubmit={handleAssignResponder} class="flex items-center gap-2 border-b border-border bg-[var(--tr-surface-subtle)] p-4">
                         <div class="flex-1 min-w-0">
                             <Select type="single" bind:value={assignUserId}>
@@ -354,7 +362,7 @@
                                         <ThreatBadge variant={a.unassigned_at ? 'default' : 'active'} size="sm">
                                             {a.unassigned_at ? 'Ended' : 'Active'}
                                         </ThreatBadge>
-                                        {#if !a.unassigned_at}
+                                        {#if canManageIncidents && !a.unassigned_at}
                                             <Button
                                                 variant="ghost"
                                                 size="sm"

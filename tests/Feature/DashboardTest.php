@@ -44,7 +44,7 @@ class DashboardTest extends TestCase
 
     public function test_authenticated_users_with_dashboard_permission_can_visit_the_dashboard()
     {
-        $user = User::factory()->withRole('manager')->create();
+        $user = User::factory()->withRole('auditor')->create();
         $this->actingAs($user);
 
         $response = $this->get(route('dashboard'));

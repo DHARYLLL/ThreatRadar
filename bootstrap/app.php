@@ -21,7 +21,6 @@ return Application::configure(basePath: dirname(__DIR__))
             Route::middleware('web')->group(base_path('routes/scans.php'));
             Route::middleware('web')->group(base_path('routes/threats.php'));
             Route::middleware('web')->group(base_path('routes/operations.php'));
-            Route::middleware('web')->group(base_path('routes/integrations.php'));
             Route::middleware('web')->group(base_path('routes/admin.php'));
             Route::middleware('web')->group(base_path('routes/reports.php'));
         },

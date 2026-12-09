@@ -40,16 +40,12 @@
         show as showFinding,
     } from "@/routes/threats/findings";
     import {
-        index as eventsIndex,
-        show as showEvent,
-    } from "@/routes/threats/events";
-    import {
         index as incidentsIndex,
         show as showIncident,
     } from "@/routes/operations/incidents";
 
     const userPermissions = $derived(page.props.auth?.permissions ?? []);
-    const canSubmitScan = $derived(can(userPermissions, "threats.manage"));
+    const canSubmitScan = $derived(can(userPermissions, "scans.run"));
 
     let quickScanUrl = $state("");
     let isQuickScanning = $state(false);
@@ -409,7 +405,7 @@
                 </div>
                 <div class="p-5 space-y-1">
                     <div class="text-xs font-medium text-muted-foreground">
-                        Monitored Assets
+                        Monitored Websites
                     </div>
                     <div class="tr-kpi-value text-2xl text-foreground">
                         {stats.total_assets ?? 0}
@@ -443,10 +439,10 @@
         >
             {#snippet headerAction()}
                 <Link
-                    href={toUrl(eventsIndex())}
+                    href={toUrl(scansIndex())}
                     class="text-xs font-medium text-primary hover:underline"
                 >
-                    View Events
+                    View Scans
                 </Link>
             {/snippet}
 

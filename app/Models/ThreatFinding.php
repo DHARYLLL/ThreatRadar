@@ -98,15 +98,6 @@ class ThreatFinding extends Model
     }
 
     /**
-     * @return BelongsToMany<CorrelationGroup, $this>
-     */
-    public function correlationGroups(): BelongsToMany
-    {
-        return $this->belongsToMany(CorrelationGroup::class, 'correlation_findings', 'finding_id', 'correlation_group_id')
-            ->withPivot('correlation_reason', 'added_at');
-    }
-
-    /**
      * @return BelongsToMany<Incident, $this>
      */
     public function incidents(): BelongsToMany

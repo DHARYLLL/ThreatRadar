@@ -4,16 +4,16 @@ namespace App\Http\Controllers\Threats;
 
 use App\Http\Controllers\Controller;
 use App\Models\RiskAssessment;
+use App\Models\ThreatFinding;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
 class RiskAssessmentsController extends Controller
 {
-    public function store(Request $request): RedirectResponse
+    public function store(Request $request, ThreatFinding $finding): RedirectResponse
     {
         $validated = $request->validate([
-            'finding_id' => ['required', 'integer', 'exists:threat_findings,id'],
             'finding_asset_id' => ['nullable', 'integer', 'exists:finding_assets,id'],
             'likelihood' => ['required', 'integer', 'between:1,5'],
             'impact' => ['required', 'integer', 'between:1,5'],
@@ -21,19 +21,18 @@ class RiskAssessmentsController extends Controller
             'justification' => ['nullable', 'string'],
         ]);
 
-        $findingId = (int) $validated['finding_id'];
         $findingAssetId = ! empty($validated['finding_asset_id']) ? (int) $validated['finding_asset_id'] : null;
 
         if ($findingAssetId !== null) {
             $belongsToFinding = DB::table('finding_assets')
                 ->where('id', $findingAssetId)
-                ->where('finding_id', $findingId)
+                ->where('finding_id', $finding->id)
                 ->exists();
 
             if (! $belongsToFinding) {
                 return back()
                     ->withInput()
-                    ->withErrors(['finding_asset_id' => 'The selected asset association does not belong to the chosen threat finding.']);
+                    ->withErrors(['finding_asset_id' => 'The selected website association does not belong to this threat finding.']);
             }
         }
 
@@ -49,9 +48,9 @@ class RiskAssessmentsController extends Controller
             default => 'low',
         };
 
-        $assessment = DB::transaction(function () use ($findingId, $findingAssetId, $likelihood, $impact, $assetCriticality, $score, $level, $validated, $request): RiskAssessment {
+        DB::transaction(function () use ($finding, $findingAssetId, $likelihood, $impact, $assetCriticality, $score, $level, $validated, $request): RiskAssessment {
             $record = RiskAssessment::create([
-                'finding_id' => $findingId,
+                'finding_id' => $finding->id,
                 'finding_asset_id' => $findingAssetId,
                 'assessed_by' => $request->user()?->id,
                 'likelihood' => $likelihood,
@@ -70,7 +69,7 @@ class RiskAssessmentsController extends Controller
                 'entity_id' => $record->id,
                 'old_values' => null,
                 'new_values' => json_encode([
-                    'finding_id' => $findingId,
+                    'finding_id' => $finding->id,
                     'finding_asset_id' => $findingAssetId,
                     'risk_score' => $score,
                     'risk_level' => $level,
@@ -84,7 +83,7 @@ class RiskAssessmentsController extends Controller
         });
 
         return redirect()
-            ->route('threats.risk.show', $assessment->id)
+            ->route('threats.findings.show', $finding->id)
             ->with('success', "Risk assessment recorded: {$score} ({$level}).");
     }
 }

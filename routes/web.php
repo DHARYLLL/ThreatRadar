@@ -143,7 +143,7 @@ Route::get('dashboard', function () {
             'recent_incidents' => $recentIncidents,
         ],
     ]);
-})->middleware(['auth', 'verified', 'active', 'permission:dashboard.view'])->name('dashboard');
+})->middleware(['auth', 'verified', 'active', 'permission:workspace.view'])->name('dashboard');
 
 Route::middleware(['auth', 'verified'])->group(function () {
     // Authenticated routes

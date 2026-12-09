@@ -30,13 +30,13 @@ afterEach(function () {
 });
 
 test('authorized users can view live filtered reports across datasets while unauthorized roles receive 403', function () {
-    $manager = User::factory()->withRole('manager')->create();
+    $auditor = User::factory()->withRole('auditor')->create();
     $noReportUser = User::factory()->create();
 
     $category = ThreatCategory::firstOrCreate(['name' => 'Phishing'], ['description' => 'Phishing']);
 
     $scan = UrlScan::create([
-        'submitted_by_user_id' => $manager->id,
+        'submitted_by_user_id' => $auditor->id,
         'submitted_url' => 'https://report-target.example.test',
         'normalized_url' => 'https://report-target.example.test/',
         'domain' => 'report-target.example.test',
@@ -50,7 +50,7 @@ test('authorized users can view live filtered reports across datasets while unau
     ThreatFinding::create([
         'url_scan_id' => $scan->id,
         'threat_category_id' => $category->id,
-        'created_by' => $manager->id,
+        'created_by' => $auditor->id,
         'title' => '=CMD|Report Formula Injection Guard Check',
         'description' => 'Testing reporting dataset and CSV safety',
         'severity' => 'critical',
@@ -60,7 +60,7 @@ test('authorized users can view live filtered reports across datasets while unau
 
     DB::table('incidents')->insert([
         'incident_number' => 'INC-RPT-'.uniqid(),
-        'created_by' => $manager->id,
+        'created_by' => $auditor->id,
         'title' => 'Resolved Report Incident',
         'description' => 'Resolved in 4 hours',
         'severity' => 'high',
@@ -74,8 +74,8 @@ test('authorized users can view live filtered reports across datasets while unau
     // User without reports.view gets 403
     $this->actingAs($noReportUser)->get(route('reports.index'))->assertForbidden();
 
-    // Manager views Overview & each dataset tab
-    $this->actingAs($manager)->get(route('reports.index'))
+    // Auditor views Overview & each dataset tab
+    $this->actingAs($auditor)->get(route('reports.index'))
         ->assertOk()
         ->assertInertia(fn ($page) => $page
             ->component('reports/Index')
@@ -85,7 +85,7 @@ test('authorized users can view live filtered reports across datasets while unau
         );
 
     foreach (['scans', 'findings', 'incidents', 'assets'] as $dataset) {
-        $this->actingAs($manager)->get(route('reports.index', ['dataset' => $dataset]))
+        $this->actingAs($auditor)->get(route('reports.index', ['dataset' => $dataset]))
             ->assertOk()
             ->assertInertia(fn ($page) => $page
                 ->component('reports/Index')

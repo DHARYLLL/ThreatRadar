@@ -4,11 +4,11 @@
     export const layout = {
         breadcrumbs: [
             {
-                title: "Operations",
+                title: "Threat Operations",
                 href: index(),
             },
             {
-                title: "Assets",
+                title: "Monitored Websites",
                 href: index(),
             },
         ],
@@ -17,8 +17,8 @@
 
 <script lang="ts">
     import { Link, page, router } from "@inertiajs/svelte";
+    import Globe from "@lucide/svelte/icons/globe";
     import Plus from "@lucide/svelte/icons/plus";
-    import Server from "@lucide/svelte/icons/server";
     import AppHead from "@/components/AppHead.svelte";
     import EmptyState from "@/components/threatradar/EmptyState.svelte";
     import FilterBar from "@/components/threatradar/FilterBar.svelte";
@@ -37,28 +37,22 @@
     } from "@/components/ui/select";
     import { can } from "@/lib/permissions";
     import { debounce } from "@/lib/utils";
-    import { create, show, types } from "@/routes/operations/assets";
+    import { create, show } from "@/routes/operations/assets";
 
     const userPermissions = $derived(page.props.auth?.permissions ?? []);
 
-    interface AssetType {
-        id: number;
-        name: string;
-    }
-
-    interface AssetItem {
+    interface WebsiteAssetItem {
         id: number;
         asset_tag: string | null;
         name: string;
+        url: string | null;
         hostname: string | null;
         ip_address: string | null;
-        operating_system: string | null;
-        location: string | null;
         criticality: "critical" | "high" | "medium" | "low";
         status: string;
-        asset_type_name: string | null;
         owner_name: string | null;
         findings_count: number;
+        scans_count: number;
     }
 
     interface PaginationLink {
@@ -69,7 +63,7 @@
 
     interface Pagination {
         current_page: number;
-        data: AssetItem[];
+        data: WebsiteAssetItem[];
         from: number | null;
         last_page: number;
         links: PaginationLink[];
@@ -79,21 +73,17 @@
 
     let {
         assets,
-        assetTypes = [],
         filters = {},
     }: {
         assets: Pagination;
-        assetTypes: AssetType[];
         filters: {
             search?: string | null;
-            type?: string | null;
             criticality?: string | null;
             status?: string | null;
         };
     } = $props();
 
     let search = $state(filters.search ?? "");
-    let type = $state(filters.type ?? "");
     let criticality = $state(filters.criticality ?? "");
     let status = $state(filters.status ?? "");
 
@@ -121,7 +111,6 @@
         }
         const params: Record<string, string> = {};
         if (search) params.search = search;
-        if (type) params.type = type;
         if (criticality) params.criticality = criticality;
         if (status) params.status = status;
 
@@ -134,7 +123,6 @@
 
     function clearFilters() {
         search = "";
-        type = "";
         criticality = "";
         status = "";
         router.get(index.url(), {}, { preserveState: true, replace: true });
@@ -146,31 +134,25 @@
 
     $effect(() => {
         void search;
-        void type;
         void criticality;
         void status;
         applyFilters();
     });
 </script>
 
-<AppHead title="Assets" />
+<AppHead title="Monitored Websites" />
 
 <div class="tr-page">
     <PageHeader
-        title="Managed Assets"
-        description="Organizational servers, applications, and endpoints with criticality ratings and finding telemetry"
+        title="Monitored Websites"
+        description="Auto-registered and managed website targets with business criticality, ownership, scan history, and finding telemetry"
     >
         {#snippet actions()}
-            <Link href={types()}>
-                <Button variant="secondary" size="sm">
-                    Asset Types ({assetTypes.length})
-                </Button>
-            </Link>
             {#if can(userPermissions, "assets.manage")}
                 <Link href={create()}>
                     <Button size="sm">
                         <Plus class="size-3.5" />
-                        <span>Register Asset</span>
+                        <span>Add Website</span>
                     </Button>
                 </Link>
             {/if}
@@ -179,22 +161,14 @@
 
     <!-- KPI Summary Rail -->
     <div
-        class="tr-panel grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-border overflow-clip"
+        class="tr-panel grid grid-cols-1 sm:grid-cols-2 divide-y sm:divide-y-0 sm:divide-x divide-border overflow-clip"
     >
         <div class="p-4 space-y-0.5">
             <div class="text-xs font-medium text-muted-foreground">
-                Total Assets
+                Total Monitored Websites
             </div>
             <div class="tr-kpi-value text-2xl text-foreground">
                 {assets.total}
-            </div>
-        </div>
-        <div class="p-4 space-y-0.5">
-            <div class="text-xs font-medium text-muted-foreground">
-                Asset Types
-            </div>
-            <div class="tr-kpi-value text-2xl text-foreground">
-                {assetTypes.length}
             </div>
         </div>
         <div class="p-4 space-y-0.5">
@@ -211,7 +185,7 @@
 
     <FilterBar>
         <div class="grid grid-cols-1 gap-4 md:grid-cols-12 items-end">
-            <div class="md:col-span-4 space-y-1.5">
+            <div class="md:col-span-5 space-y-1.5">
                 <Label
                     for="search"
                     class="text-xs font-medium text-muted-foreground"
@@ -220,32 +194,12 @@
                 <Input
                     id="search"
                     type="text"
-                    placeholder="Tag, name, hostname, IP..."
+                    placeholder="Tag, domain, URL, IP..."
                     bind:value={search}
                 />
             </div>
 
-            <div class="md:col-span-2 space-y-1.5">
-                <Label class="text-xs font-medium text-muted-foreground"
-                    >Asset Type</Label
-                >
-                <Select type="single" bind:value={type}>
-                    <SelectTrigger class="w-full">
-                        <span
-                            >{assetTypes.find((t) => String(t.id) === type)
-                                ?.name || "All Types"}</span
-                        >
-                    </SelectTrigger>
-                    <SelectContent>
-                        <SelectItem value="">All Types</SelectItem>
-                        {#each assetTypes as t (t.id)}
-                            <SelectItem value={String(t.id)}>{t.name}</SelectItem>
-                        {/each}
-                    </SelectContent>
-                </Select>
-            </div>
-
-            <div class="md:col-span-2 space-y-1.5">
+            <div class="md:col-span-3 space-y-1.5">
                 <Label class="text-xs font-medium text-muted-foreground"
                     >Criticality</Label
                 >
@@ -284,7 +238,7 @@
                 </Select>
             </div>
 
-            {#if search || type || criticality || status}
+            {#if search || criticality || status}
                 <div class="md:col-span-2">
                     <Button
                         variant="outline"
@@ -300,17 +254,17 @@
 
     <div class="tr-panel overflow-clip">
         {#if assets.data.length > 0}
-            <ResponsiveTable label="Managed Assets Inventory">
+            <ResponsiveTable label="Monitored Websites Directory">
                 <table>
                     <thead>
                         <tr>
                             <th>Tag</th>
-                            <th>Asset Name</th>
-                            <th>Type</th>
+                            <th>Website</th>
                             <th>Hostname / IP</th>
+                            <th>Owner</th>
                             <th>Criticality</th>
                             <th>Status</th>
-                            <th>Findings</th>
+                            <th>Activity</th>
                             <th class="text-right">Actions</th>
                         </tr>
                     </thead>
@@ -325,31 +279,30 @@
                                         href={show(a.id)}
                                         class="hover:underline"
                                     >
-                                        {a.asset_tag || `AST-${a.id}`}
+                                        {a.asset_tag || `WEB-${a.id}`}
                                     </Link>
                                 </td>
-                                <td data-label="Asset Name">
+                                <td data-label="Website">
                                     <div class="font-medium text-foreground">
                                         {a.name}
                                     </div>
-                                    <div class="text-xs text-muted-foreground">
-                                        {a.operating_system ?? "—"}
+                                    <div class="max-w-xs truncate font-mono text-xs text-muted-foreground">
+                                        {a.url ?? "—"}
+                                    </div>
+                                </td>
+                                <td data-label="Hostname / IP">
+                                    <div class="font-mono text-xs text-foreground">
+                                        {a.hostname ?? "—"}
+                                    </div>
+                                    <div class="font-mono text-xs text-muted-foreground">
+                                        {a.ip_address ?? ""}
                                     </div>
                                 </td>
                                 <td
                                     class="text-xs text-muted-foreground"
-                                    data-label="Type"
-                                    >{a.asset_type_name ?? "—"}</td
+                                    data-label="Owner"
                                 >
-                                <td data-label="Hostname / IP">
-                                    <div
-                                        class="font-mono text-xs text-foreground"
-                                    >
-                                        {a.ip_address ?? "—"}
-                                    </div>
-                                    <div class="text-xs text-muted-foreground">
-                                        {a.hostname ?? ""}
-                                    </div>
+                                    {a.owner_name ?? "Unassigned"}
                                 </td>
                                 <td data-label="Criticality">
                                     <ThreatBadge
@@ -369,9 +322,10 @@
                                 </td>
                                 <td
                                     class="text-xs text-muted-foreground tr-tabular"
-                                    data-label="Findings"
-                                    >{a.findings_count} finding(s)</td
+                                    data-label="Activity"
                                 >
+                                    {a.scans_count} scan(s) · {a.findings_count} finding(s)
+                                </td>
                                 <td class="text-right" data-label="Actions">
                                     <Link href={show(a.id)}>
                                         <Button
@@ -394,22 +348,24 @@
                 total={assets.total}
                 lastPage={assets.last_page}
                 links={assets.links}
-                itemLabel="assets"
+                itemLabel="websites"
             />
         {:else}
             <EmptyState
-                title="No managed assets found"
-                description={search || type || criticality || status
+                title="No monitored websites found"
+                description={search || criticality || status
                     ? "Try adjusting your search or filter criteria."
-                    : "Register your first organizational asset to track criticality and threat findings."}
+                    : "Scan a website URL or register a target website to track criticality and threat findings."}
             >
                 {#snippet icon()}
-                    <Server class="size-5 text-primary" />
+                    <Globe class="size-5 text-primary" />
                 {/snippet}
                 {#snippet action()}
-                    <Link href={create()}>
-                        <Button size="sm">Register Asset</Button>
-                    </Link>
+                    {#if can(userPermissions, "assets.manage")}
+                        <Link href={create()}>
+                            <Button size="sm">Add Website</Button>
+                        </Link>
+                    {/if}
                 {/snippet}
             </EmptyState>
         {/if}

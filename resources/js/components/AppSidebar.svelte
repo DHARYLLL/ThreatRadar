@@ -1,17 +1,11 @@
 <script lang="ts">
     import { Link } from '@inertiajs/svelte';
-    import Activity from '@lucide/svelte/icons/activity';
     import ChartBar from '@lucide/svelte/icons/chart-bar';
-    import Cpu from '@lucide/svelte/icons/cpu';
     import Flame from '@lucide/svelte/icons/flame';
-    import Gauge from '@lucide/svelte/icons/gauge';
-    import GitMerge from '@lucide/svelte/icons/git-merge';
     import Globe from '@lucide/svelte/icons/globe';
     import KeyRound from '@lucide/svelte/icons/key-round';
     import LayoutDashboard from '@lucide/svelte/icons/layout-dashboard';
-    import Radio from '@lucide/svelte/icons/radio';
     import ScrollText from '@lucide/svelte/icons/scroll-text';
-    import Server from '@lucide/svelte/icons/server';
     import Shield from '@lucide/svelte/icons/shield';
     import Users from '@lucide/svelte/icons/users';
     import type { Snippet } from 'svelte';
@@ -45,81 +39,41 @@
                     title: 'Dashboard',
                     href: dashboard(),
                     icon: LayoutDashboard,
-                    permission: 'dashboard.view',
+                    permission: 'workspace.view',
                 },
                 {
                     title: 'Link Scanner',
                     href: '/scans',
                     icon: Globe,
-                    permission: 'threats.view',
+                    permission: 'workspace.view',
                 },
             ],
         },
         {
-            title: 'Threat Management',
+            title: 'Threat Operations',
             items: [
                 {
                     title: 'Threat Findings',
                     href: '/threats/findings',
                     icon: Shield,
-                    permission: 'threats.view',
+                    permission: 'workspace.view',
                 },
-                {
-                    title: 'Security Events',
-                    href: '/threats/events',
-                    icon: Activity,
-                    permission: 'threats.view',
-                },
-                {
-                    title: 'Event Correlation',
-                    href: '/threats/correlation',
-                    icon: GitMerge,
-                    permission: 'correlation.view',
-                },
-                {
-                    title: 'Risk Assessments',
-                    href: '/threats/risk',
-                    icon: Gauge,
-                    permission: 'risk.view',
-                },
-            ],
-        },
-        {
-            title: 'Operations',
-            items: [
                 {
                     title: 'Incidents',
                     href: '/operations/incidents',
                     icon: Flame,
-                    permission: 'incidents.view',
+                    permission: 'workspace.view',
                 },
                 {
-                    title: 'Assets',
+                    title: 'Monitored Websites',
                     href: '/operations/assets',
-                    icon: Server,
-                    permission: 'assets.view',
+                    icon: Globe,
+                    permission: 'workspace.view',
                 },
             ],
         },
         {
-            title: 'Integrations',
-            items: [
-                {
-                    title: 'Integrations',
-                    href: '/integrations',
-                    icon: Cpu,
-                    permission: 'integrations.view',
-                },
-                {
-                    title: 'Event Sources',
-                    href: '/integrations/sources',
-                    icon: Radio,
-                    permission: 'integrations.view',
-                },
-            ],
-        },
-        {
-            title: 'Analytics & Audit',
+            title: 'Reporting',
             items: [
                 {
                     title: 'Reports',
@@ -127,17 +81,17 @@
                     icon: ChartBar,
                     permission: 'reports.view',
                 },
+            ],
+        },
+        {
+            title: 'Administration',
+            items: [
                 {
                     title: 'Audit Logs',
                     href: '/admin/audit-logs',
                     icon: ScrollText,
                     permission: 'audit.view',
                 },
-            ],
-        },
-        {
-            title: 'Administration',
-            items: [
                 {
                     title: 'Users',
                     href: '/admin/users',

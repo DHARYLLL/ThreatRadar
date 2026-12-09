@@ -4,7 +4,7 @@
     export const layout = {
         breadcrumbs: [
             {
-                title: "Threat Management",
+                title: "Threat Operations",
                 href: index(),
             },
             {
@@ -21,15 +21,44 @@
 
 <script lang="ts">
     import { Link, page, router } from "@inertiajs/svelte";
+    import Copy from "@lucide/svelte/icons/copy";
+    import { toast } from "svelte-sonner";
     import AppHead from "@/components/AppHead.svelte";
     import BentoTile from "@/components/threatradar/BentoTile.svelte";
+    import FormFieldError from "@/components/threatradar/FormFieldError.svelte";
     import ThreatBadge from "@/components/threatradar/ThreatBadge.svelte";
     import { Button } from "@/components/ui/button";
+    import { Label } from "@/components/ui/label";
+    import {
+        Select,
+        SelectContent,
+        SelectItem,
+        SelectTrigger,
+    } from "@/components/ui/select";
+    import { Textarea } from "@/components/ui/textarea";
     import { can } from "@/lib/permissions";
-    import { edit } from "@/routes/threats/findings";
+    import { show as showAsset } from "@/routes/operations/assets";
+    import { show as showIncident } from "@/routes/operations/incidents";
     import { show as showScan } from "@/routes/scans";
+    import { edit } from "@/routes/threats/findings";
+    import { store as storeRiskAssessment } from "@/routes/threats/findings/risk";
 
     const userPermissions = $derived(page.props.auth?.permissions ?? []);
+    const canManageFindings = $derived(can(userPermissions, "findings.manage"));
+
+    interface RiskAssessmentItem {
+        id: number;
+        risk_score: number | string;
+        risk_level: "critical" | "high" | "medium" | "low";
+        likelihood: number;
+        impact: number;
+        asset_criticality: number;
+        justification: string | null;
+        assessed_at: string;
+        assessor: {
+            name: string;
+        } | null;
+    }
 
     interface Finding {
         id: number;
@@ -39,6 +68,8 @@
             id: number;
             scan_number: string;
             normalized_url: string;
+            domain: string;
+            resolved_ip: string | null;
             verdict: string;
             risk_score: number | null;
         } | null;
@@ -56,7 +87,9 @@
         } | null;
         security_event: {
             id: number;
+            external_event_id?: string | null;
             event_type: string;
+            raw_payload?: unknown;
             occurred_at: string | null;
             event_source: {
                 name: string;
@@ -72,23 +105,7 @@
             name: string;
             asset_tag: string | null;
         }>;
-        risk_assessments: Array<{
-            id: number;
-            risk_score: number;
-            risk_level: string;
-            likelihood: number;
-            impact: number;
-            assessed_at: string;
-            assessor: {
-                name: string;
-            } | null;
-        }>;
-        correlation_groups: Array<{
-            id: number;
-            group_number: string;
-            name: string;
-            status: string;
-        }>;
+        risk_assessments: RiskAssessmentItem[];
         incidents: Array<{
             id: number;
             incident_number: string;
@@ -98,7 +115,139 @@
         }>;
     }
 
-    let { finding }: { finding: Finding } = $props();
+    interface FindingAssetOption {
+        id: number;
+        asset_id: number;
+        relationship_type: string;
+        asset_name: string;
+        asset_tag: string | null;
+        criticality: string;
+    }
+
+    interface RelatedScan {
+        id: number;
+        scan_number: string;
+        domain: string;
+        normalized_url: string;
+        resolved_ip: string | null;
+        verdict: string;
+        risk_score: number | null;
+        findings_count: number;
+        completed_at: string | null;
+        match_reason: string;
+    }
+
+    let {
+        finding,
+        findingAssets = [],
+        relatedScans = [],
+        errors = {},
+    }: {
+        finding: Finding;
+        findingAssets?: FindingAssetOption[];
+        relatedScans?: RelatedScan[];
+        errors?: Record<string, string>;
+    } = $props();
+
+    const latestRiskAssessment = $derived(
+        finding.risk_assessments.length > 0
+            ? finding.risk_assessments[0]
+            : null,
+    );
+
+    let showRawJson = $state(false);
+    let showReassessForm = $state(false);
+    let findingAssetId = $state("");
+    let likelihood = $state("3");
+    let impact = $state("3");
+    let assetCriticality = $state("3");
+    let justification = $state("");
+    let riskProcessing = $state(false);
+
+    $effect(() => {
+        if (latestRiskAssessment) {
+            likelihood = String(latestRiskAssessment.likelihood);
+            impact = String(latestRiskAssessment.impact);
+            assetCriticality = String(latestRiskAssessment.asset_criticality);
+        }
+    });
+
+    const calculatedScore = $derived.by(() => {
+        const l = Number(likelihood) || 1;
+        const i = Number(impact) || 1;
+        const a = Number(assetCriticality) || 1;
+        return Number(((l * 0.4 + i * 0.4 + a * 0.2) * 20).toFixed(2));
+    });
+
+    const derivedLevel = $derived<"critical" | "high" | "medium" | "low">(
+        calculatedScore >= 80
+            ? "critical"
+            : calculatedScore >= 60
+              ? "high"
+              : calculatedScore >= 40
+                ? "medium"
+                : "low",
+    );
+
+    const scaleOptions = [
+        { value: "1", label: "1 — Very Low" },
+        { value: "2", label: "2 — Low" },
+        { value: "3", label: "3 — Moderate" },
+        { value: "4", label: "4 — High" },
+        { value: "5", label: "5 — Critical" },
+    ];
+
+    const prettyRawPayload = $derived.by(() => {
+        const raw = finding.security_event?.raw_payload;
+        if (raw === null || raw === undefined) return "{}";
+        if (typeof raw === "string") {
+            try {
+                return JSON.stringify(JSON.parse(raw), null, 2);
+            } catch {
+                return raw;
+            }
+        }
+        return JSON.stringify(raw, null, 2);
+    });
+
+    async function copyRawTelemetry() {
+        try {
+            await navigator.clipboard.writeText(prettyRawPayload);
+            toast.success("Telemetry Copied", {
+                description: "Raw JSONB payload copied to clipboard.",
+            });
+        } catch {
+            toast.error("Copy Failed", {
+                description: "Unable to access clipboard in this browser context.",
+            });
+        }
+    }
+
+    function handleRiskSubmit(e: SubmitEvent) {
+        e.preventDefault();
+        if (riskProcessing) return;
+        riskProcessing = true;
+        router.post(
+            storeRiskAssessment.url(finding.id),
+            {
+                finding_asset_id: findingAssetId ? Number(findingAssetId) : null,
+                likelihood: Number(likelihood),
+                impact: Number(impact),
+                asset_criticality: Number(assetCriticality),
+                justification: justification || null,
+            },
+            {
+                preserveScroll: true,
+                onSuccess: () => {
+                    justification = "";
+                    showReassessForm = false;
+                },
+                onFinish: () => {
+                    riskProcessing = false;
+                },
+            },
+        );
+    }
 
     function formatDate(iso: string | null): string {
         if (!iso) return "—";
@@ -131,12 +280,6 @@
             });
         }
     }
-
-    const latestRiskAssessment = $derived(
-        finding.risk_assessments.length > 0
-            ? finding.risk_assessments[0]
-            : null,
-    );
 </script>
 
 <AppHead title={`${finding.finding_number} - ${finding.title}`} />
@@ -161,55 +304,23 @@
             </div>
             <h1 class="text-xl sm:text-2xl font-semibold tracking-tight text-foreground">{finding.title}</h1>
             <div class="flex flex-wrap items-center gap-4 text-xs text-muted-foreground tr-tabular">
-                <span class="inline-flex items-center gap-1.5">
-                    <svg
-                        class="size-3.5 shrink-0"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        stroke-width="2"
-                    >
-                        <path d="M16 21v-2a4 4 0 00-4-4H6a4 4 0 00-4 4v2" />
-                        <circle cx="9" cy="7" r="4" />
-                        <path
-                            d="M22 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75"
-                        />
-                    </svg>
-                    {finding.creator?.name || "System"}
-                </span>
-                <span class="inline-flex items-center gap-1.5">
-                    <svg
-                        class="size-3.5 shrink-0"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        stroke-width="2"
-                    >
-                        <rect
-                            x="3"
-                            y="4"
-                            width="18"
-                            height="18"
-                            rx="2"
-                            ry="2"
-                        />
-                        <line x1="16" y1="2" x2="16" y2="6" />
-                        <line x1="8" y1="2" x2="8" y2="6" />
-                        <line x1="3" y1="10" x2="21" y2="10" />
-                    </svg>
-                    Detected {formatDate(finding.detected_at)}
-                </span>
+                <span>{finding.creator?.name || "System"}</span>
+                <span>Detected {formatDate(finding.detected_at)}</span>
             </div>
         </div>
-        {#if can(userPermissions, "threats.manage")}
+        {#if canManageFindings}
             <div class="flex shrink-0 flex-wrap items-center gap-2">
                 <Link href={edit(finding.id)}>
-                    <Button variant="outline" size="sm">Edit Finding</Button>
+                    <Button variant="outline" size="sm">Triage Finding</Button>
                 </Link>
                 <Button variant="destructive" size="sm" onclick={handleDelete}>Delete</Button>
             </div>
         {/if}
     </div>
+
+    {#if Object.keys(errors).length > 0}
+        <FormFieldError message={Object.values(errors)[0]} />
+    {/if}
 
     <div class="tr-bento items-start">
         <div class="col-span-12 lg:col-span-8 space-y-4">
@@ -218,16 +329,33 @@
             </BentoTile>
 
             {#if finding.security_event}
-                <BentoTile title="Related Security Event" bodyClass="p-0">
+                <BentoTile title="Raw Telemetry Evidence (Read-Only)" bodyClass="p-0">
+                    {#snippet headerAction()}
+                        <div class="flex items-center gap-2">
+                            <Button variant="outline" size="sm" onclick={copyRawTelemetry}>
+                                <Copy class="size-3.5" />
+                                <span>Copy JSON</span>
+                            </Button>
+                            <Button
+                                variant="ghost"
+                                size="sm"
+                                class="text-primary"
+                                onclick={() => (showRawJson = !showRawJson)}
+                            >
+                                {showRawJson ? "Hide JSONB" : "Inspect JSONB"}
+                            </Button>
+                        </div>
+                    {/snippet}
+
                     <dl class="divide-y divide-border text-sm">
                         <div class="flex justify-between gap-4 px-5 py-3">
                             <dt class="text-muted-foreground">Event Type</dt>
-                            <dd class="font-medium text-foreground text-right">{finding.security_event.event_type}</dd>
+                            <dd class="font-mono text-xs font-medium text-foreground text-right">{finding.security_event.event_type}</dd>
                         </div>
                         <div class="flex justify-between gap-4 px-5 py-3">
                             <dt class="text-muted-foreground">Source</dt>
                             <dd class="font-medium text-foreground text-right">
-                                {finding.security_event.event_source?.name || "Unknown"}
+                                {finding.security_event.event_source?.name || "Built-In Scanner"}
                             </dd>
                         </div>
                         <div class="flex justify-between gap-4 px-5 py-3">
@@ -237,11 +365,17 @@
                             </dd>
                         </div>
                     </dl>
+
+                    {#if showRawJson}
+                        <div class="border-t border-border p-5">
+                            <pre class="max-h-96 overflow-auto rounded-lg border border-border bg-[var(--tr-input-bg)] p-4 font-mono text-xs leading-relaxed text-foreground"><code>{prettyRawPayload}</code></pre>
+                        </div>
+                    {/if}
                 </BentoTile>
             {/if}
 
             {#if finding.assets.length > 0}
-                <BentoTile title={`Affected Assets (${finding.assets.length})`} bodyClass="p-0">
+                <BentoTile title={`Affected Websites (${finding.assets.length})`} bodyClass="p-0">
                     <div class="divide-y divide-border">
                         {#each finding.assets as asset}
                             <div class="flex items-center justify-between gap-3 px-5 py-3">
@@ -251,24 +385,35 @@
                                         <div class="font-mono text-xs text-muted-foreground">{asset.asset_tag}</div>
                                     {/if}
                                 </div>
+                                <Link href={showAsset(asset.id)}>
+                                    <Button variant="ghost" size="sm" class="text-primary">Inspect</Button>
+                                </Link>
                             </div>
                         {/each}
                     </div>
                 </BentoTile>
             {/if}
 
-            {#if finding.correlation_groups.length > 0}
-                <BentoTile title={`Correlation Groups (${finding.correlation_groups.length})`} bodyClass="p-0">
+            {#if relatedScans.length > 0}
+                <BentoTile title={`Related Scans — Same Domain / Shared IP (${relatedScans.length})`} bodyClass="p-0">
                     <div class="divide-y divide-border">
-                        {#each finding.correlation_groups as group}
+                        {#each relatedScans as rel (rel.id)}
                             <div class="flex items-center justify-between gap-3 px-5 py-3">
                                 <div class="min-w-0 space-y-0.5">
-                                    <div class="font-mono text-xs font-semibold text-primary">{group.group_number}</div>
-                                    <div class="text-sm font-medium text-foreground truncate">{group.name}</div>
+                                    <div class="flex items-center gap-2">
+                                        <span class="font-mono text-xs font-semibold text-primary">{rel.scan_number}</span>
+                                        <span class="rounded border border-border bg-muted px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground">
+                                            {rel.match_reason}
+                                        </span>
+                                    </div>
+                                    <div class="truncate text-sm font-medium text-foreground">{rel.normalized_url}</div>
+                                    <div class="text-xs text-muted-foreground tr-tabular">
+                                        {rel.findings_count} finding(s) · {formatDate(rel.completed_at)}
+                                    </div>
                                 </div>
-                                <span class="shrink-0 text-xs font-medium text-muted-foreground">
-                                    {formatStatus(group.status)}
-                                </span>
+                                <Link href={showScan({ scan: rel.id })}>
+                                    <Button variant="ghost" size="sm" class="text-primary">Report</Button>
+                                </Link>
                             </div>
                         {/each}
                     </div>
@@ -291,12 +436,156 @@
                                     <span class="text-xs text-muted-foreground">
                                         {formatStatus(incident.status)}
                                     </span>
+                                    <Link href={showIncident(incident.id)}>
+                                        <Button variant="ghost" size="sm" class="text-primary">Open</Button>
+                                    </Link>
                                 </div>
                             </div>
                         {/each}
                     </div>
                 </BentoTile>
             {/if}
+
+            <!-- Historical Risk Assessments + Inline Reassessment -->
+            <BentoTile title={`Risk Assessment History (${finding.risk_assessments.length})`} bodyClass="p-0">
+                {#snippet headerAction()}
+                    {#if canManageFindings}
+                        <Button
+                            variant="outline"
+                            size="sm"
+                            onclick={() => (showReassessForm = !showReassessForm)}
+                        >
+                            {showReassessForm ? "Close Form" : "Reassess Risk"}
+                        </Button>
+                    {/if}
+                {/snippet}
+
+                {#if canManageFindings && showReassessForm}
+                    <form onsubmit={handleRiskSubmit} class="space-y-4 border-b border-border bg-[var(--tr-surface-subtle)] p-5">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <div class="text-xs font-medium text-muted-foreground">
+                                Live Score: <strong class="font-mono text-foreground">{calculatedScore.toFixed(2)}</strong>
+                            </div>
+                            <ThreatBadge variant={derivedLevel} size="sm">
+                                {derivedLevel} risk
+                            </ThreatBadge>
+                        </div>
+
+                        {#if findingAssets.length > 0}
+                            <div class="space-y-1.5">
+                                <Label class="text-xs font-medium text-muted-foreground">Affected Website Scope (Optional)</Label>
+                                <Select type="single" bind:value={findingAssetId}>
+                                    <SelectTrigger class="w-full">
+                                        <span class="truncate">
+                                            {findingAssetId
+                                                ? findingAssets.find((fa) => String(fa.id) === findingAssetId)?.asset_name
+                                                : "Finding-level (all affected websites)"}
+                                        </span>
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        <SelectItem value="">Finding-level (no specific website)</SelectItem>
+                                        {#each findingAssets as fa (fa.id)}
+                                            <SelectItem value={String(fa.id)}>
+                                                {fa.asset_tag || `WEB-${fa.asset_id}`} · {fa.asset_name}
+                                            </SelectItem>
+                                        {/each}
+                                    </SelectContent>
+                                </Select>
+                            </div>
+                        {/if}
+
+                        <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                            <div class="space-y-1.5">
+                                <Label class="text-xs font-medium text-muted-foreground">Likelihood (40%)</Label>
+                                <Select type="single" bind:value={likelihood}>
+                                    <SelectTrigger class="w-full">
+                                        <span>{scaleOptions.find((o) => o.value === likelihood)?.label}</span>
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        {#each scaleOptions as opt (opt.value)}
+                                            <SelectItem value={opt.value}>{opt.label}</SelectItem>
+                                        {/each}
+                                    </SelectContent>
+                                </Select>
+                            </div>
+                            <div class="space-y-1.5">
+                                <Label class="text-xs font-medium text-muted-foreground">Impact (40%)</Label>
+                                <Select type="single" bind:value={impact}>
+                                    <SelectTrigger class="w-full">
+                                        <span>{scaleOptions.find((o) => o.value === impact)?.label}</span>
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        {#each scaleOptions as opt (opt.value)}
+                                            <SelectItem value={opt.value}>{opt.label}</SelectItem>
+                                        {/each}
+                                    </SelectContent>
+                                </Select>
+                            </div>
+                            <div class="space-y-1.5">
+                                <Label class="text-xs font-medium text-muted-foreground">Criticality (20%)</Label>
+                                <Select type="single" bind:value={assetCriticality}>
+                                    <SelectTrigger class="w-full">
+                                        <span>{scaleOptions.find((o) => o.value === assetCriticality)?.label}</span>
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        {#each scaleOptions as opt (opt.value)}
+                                            <SelectItem value={opt.value}>{opt.label}</SelectItem>
+                                        {/each}
+                                    </SelectContent>
+                                </Select>
+                            </div>
+                        </div>
+
+                        <div class="space-y-1.5">
+                            <Label for="risk-justification" class="text-xs font-medium text-muted-foreground">Reassessment Justification</Label>
+                            <Textarea
+                                id="risk-justification"
+                                rows={2}
+                                placeholder="Explain why Likelihood, Impact, or Asset Criticality changed..."
+                                value={justification}
+                                oninput={(e: Event) => (justification = (e.currentTarget as HTMLTextAreaElement).value)}
+                            />
+                        </div>
+
+                        <div class="flex items-center justify-between gap-2">
+                            <code class="font-mono text-[11px] text-muted-foreground">
+                                R = (0.40×{likelihood} + 0.40×{impact} + 0.20×{assetCriticality}) × 20
+                            </code>
+                            <Button type="submit" size="sm" disabled={riskProcessing}>
+                                {riskProcessing ? "Saving..." : "Record Reassessment"}
+                            </Button>
+                        </div>
+                    </form>
+                {/if}
+
+                {#if finding.risk_assessments.length > 0}
+                    <div class="divide-y divide-border">
+                        {#each finding.risk_assessments as ra (ra.id)}
+                            <div class="px-5 py-3.5 space-y-1.5">
+                                <div class="flex flex-wrap items-center justify-between gap-2">
+                                    <div class="flex items-center gap-2">
+                                        <span class="font-mono text-sm font-semibold text-foreground tr-tabular">
+                                            {Number(ra.risk_score).toFixed(2)}
+                                        </span>
+                                        <ThreatBadge variant={ra.risk_level} size="sm">{ra.risk_level}</ThreatBadge>
+                                        <span class="font-mono text-[11px] text-muted-foreground">
+                                            L:{ra.likelihood} · I:{ra.impact} · A:{ra.asset_criticality}
+                                        </span>
+                                    </div>
+                                    <span class="text-xs text-muted-foreground tr-tabular">
+                                        {ra.assessor?.name || "System"} · {formatDate(ra.assessed_at)}
+                                    </span>
+                                </div>
+                                {#if ra.justification}
+                                    <p class="text-xs text-muted-foreground leading-relaxed">{ra.justification}</p>
+                                {/if}
+                            </div>
+                        {/each}
+                    </div>
+                {:else}
+                    <p class="p-6 text-center text-sm text-muted-foreground">No risk assessments recorded yet.</p>
+                {/if}
+            </BentoTile>
         </div>
 
         <div class="col-span-12 lg:col-span-4 space-y-4">
@@ -318,16 +607,16 @@
             </BentoTile>
 
             {#if latestRiskAssessment}
-                <BentoTile title="Risk Assessment" bodyClass="p-0">
+                <BentoTile title="Current Risk Score" bodyClass="p-0">
                     <div class="border-b border-border bg-[var(--tr-surface-subtle)] p-5 text-center space-y-1">
                         <div class="tr-kpi-value text-3xl text-primary">
-                            {latestRiskAssessment.risk_score.toFixed(2)}
+                            {Number(latestRiskAssessment.risk_score).toFixed(2)}
                         </div>
                         <div class="font-mono text-xs font-semibold uppercase tracking-wider text-primary">
                             {latestRiskAssessment.risk_level}
                         </div>
                     </div>
-                    <div class="grid grid-cols-2 divide-x divide-border">
+                    <div class="grid grid-cols-3 divide-x divide-border">
                         <div class="p-4 text-center space-y-0.5">
                             <div class="text-xs text-muted-foreground">Likelihood</div>
                             <div class="tr-kpi-value text-lg text-foreground">{latestRiskAssessment.likelihood}/5</div>
@@ -335,6 +624,10 @@
                         <div class="p-4 text-center space-y-0.5">
                             <div class="text-xs text-muted-foreground">Impact</div>
                             <div class="tr-kpi-value text-lg text-foreground">{latestRiskAssessment.impact}/5</div>
+                        </div>
+                        <div class="p-4 text-center space-y-0.5">
+                            <div class="text-xs text-muted-foreground">Criticality</div>
+                            <div class="tr-kpi-value text-lg text-foreground">{latestRiskAssessment.asset_criticality}/5</div>
                         </div>
                     </div>
                     {#snippet footer()}
