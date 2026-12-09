@@ -105,7 +105,7 @@
             </Button>
 
             <p class="text-center text-[11px] leading-relaxed text-muted-foreground">
-                New accounts start with read-only Manager access until an Administrator assigns an operational role.
+                New accounts start with read-only Auditor access until an Administrator assigns an operational role.
             </p>
         </div>
 

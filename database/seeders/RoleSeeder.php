@@ -15,22 +15,17 @@ class RoleSeeder extends Seeder
         $roles = [
             [
                 'name' => 'administrator',
-                'description' => 'Full system access, user management, and security configuration.',
+                'description' => 'Full system governance, user/role administration, integration setup, and audit oversight.',
                 'is_system_role' => true,
             ],
             [
                 'name' => 'security_analyst',
-                'description' => 'Threat finding triage, event correlation, and risk assessment.',
+                'description' => 'Website scanning, threat finding triage, risk reassessment, website monitoring, and incident response.',
                 'is_system_role' => true,
             ],
             [
-                'name' => 'incident_responder',
-                'description' => 'Incident investigation, containment, remediation, and action tracking.',
-                'is_system_role' => true,
-            ],
-            [
-                'name' => 'manager',
-                'description' => 'Read-only operational visibility, dashboard oversight, and reporting.',
+                'name' => 'auditor',
+                'description' => 'Read-only operational visibility, executive reporting, and compliance audit inspection.',
                 'is_system_role' => true,
             ],
         ];

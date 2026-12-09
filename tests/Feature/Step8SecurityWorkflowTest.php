@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\ThreatCategory;
+use App\Models\ThreatFinding;
 use App\Models\UrlScan;
 use App\Models\User;
 use Database\Seeders\PermissionSeeder;
@@ -108,12 +109,11 @@ test('virustotal timeout and rate limit fallback gracefully without failing pass
         ->and($scan429->scan_summary['virustotal']['note'] ?? '')->toContain('429');
 });
 
-test('end-to-end soc workflow links scan, correlation, incident response, report export, and audit trail', function () {
+test('end-to-end soc workflow links scan, inline risk reassessment, incident response, report export, and audit trail', function () {
     config(['services.virustotal.key' => 'vt-test-key-e2e']);
 
     $analyst = User::factory()->withRole('security_analyst')->create();
-    $responder = User::factory()->withRole('incident_responder')->create();
-    $admin = User::factory()->withRole('administrator')->create();
+    $auditor = User::factory()->withRole('auditor')->create();
 
     Http::fake([
         'http://e2e-phish-portal.xyz/*' => Http::response(
@@ -136,7 +136,7 @@ test('end-to-end soc workflow links scan, correlation, incident response, report
         ], 200),
     ]);
 
-    // 1. Analyst runs automated scan -> triggers passive + VirusTotal findings + correlation proposal
+    // 1. Analyst runs automated scan -> triggers passive + VirusTotal findings + initial risk assessment
     $this->actingAs($analyst)->post(route('scans.store'), [
         'url' => 'http://e2e-phish-portal.xyz/signin',
         'criticality' => 'critical',
@@ -147,35 +147,34 @@ test('end-to-end soc workflow links scan, correlation, incident response, report
         ->and($scan->scan_summary['virustotal']['status'] ?? null)->toBe('completed')
         ->and($scan->scan_summary['virustotal']['malicious'] ?? 0)->toBe(5);
 
-    // 2. Analyst confirms auto-proposed correlation group
-    $groupId = DB::table('correlation_groups')
-        ->where('name', 'Correlated Website Threats: e2e-phish-portal.xyz')
-        ->value('id');
-    expect($groupId)->not->toBeNull();
+    // 2. Analyst inspects finding and submits inline risk reassessment
+    $finding = ThreatFinding::where('url_scan_id', $scan->id)->firstOrFail();
+    $this->actingAs($analyst)->get(route('threats.findings.show', $finding->id))->assertOk();
+    $this->actingAs($analyst)->post(route('threats.findings.risk.store', $finding->id), [
+        'likelihood' => 5,
+        'impact' => 5,
+        'asset_criticality' => 5,
+        'justification' => 'Confirmed active credential phishing target.',
+    ])->assertRedirect(route('threats.findings.show', $finding->id));
 
-    $this->actingAs($analyst)->patch(route('threats.correlation.review', $groupId), [
-        'status' => 'confirmed',
-    ])->assertSessionHas('success');
-
-    // 3. Analyst escalates scan into an incident
+    // 3. Analyst escalates scan into an incident and logs containment action end-to-end
     $this->actingAs($analyst)->post(route('scans.escalate', $scan->id))->assertRedirect();
     $incidentId = DB::table('incidents')->latest('id')->value('id');
     expect($incidentId)->not->toBeNull();
 
-    // 4. Responder logs containment action on the incident
-    $this->actingAs($responder)->post(route('operations.incidents.actions.store', $incidentId), [
+    $this->actingAs($analyst)->post(route('operations.incidents.actions.store', $incidentId), [
         'action_type' => 'containment',
         'description' => 'Blocked deceptive domain at perimeter DNS sinkhole.',
     ])->assertSessionHas('success');
 
-    // 5. Administrator views reports & exports CSV, then inspects Audit Logs
-    $this->actingAs($admin)->get(route('reports.index', ['dataset' => 'scans']))->assertOk();
-    $this->actingAs($admin)->get(route('reports.export.csv', ['dataset' => 'findings']))->assertOk();
-    $this->actingAs($admin)->get(route('admin.audit-logs.index'))->assertOk();
+    // 4. Auditor views reports, exports CSV, and inspects Audit Logs
+    $this->actingAs($auditor)->get(route('reports.index', ['dataset' => 'scans']))->assertOk();
+    $this->actingAs($auditor)->get(route('reports.export.csv', ['dataset' => 'findings']))->assertOk();
+    $this->actingAs($auditor)->get(route('admin.audit-logs.index'))->assertOk();
 
     foreach ([
         'url_scan.completed',
-        'correlation_group.reviewed',
+        'risk_assessment.created',
         'scan.escalated',
         'incident.action_logged',
         'report.exported',

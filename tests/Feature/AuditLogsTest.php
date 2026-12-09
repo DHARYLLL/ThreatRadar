@@ -51,9 +51,10 @@ test('audit logger redacts sensitive keys before persisting jsonb payloads', fun
         ->and($log->new_values['name'])->toBe('New Name');
 });
 
-test('authorized roles can inspect audit logs and diff entries while unauthorized roles receive 403', function () {
+test('authorized roles can inspect audit logs and diff entries while security_analyst receives 403', function () {
     $admin = User::factory()->withRole('administrator')->create();
-    $responder = User::factory()->withRole('incident_responder')->create();
+    $auditor = User::factory()->withRole('auditor')->create();
+    $analyst = User::factory()->withRole('security_analyst')->create();
 
     $log = AuditLog::create([
         'user_id' => $admin->id,
@@ -66,11 +67,12 @@ test('authorized roles can inspect audit logs and diff entries while unauthorize
         'created_at' => now(),
     ]);
 
-    // incident_responder lacks audit.view
-    $this->actingAs($responder)->get(route('admin.audit-logs.index'))->assertForbidden();
-    $this->actingAs($responder)->get(route('admin.audit-logs.show', $log->id))->assertForbidden();
+    // security_analyst lacks audit.view for clean governance separation
+    $this->actingAs($analyst)->get(route('admin.audit-logs.index'))->assertForbidden();
+    $this->actingAs($analyst)->get(route('admin.audit-logs.show', $log->id))->assertForbidden();
 
-    // administrator and manager hold audit.view
+    // administrator and auditor hold audit.view
+    $this->actingAs($auditor)->get(route('admin.audit-logs.index'))->assertOk();
     $this->actingAs($admin)->get(route('admin.audit-logs.index', [
         'action' => 'finding.updated',
         'entity_type' => 'threat_findings',
@@ -89,7 +91,7 @@ test('authorized roles can inspect audit logs and diff entries while unauthorize
     $this->actingAs($admin)->delete('/admin/audit-logs/'.$log->id)->assertMethodNotAllowed();
 });
 
-test('findings update, scan escalation, correlation attachment, and auth events write audit logs', function () {
+test('findings update, inline risk reassessment, scan escalation, and auth events write audit logs', function () {
     $analyst = User::factory()->withRole('security_analyst')->create();
     $category = ThreatCategory::firstOrCreate(['name' => 'Phishing'], ['description' => 'Phishing']);
 
@@ -119,7 +121,21 @@ test('findings update, scan escalation, correlation attachment, and auth events 
         'user_id' => $analyst->id,
     ]);
 
-    // 2. Scan escalation writes scan.escalated
+    // 2. Inline risk reassessment writes risk_assessment.created
+    $this->actingAs($analyst)->post(route('threats.findings.risk.store', $finding->id), [
+        'likelihood' => 4,
+        'impact' => 5,
+        'asset_criticality' => 4,
+        'justification' => 'Confirmed credential harvesting form.',
+    ])->assertRedirect();
+
+    $this->assertDatabaseHas('audit_logs', [
+        'action' => 'risk_assessment.created',
+        'entity_type' => 'risk_assessments',
+        'user_id' => $analyst->id,
+    ]);
+
+    // 3. Scan escalation writes scan.escalated
     $scan = UrlScan::create([
         'submitted_by_user_id' => $analyst->id,
         'submitted_url' => 'https://audit-scan.example.test',
@@ -139,27 +155,6 @@ test('findings update, scan escalation, correlation attachment, and auth events 
         'entity_type' => 'url_scans',
         'entity_id' => $scan->id,
         'user_id' => $analyst->id,
-    ]);
-
-    // 3. Correlation finding attach writes audit entry
-    $groupId = DB::table('correlation_groups')->insertGetId([
-        'group_number' => 'CG-AUD-'.uniqid(),
-        'created_by' => $analyst->id,
-        'name' => 'Audit Correlation Cluster',
-        'status' => 'proposed',
-        'created_at' => now(),
-        'updated_at' => now(),
-    ]);
-
-    $this->actingAs($analyst)->post(route('threats.correlation.findings.attach', $groupId), [
-        'finding_id' => $finding->id,
-        'correlation_reason' => 'Linked during audit test',
-    ])->assertSessionHas('success');
-
-    $this->assertDatabaseHas('audit_logs', [
-        'action' => 'correlation_group.finding_attached',
-        'entity_type' => 'correlation_groups',
-        'entity_id' => $groupId,
     ]);
 
     // 4. Failed login event logs auth.login_failed

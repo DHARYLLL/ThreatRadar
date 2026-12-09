@@ -13,88 +13,58 @@ class PermissionSeeder extends Seeder
     public function run(): void
     {
         $permissions = [
-            // Dashboard
+            // Workspace Visibility
             [
-                'name' => 'dashboard.view',
-                'module' => 'dashboard',
-                'description' => 'View the ThreatRadar operational dashboard.',
+                'name' => 'workspace.view',
+                'module' => 'workspace',
+                'description' => 'View Dashboard, Link Scanner, Threat Findings, Incidents, and Monitored Websites.',
             ],
 
-            // Threats & Events
+            // Link Scanner
             [
-                'name' => 'threats.view',
-                'module' => 'threats',
-                'description' => 'View security events and threat findings.',
-            ],
-            [
-                'name' => 'threats.manage',
-                'module' => 'threats',
-                'description' => 'Create, edit, and classify threat findings.',
+                'name' => 'scans.run',
+                'module' => 'scans',
+                'description' => 'Submit authenticated website URL scans.',
             ],
 
-            // Correlation
+            // Threat Findings & Risk Reassessment
             [
-                'name' => 'correlation.view',
-                'module' => 'correlation',
-                'description' => 'View event correlation groups and leads.',
-            ],
-            [
-                'name' => 'correlation.manage',
-                'module' => 'correlation',
-                'description' => 'Create, edit, and review correlation groups.',
+                'name' => 'findings.manage',
+                'module' => 'findings',
+                'description' => 'Triage or delete threat findings and submit historical risk reassessments.',
             ],
 
-            // Risk Assessment
-            [
-                'name' => 'risk.view',
-                'module' => 'risk',
-                'description' => 'View risk scores, levels, and assessment history.',
-            ],
-            [
-                'name' => 'risk.assess',
-                'module' => 'risk',
-                'description' => 'Perform and submit risk assessments for findings.',
-            ],
-
-            // Incident Management
-            [
-                'name' => 'incidents.view',
-                'module' => 'incidents',
-                'description' => 'View security incidents, timelines, and responder assignments.',
-            ],
+            // Incidents
             [
                 'name' => 'incidents.manage',
                 'module' => 'incidents',
-                'description' => 'Create and update incidents, manage lifecycle and assignments.',
-            ],
-            [
-                'name' => 'incidents.respond',
-                'module' => 'incidents',
-                'description' => 'Log incident response actions and investigation notes.',
+                'description' => 'Escalate scans, declare/update incidents, assign responders, log actions, and close incidents.',
             ],
 
-            // Asset Management
-            [
-                'name' => 'assets.view',
-                'module' => 'assets',
-                'description' => 'View organizational assets and asset types.',
-            ],
+            // Monitored Websites
             [
                 'name' => 'assets.manage',
-                'module' => 'assets',
-                'description' => 'Register, edit, and categorize organizational assets.',
+                'module' => 'websites',
+                'description' => 'Register and edit monitored websites, business criticality, ownership, and status.',
             ],
 
-            // Integrations & Event Sources
+            // Reports & Analytics
             [
-                'name' => 'integrations.view',
-                'module' => 'integrations',
-                'description' => 'View configured threat intelligence integrations and event sources.',
+                'name' => 'reports.view',
+                'module' => 'reports',
+                'description' => 'View live filtered security analytics and operational report datasets.',
             ],
             [
-                'name' => 'integrations.manage',
-                'module' => 'integrations',
-                'description' => 'Configure integrations, credentials, and event sources.',
+                'name' => 'reports.export',
+                'module' => 'reports',
+                'description' => 'Export sanitized CSV and landscape PDF security reports.',
+            ],
+
+            // Governance & Audit
+            [
+                'name' => 'audit.view',
+                'module' => 'audit',
+                'description' => 'View append-only system and user activity audit logs.',
             ],
 
             // Administration
@@ -107,25 +77,6 @@ class PermissionSeeder extends Seeder
                 'name' => 'roles.manage',
                 'module' => 'administration',
                 'description' => 'Manage roles and configure module permission assignments.',
-            ],
-
-            // Reports & Analytics
-            [
-                'name' => 'reports.view',
-                'module' => 'reports',
-                'description' => 'View aggregated reports for threats, incidents, and assets.',
-            ],
-            [
-                'name' => 'reports.export',
-                'module' => 'reports',
-                'description' => 'Export system reports and analytics data.',
-            ],
-
-            // Audit Logs
-            [
-                'name' => 'audit.view',
-                'module' => 'audit',
-                'description' => 'View append-only system and user activity audit logs.',
             ],
         ];
 

@@ -32,7 +32,7 @@ class CreateNewUser implements CreatesNewUsers
         ]);
 
         // Self-registered accounts start with the least-privileged read-only role if seeded.
-        $defaultRole = Role::where('name', 'manager')->first();
+        $defaultRole = Role::where('name', 'auditor')->first();
         if ($defaultRole) {
             $user->roles()->syncWithoutDetaching([
                 $defaultRole->id => [

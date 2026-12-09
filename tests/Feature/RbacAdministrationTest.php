@@ -54,7 +54,7 @@ test('deactivated users cannot sign in and active sessions are terminated when d
     $this->assertGuest();
 });
 
-test('self-registration assigns read-only manager role and ignores privileged role inputs', function () {
+test('self-registration assigns read-only auditor role and ignores privileged role inputs', function () {
     $adminRole = Role::where('name', 'administrator')->firstOrFail();
 
     $response = $this->post(route('register.store'), [
@@ -73,11 +73,11 @@ test('self-registration assigns read-only manager role and ignores privileged ro
     /** @var User $created */
     $created = auth()->user();
     expect($created->is_active)->toBeTrue()
-        ->and($created->hasRole('manager'))->toBeTrue()
+        ->and($created->hasRole('auditor'))->toBeTrue()
         ->and($created->hasRole('administrator'))->toBeFalse();
 });
 
-test('backend routes enforce module permissions per role', function () {
+test('backend routes enforce module permissions across administrator, security_analyst, and auditor', function () {
     $seedActor = User::factory()->create();
     $category = ThreatCategory::firstOrCreate(['name' => 'Phishing'], ['description' => 'Phishing']);
 
@@ -103,20 +103,11 @@ test('backend routes enforce module permissions per role', function () {
         'completed_at' => now(),
     ]);
 
-    $groupId = DB::table('correlation_groups')->insertGetId([
-        'group_number' => 'CG-RBAC-'.uniqid(),
-        'created_by' => $seedActor->id,
-        'name' => 'RBAC Test Group',
-        'status' => 'proposed',
-        'created_at' => now(),
-        'updated_at' => now(),
-    ]);
-
     $incidentId = DB::table('incidents')->insertGetId([
         'incident_number' => 'INC-RBAC-'.uniqid(),
         'created_by' => $seedActor->id,
         'title' => 'RBAC Incident',
-        'description' => 'Testing responder permissions',
+        'description' => 'Testing operator permissions',
         'severity' => 'high',
         'status' => 'open',
         'detected_at' => now(),
@@ -124,26 +115,35 @@ test('backend routes enforce module permissions per role', function () {
         'updated_at' => now(),
     ]);
 
-    // 1. Manager: read-only SOC visibility, no writes or admin access
-    $manager = User::factory()->withRole('manager')->create();
-    $this->actingAs($manager)->get(route('dashboard'))->assertOk();
-    $this->actingAs($manager)->get(route('scans.index'))->assertOk();
-    $this->actingAs($manager)->get(route('threats.findings.index'))->assertOk();
-    $this->actingAs($manager)->get(route('operations.incidents.index'))->assertOk();
-    $this->actingAs($manager)->get(route('operations.assets.index'))->assertOk();
+    // 1. Auditor: read-only workspace visibility + reports + audit logs; no writes, integrations, or user/role admin
+    $auditor = User::factory()->withRole('auditor')->create();
+    $this->actingAs($auditor)->get(route('dashboard'))->assertOk();
+    $this->actingAs($auditor)->get(route('scans.index'))->assertOk();
+    $this->actingAs($auditor)->get(route('threats.findings.index'))->assertOk();
+    $this->actingAs($auditor)->get(route('operations.incidents.index'))->assertOk();
+    $this->actingAs($auditor)->get(route('operations.assets.index'))->assertOk();
+    $this->actingAs($auditor)->get(route('reports.index'))->assertOk();
+    $this->actingAs($auditor)->get(route('admin.audit-logs.index'))->assertOk();
 
-    $this->actingAs($manager)->post(route('scans.store'), ['url' => 'https://example.com'])->assertForbidden();
-    $this->actingAs($manager)->get(route('threats.findings.edit', $finding->id))->assertForbidden();
-    $this->actingAs($manager)->patch(route('threats.correlation.review', $groupId), ['status' => 'confirmed'])->assertForbidden();
-    $this->actingAs($manager)->get(route('threats.risk.create'))->assertForbidden();
-    $this->actingAs($manager)->get(route('operations.incidents.create'))->assertForbidden();
-    $this->actingAs($manager)->get(route('operations.assets.create'))->assertForbidden();
-    $this->actingAs($manager)->get(route('integrations.index'))->assertForbidden();
-    $this->actingAs($manager)->get(route('admin.users.index'))->assertForbidden();
-    $this->actingAs($manager)->get(route('admin.roles.index'))->assertForbidden();
+    $this->actingAs($auditor)->post(route('scans.store'), ['url' => 'https://example.com'])->assertForbidden();
+    $this->actingAs($auditor)->get(route('threats.findings.edit', $finding->id))->assertForbidden();
+    $this->actingAs($auditor)->post(route('threats.findings.risk.store', $finding->id), [
+        'likelihood' => 3,
+        'impact' => 3,
+        'asset_criticality' => 3,
+    ])->assertForbidden();
+    $this->actingAs($auditor)->post(route('scans.escalate', $scan->id))->assertForbidden();
+    $this->actingAs($auditor)->get(route('operations.incidents.create'))->assertForbidden();
+    $this->actingAs($auditor)->post(route('operations.incidents.actions.store', $incidentId), [
+        'action_type' => 'note',
+        'description' => 'Should be forbidden',
+    ])->assertForbidden();
+    $this->actingAs($auditor)->get(route('operations.assets.create'))->assertForbidden();
+    $this->actingAs($auditor)->get(route('admin.users.index'))->assertForbidden();
+    $this->actingAs($auditor)->get(route('admin.roles.index'))->assertForbidden();
 
-    // 2. Security Analyst: scans, findings triage, correlation review, risk reassess, scan escalation, assets, view integrations
-    //    Forbidden: modifying integrations, editing incidents directly, assigning responders, /admin/*
+    // 2. Security Analyst: full operational lifecycle (scans, findings, inline risk, escalation, incidents, websites, reports)
+    //    Forbidden: audit logs, user/role administration
     $analyst = User::factory()->withRole('security_analyst')->create();
     Http::fake([
         'https://analyst-scan.example.com/*' => Http::response('<html><body>OK</body></html>', 200),
@@ -151,34 +151,23 @@ test('backend routes enforce module permissions per role', function () {
 
     $this->actingAs($analyst)->post(route('scans.store'), ['url' => 'https://analyst-scan.example.com'])->assertRedirect();
     $this->actingAs($analyst)->get(route('threats.findings.edit', $finding->id))->assertOk();
-    $this->actingAs($analyst)->patch(route('threats.correlation.review', $groupId), ['status' => 'confirmed'])->assertRedirect();
-    $this->actingAs($analyst)->get(route('threats.risk.create'))->assertOk();
+    $this->actingAs($analyst)->post(route('threats.findings.risk.store', $finding->id), [
+        'likelihood' => 4,
+        'impact' => 4,
+        'asset_criticality' => 4,
+    ])->assertRedirect();
     $this->actingAs($analyst)->post(route('scans.escalate', $scan->id))->assertRedirect();
-    $this->actingAs($analyst)->get(route('integrations.index'))->assertOk();
-
-    $this->actingAs($analyst)->get(route('integrations.create'))->assertForbidden();
-    $this->actingAs($analyst)->get(route('operations.incidents.edit', $incidentId))->assertForbidden();
+    $this->actingAs($analyst)->get(route('operations.incidents.edit', $incidentId))->assertOk();
     $this->actingAs($analyst)->post(route('operations.incidents.actions.store', $incidentId), [
-        'action_type' => 'note',
-        'description' => 'Should be forbidden',
-    ])->assertForbidden();
+        'action_type' => 'containment',
+        'description' => 'Contained malicious portal access',
+    ])->assertSessionHas('success');
+    $this->actingAs($analyst)->get(route('operations.assets.create'))->assertOk();
+    $this->actingAs($analyst)->get(route('reports.index'))->assertOk();
+
+    $this->actingAs($analyst)->get(route('admin.audit-logs.index'))->assertForbidden();
     $this->actingAs($analyst)->get(route('admin.users.index'))->assertForbidden();
     $this->actingAs($analyst)->get(route('admin.roles.index'))->assertForbidden();
-
-    // 3. Incident Responder: manages incidents & logs actions, views threats; forbidden on scan submit, finding edit, assets manage, /admin/*
-    $responder = User::factory()->withRole('incident_responder')->create();
-    $this->actingAs($responder)->get(route('operations.incidents.edit', $incidentId))->assertOk();
-    $this->actingAs($responder)->post(route('operations.incidents.actions.store', $incidentId), [
-        'action_type' => 'containment',
-        'description' => 'Contained endpoint access',
-    ])->assertSessionHas('success');
-
-    $this->actingAs($responder)->post(route('scans.store'), ['url' => 'https://example.com'])->assertForbidden();
-    $this->actingAs($responder)->get(route('threats.findings.edit', $finding->id))->assertForbidden();
-    $this->actingAs($responder)->get(route('threats.risk.create'))->assertForbidden();
-    $this->actingAs($responder)->get(route('operations.assets.create'))->assertForbidden();
-    $this->actingAs($responder)->get(route('integrations.index'))->assertForbidden();
-    $this->actingAs($responder)->get(route('admin.users.index'))->assertForbidden();
 });
 
 test('administrator can manage user accounts, roles, activation status, and respects safety guards', function () {
@@ -226,7 +215,6 @@ test('administrator can manage user accounts, roles, activation status, and resp
     expect($admin->fresh()->is_active)->toBeTrue();
 
     // Guard 2: Cannot strip admin role from or deactivate the last active administrator
-    // Ensure no other active admin exists inside this test transaction
     DB::table('user_roles')
         ->where('role_id', $adminRole->id)
         ->where('user_id', '!=', $admin->id)
@@ -252,17 +240,17 @@ test('administrator can manage user accounts, roles, activation status, and resp
 
 test('administrator can manage custom roles and system role safeguards hold', function () {
     $admin = User::factory()->withRole('administrator')->create();
-    $dashboardPerm = Permission::where('name', 'dashboard.view')->firstOrFail();
-    $threatsViewPerm = Permission::where('name', 'threats.view')->firstOrFail();
+    $workspacePerm = Permission::where('name', 'workspace.view')->firstOrFail();
+    $scansRunPerm = Permission::where('name', 'scans.run')->firstOrFail();
 
     $this->actingAs($admin)->get(route('admin.roles.index'))->assertOk();
 
     // Create custom role
-    $slug = 'tier1_observer_'.uniqid();
+    $slug = 'tier1_scanner_'.uniqid();
     $this->actingAs($admin)->post(route('admin.roles.store'), [
         'name' => $slug,
-        'description' => 'Read-only SOC observer',
-        'permission_ids' => [$dashboardPerm->id, $threatsViewPerm->id],
+        'description' => 'Read workspace and run scans only',
+        'permission_ids' => [$workspacePerm->id, $scansRunPerm->id],
     ])->assertRedirect();
 
     $customRole = Role::where('name', $slug)->firstOrFail();
@@ -288,7 +276,7 @@ test('administrator can manage custom roles and system role safeguards hold', fu
     $this->actingAs($admin)->put(route('admin.roles.update', $analystRole->id), [
         'name' => 'renamed_system_role',
         'description' => 'Attempted rename',
-        'permission_ids' => [$dashboardPerm->id],
+        'permission_ids' => [$workspacePerm->id],
     ])->assertSessionHasErrors('name');
 
     $this->actingAs($admin)->delete(route('admin.roles.destroy', $analystRole->id))
@@ -299,7 +287,7 @@ test('administrator can manage custom roles and system role safeguards hold', fu
     $this->actingAs($admin)->put(route('admin.roles.update', $adminRole->id), [
         'name' => 'administrator',
         'description' => $adminRole->description,
-        'permission_ids' => [$dashboardPerm->id],
+        'permission_ids' => [$workspacePerm->id],
     ])->assertSessionHasErrors('permission_ids');
 });
 

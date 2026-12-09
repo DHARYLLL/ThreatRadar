@@ -20,13 +20,8 @@ class AuditLogsController extends Controller
     private const ENTITY_ROUTES = [
         'url_scans' => 'scans.show',
         'threat_findings' => 'threats.findings.show',
-        'security_events' => 'threats.events.show',
-        'correlation_groups' => 'threats.correlation.show',
-        'risk_assessments' => 'threats.risk.show',
         'incidents' => 'operations.incidents.show',
         'assets' => 'operations.assets.show',
-        'integrations' => 'integrations.show',
-        'event_sources' => 'integrations.sources.show',
         'users' => 'admin.users.show',
         'roles' => 'admin.roles.show',
     ];
@@ -57,7 +52,7 @@ class AuditLogsController extends Controller
             'action' => $log->action,
             'entity_type' => $log->entity_type,
             'entity_id' => $log->entity_id,
-            'entity_url' => $this->resolveEntityUrl($log->entity_type, $log->entity_id, verifyExists: false),
+            'entity_url' => $this->resolveEntityUrl($log->entity_type, $log->entity_id, verifyExists: false, newValues: $log->new_values),
             'ip_address' => $log->ip_address,
             'user_agent' => $log->user_agent,
             'created_at' => $log->created_at?->toIso8601String(),
@@ -151,7 +146,7 @@ class AuditLogsController extends Controller
                 'action' => $auditLog->action,
                 'entity_type' => $auditLog->entity_type,
                 'entity_id' => $auditLog->entity_id,
-                'entity_url' => $this->resolveEntityUrl($auditLog->entity_type, $auditLog->entity_id, verifyExists: true),
+                'entity_url' => $this->resolveEntityUrl($auditLog->entity_type, $auditLog->entity_id, verifyExists: true, newValues: $auditLog->new_values),
                 'old_values' => $auditLog->old_values,
                 'new_values' => $auditLog->new_values,
                 'ip_address' => $auditLog->ip_address,
@@ -167,8 +162,27 @@ class AuditLogsController extends Controller
         ]);
     }
 
-    private function resolveEntityUrl(?string $entityType, ?int $entityId, bool $verifyExists): ?string
+    /**
+     * @param  array<string, mixed>|null  $newValues
+     */
+    private function resolveEntityUrl(?string $entityType, ?int $entityId, bool $verifyExists, ?array $newValues = null): ?string
     {
+        if ($entityType === 'risk_assessments') {
+            $findingId = is_array($newValues) && isset($newValues['finding_id'])
+                ? (int) $newValues['finding_id']
+                : ($entityId ? (int) DB::table('risk_assessments')->where('id', $entityId)->value('finding_id') : 0);
+
+            if ($findingId <= 0) {
+                return null;
+            }
+
+            if ($verifyExists && ! DB::table('threat_findings')->where('id', $findingId)->exists()) {
+                return null;
+            }
+
+            return route('threats.findings.show', $findingId);
+        }
+
         if (! $entityType || ! $entityId || ! isset(self::ENTITY_ROUTES[$entityType])) {
             return null;
         }
