@@ -305,15 +305,10 @@
                         {#each incidents.data as inc (inc.id)}
                             <tr>
                                 <td
-                                    class="font-mono text-xs font-semibold text-primary"
+                                    class="font-mono text-xs font-semibold text-foreground"
                                     data-label="Incident #"
                                 >
-                                    <Link
-                                        href={show(inc.id)}
-                                        class="hover:underline"
-                                    >
-                                        {inc.incident_number}
-                                    </Link>
+                                    {inc.incident_number}
                                 </td>
                                 <td
                                     class="max-w-[280px] truncate font-medium text-foreground"

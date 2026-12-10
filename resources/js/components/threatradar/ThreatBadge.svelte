@@ -21,49 +21,49 @@
 
     const variantStyles: Record<BadgeType, { container: string; dot: string }> = {
         critical: {
-            container: 'bg-[#F43F5E]/12 text-[#BE123C] dark:text-[#FDA4AF] border-[#F43F5E]/30',
+            container: 'text-[#BE123C] dark:text-[#FDA4AF]',
             dot: 'bg-[#F43F5E]',
         },
         high: {
-            container: 'bg-[#FB923C]/12 text-[#C2410C] dark:text-[#FDBA74] border-[#FB923C]/30',
+            container: 'text-[#C2410C] dark:text-[#FDBA74]',
             dot: 'bg-[#FB923C]',
         },
         medium: {
-            container: 'bg-[#FBBF24]/15 text-[#A16207] dark:text-[#FDE68A] border-[#FBBF24]/35',
+            container: 'text-[#A16207] dark:text-[#FDE68A]',
             dot: 'bg-[#FBBF24]',
         },
         low: {
-            container: 'bg-[#38BDF8]/12 text-[#0369A1] dark:text-[#7DD3FC] border-[#38BDF8]/30',
+            container: 'text-[#0369A1] dark:text-[#7DD3FC]',
             dot: 'bg-[#38BDF8]',
         },
         active: {
-            container: 'bg-[#34D399]/14 text-[#047857] dark:text-[#6EE7B7] border-[#34D399]/35',
+            container: 'text-[#047857] dark:text-[#6EE7B7]',
             dot: 'bg-[#34D399]',
         },
         planned: {
-            container: 'bg-muted text-muted-foreground border-border',
+            container: 'text-muted-foreground',
             dot: 'bg-[#6B7280]',
         },
         system: {
-            container: 'bg-[#38BDF8]/12 text-[#0369A1] dark:text-[#BAE6FD] border-[#38BDF8]/30',
+            container: 'text-[#0369A1] dark:text-[#BAE6FD]',
             dot: 'bg-[#38BDF8]',
         },
         default: {
-            container: 'bg-muted text-secondary-foreground border-border',
+            container: 'text-secondary-foreground',
             dot: 'bg-[#98A2B3]',
         },
     };
 
     const sizeStyles = {
-        sm: 'text-[11px] px-2 py-0.5 gap-1.5',
-        md: 'text-xs px-2.5 py-0.5 gap-1.5',
-        lg: 'text-xs px-3 py-1 gap-2',
+        sm: 'text-[11px] gap-1.5',
+        md: 'text-xs gap-1.5',
+        lg: 'text-xs gap-2',
     };
 </script>
 
 <span
     class={cn(
-        'inline-flex items-center rounded-md font-mono font-medium uppercase tracking-wider border whitespace-nowrap',
+        'inline-flex items-center font-mono font-semibold uppercase tracking-wider whitespace-nowrap select-none',
         variantStyles[variant]?.container ?? variantStyles.default.container,
         sizeStyles[size] ?? sizeStyles.md,
         className,

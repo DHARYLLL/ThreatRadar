@@ -272,15 +272,10 @@
                         {#each assets.data as a (a.id)}
                             <tr>
                                 <td
-                                    class="font-mono text-xs font-semibold text-primary"
+                                    class="font-mono text-xs font-semibold text-foreground"
                                     data-label="Tag"
                                 >
-                                    <Link
-                                        href={show(a.id)}
-                                        class="hover:underline"
-                                    >
-                                        {a.asset_tag || `WEB-${a.id}`}
-                                    </Link>
+                                    {a.asset_tag || `WEB-${a.id}`}
                                 </td>
                                 <td data-label="Website">
                                     <div class="font-medium text-foreground">

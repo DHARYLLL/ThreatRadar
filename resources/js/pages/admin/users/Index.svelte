@@ -274,9 +274,9 @@
                             <tr>
                                 <td data-label="Operator">
                                     <div class="flex items-center gap-2">
-                                        <Link href={show(item.id)} class="font-semibold text-foreground hover:text-primary transition-colors">
+                                        <span class="font-semibold text-foreground">
                                             {item.name}
-                                        </Link>
+                                        </span>
                                         {#if item.id === currentUserId}
                                             <ThreatBadge variant="system" size="sm">You</ThreatBadge>
                                         {/if}
@@ -306,8 +306,8 @@
                                             <span class="text-[var(--tr-signal-medium)]">Unverified</span>
                                         {/if}
                                         {#if item.two_factor_enabled}
-                                            <span class="rounded border border-primary/30 bg-primary/10 px-1.5 py-0.5 font-mono text-[10px] text-primary">
-                                                2FA ON
+                                            <span class="font-mono text-[11px] font-medium text-primary">
+                                                · 2FA ON
                                             </span>
                                         {/if}
                                     </div>

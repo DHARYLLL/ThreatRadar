@@ -488,13 +488,8 @@
                     <tbody>
                         {#each findings.data as finding}
                             <tr>
-                                <td data-label="Finding #">
-                                    <Link
-                                        href={show(finding.id)}
-                                        class="font-mono text-xs font-semibold text-primary hover:underline"
-                                    >
-                                        {finding.finding_number}
-                                    </Link>
+                                <td data-label="Finding #" class="font-mono text-xs font-semibold text-foreground">
+                                    {finding.finding_number}
                                 </td>
                                 <td
                                     data-label="Title"

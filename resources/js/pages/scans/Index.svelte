@@ -413,13 +413,8 @@
                     <tbody>
                         {#each scans.data as item (item.id)}
                             <tr>
-                                <td data-label="Scan #">
-                                    <Link
-                                        href={show({ scan: item.id })}
-                                        class="font-mono text-xs font-semibold text-primary hover:underline"
-                                    >
-                                        {item.scan_number}
-                                    </Link>
+                                <td data-label="Scan #" class="font-mono text-xs font-semibold text-foreground">
+                                    {item.scan_number}
                                 </td>
                                 <td data-label="Website / Domain">
                                     <div class="font-medium text-foreground">

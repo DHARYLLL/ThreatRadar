@@ -182,13 +182,7 @@
                         {#each users as u (u.id)}
                             <tr>
                                 <td data-label="Operator">
-                                    {#if can(userPermissions, 'users.manage')}
-                                        <Link href={showUser(u.id)} class="font-medium text-primary hover:underline">
-                                            {u.name}
-                                        </Link>
-                                    {:else}
-                                        <span class="font-medium text-foreground">{u.name}</span>
-                                    {/if}
+                                    <span class="font-medium text-foreground">{u.name}</span>
                                 </td>
                                 <td data-label="Email" class="font-mono text-xs text-muted-foreground">{u.email}</td>
                                 <td data-label="Account Status">

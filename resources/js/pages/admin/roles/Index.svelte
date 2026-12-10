@@ -133,9 +133,9 @@
                         {#each roles as role (role.id)}
                             <tr>
                                 <td data-label="Role">
-                                    <Link href={show(role.id)} class="font-semibold text-foreground hover:text-primary transition-colors">
+                                    <div class="font-semibold text-foreground">
                                         {formatRoleName(role.name)}
-                                    </Link>
+                                    </div>
                                     <div class="font-mono text-[11px] text-muted-foreground">{role.name}</div>
                                     {#if role.description}
                                         <p class="mt-0.5 max-w-md text-xs text-muted-foreground">{role.description}</p>
@@ -153,9 +153,9 @@
                                     {role.permissions_count} / {totalPermissions}
                                 </td>
                                 <td data-label="Module Coverage">
-                                    <div class="flex flex-wrap gap-1 max-w-xs">
+                                    <div class="flex flex-wrap gap-x-2.5 gap-y-1 max-w-xs">
                                         {#each role.modules as mod (mod)}
-                                            <span class="rounded border border-border bg-[var(--tr-surface-subtle)] px-1.5 py-0.5 font-mono text-[10px] uppercase text-secondary-foreground">
+                                            <span class="font-mono text-[11px] uppercase text-secondary-foreground">
                                                 {mod}
                                             </span>
                                         {/each}

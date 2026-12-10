@@ -611,10 +611,8 @@
                             <tbody>
                                 {#each records.data as row (row.id)}
                                     <tr>
-                                        <td data-label="Scan #">
-                                            <Link href={showScan(row.id)} class="font-mono text-xs font-semibold text-primary hover:underline">
-                                                {row.scan_number}
-                                            </Link>
+                                        <td data-label="Scan #" class="font-mono text-xs font-semibold text-foreground">
+                                            {row.scan_number}
                                         </td>
                                         <td data-label="Domain / URL">
                                             <div class="font-medium text-foreground">{row.domain}</div>
@@ -651,10 +649,8 @@
                             <tbody>
                                 {#each records.data as row (row.id)}
                                     <tr>
-                                        <td data-label="Finding #">
-                                            <Link href={showFinding(row.id)} class="font-mono text-xs font-semibold text-primary hover:underline">
-                                                {row.finding_number}
-                                            </Link>
+                                        <td data-label="Finding #" class="font-mono text-xs font-semibold text-foreground">
+                                            {row.finding_number}
                                         </td>
                                         <td data-label="Title" class="max-w-md truncate font-medium text-foreground">{row.title}</td>
                                         <td data-label="Category" class="text-xs text-foreground">{row.category_name ?? '—'}</td>
@@ -688,10 +684,8 @@
                             <tbody>
                                 {#each records.data as row (row.id)}
                                     <tr>
-                                        <td data-label="Incident #">
-                                            <Link href={showIncident(row.id)} class="font-mono text-xs font-semibold text-primary hover:underline">
-                                                {row.incident_number}
-                                            </Link>
+                                        <td data-label="Incident #" class="font-mono text-xs font-semibold text-foreground">
+                                            {row.incident_number}
                                         </td>
                                         <td data-label="Title" class="max-w-md truncate font-medium text-foreground">{row.title}</td>
                                         <td data-label="Severity">
@@ -724,9 +718,9 @@
                                 {#each records.data as row (row.id)}
                                     <tr>
                                         <td data-label="Tag / Name">
-                                            <Link href={showAsset(row.id)} class="font-medium text-primary hover:underline">
+                                            <div class="font-medium text-foreground">
                                                 {row.name}
-                                            </Link>
+                                            </div>
                                             <div class="font-mono text-[11px] text-muted-foreground">{row.asset_tag ?? 'No Tag'}</div>
                                         </td>
                                         <td data-label="Type" class="text-xs text-foreground">{row.asset_type_name ?? '—'}</td>
