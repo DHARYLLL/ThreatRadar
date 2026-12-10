@@ -117,29 +117,6 @@ test('public quick scan returns flash summary for guest visitors and blocks ssrf
         });
 });
 
-test('authenticated user can escalate a completed url scan into an incident', function () {
-    Http::fake([
-        'http://phish-login.top/*' => Http::response('<html><input type="password"></html>', 200),
-    ]);
-
-    $user = User::factory()->withRole('security_analyst')->create();
-
-    $this->actingAs($user)->post(route('scans.store'), [
-        'url' => 'http://phish-login.top/signin',
-        'criticality' => 'critical',
-    ]);
-
-    $scan = UrlScan::latest('id')->firstOrFail();
-
-    $response = $this->actingAs($user)->post(route('scans.escalate', $scan));
-
-    $response->assertRedirect();
-    $this->assertDatabaseHas('incidents', [
-        'created_by' => $user->id,
-        'status' => 'open',
-    ]);
-});
-
 test('scanner skips existing asset tags when prior assets were deleted', function () {
     Http::fake([
         'https://gap-collision-check.example/*' => Http::response('<html>OK</html>', 200),

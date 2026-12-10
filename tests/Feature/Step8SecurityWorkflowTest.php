@@ -109,7 +109,7 @@ test('virustotal timeout and rate limit fallback gracefully without failing pass
         ->and($scan429->scan_summary['virustotal']['note'] ?? '')->toContain('429');
 });
 
-test('end-to-end soc workflow links scan, inline risk reassessment, incident response, report export, and audit trail', function () {
+test('end-to-end detection workflow links scan, inline triage, risk reassessment, report export, and audit trail', function () {
     config(['services.virustotal.key' => 'vt-test-key-e2e']);
 
     $analyst = User::factory()->withRole('security_analyst')->create();
@@ -157,15 +157,11 @@ test('end-to-end soc workflow links scan, inline risk reassessment, incident res
         'justification' => 'Confirmed active credential phishing target.',
     ])->assertRedirect(route('threats.findings.show', $finding->id));
 
-    // 3. Analyst escalates scan into an incident and logs containment action end-to-end
-    $this->actingAs($analyst)->post(route('scans.escalate', $scan->id))->assertRedirect();
-    $incidentId = DB::table('incidents')->latest('id')->value('id');
-    expect($incidentId)->not->toBeNull();
-
-    $this->actingAs($analyst)->post(route('operations.incidents.actions.store', $incidentId), [
-        'action_type' => 'containment',
-        'description' => 'Blocked deceptive domain at perimeter DNS sinkhole.',
-    ])->assertSessionHas('success');
+    // 3. Analyst performs inline triage on the finding
+    $this->actingAs($analyst)->put(route('threats.findings.update', $finding->id), [
+        'severity' => 'critical',
+        'status' => 'confirmed',
+    ])->assertRedirect(route('threats.findings.show', $finding->id));
 
     // 4. Auditor views reports, exports CSV, and inspects Audit Logs
     $this->actingAs($auditor)->get(route('reports.index', ['dataset' => 'scans']))->assertOk();
@@ -175,8 +171,7 @@ test('end-to-end soc workflow links scan, inline risk reassessment, incident res
     foreach ([
         'url_scan.completed',
         'risk_assessment.created',
-        'scan.escalated',
-        'incident.action_logged',
+        'finding.updated',
         'report.exported',
     ] as $expectedAction) {
         $this->assertDatabaseHas('audit_logs', ['action' => $expectedAction]);

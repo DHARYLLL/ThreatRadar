@@ -103,46 +103,29 @@ test('backend routes enforce module permissions across administrator, security_a
         'completed_at' => now(),
     ]);
 
-    $incidentId = DB::table('incidents')->insertGetId([
-        'incident_number' => 'INC-RBAC-'.uniqid(),
-        'created_by' => $seedActor->id,
-        'title' => 'RBAC Incident',
-        'description' => 'Testing operator permissions',
-        'severity' => 'high',
-        'status' => 'open',
-        'detected_at' => now(),
-        'created_at' => now(),
-        'updated_at' => now(),
-    ]);
-
-    // 1. Auditor: read-only workspace visibility + reports + audit logs; no writes, integrations, or user/role admin
+    // 1. Auditor: read-only workspace visibility + reports + audit logs; no writes or user/role admin
     $auditor = User::factory()->withRole('auditor')->create();
     $this->actingAs($auditor)->get(route('dashboard'))->assertOk();
     $this->actingAs($auditor)->get(route('scans.index'))->assertOk();
     $this->actingAs($auditor)->get(route('threats.findings.index'))->assertOk();
-    $this->actingAs($auditor)->get(route('operations.incidents.index'))->assertOk();
     $this->actingAs($auditor)->get(route('operations.assets.index'))->assertOk();
     $this->actingAs($auditor)->get(route('reports.index'))->assertOk();
     $this->actingAs($auditor)->get(route('admin.audit-logs.index'))->assertOk();
 
     $this->actingAs($auditor)->post(route('scans.store'), ['url' => 'https://example.com'])->assertForbidden();
-    $this->actingAs($auditor)->get(route('threats.findings.edit', $finding->id))->assertForbidden();
+    $this->actingAs($auditor)->put(route('threats.findings.update', $finding->id), [
+        'severity' => 'high',
+        'status' => 'confirmed',
+    ])->assertForbidden();
     $this->actingAs($auditor)->post(route('threats.findings.risk.store', $finding->id), [
         'likelihood' => 3,
         'impact' => 3,
         'asset_criticality' => 3,
     ])->assertForbidden();
-    $this->actingAs($auditor)->post(route('scans.escalate', $scan->id))->assertForbidden();
-    $this->actingAs($auditor)->get(route('operations.incidents.create'))->assertForbidden();
-    $this->actingAs($auditor)->post(route('operations.incidents.actions.store', $incidentId), [
-        'action_type' => 'note',
-        'description' => 'Should be forbidden',
-    ])->assertForbidden();
-    $this->actingAs($auditor)->get(route('operations.assets.create'))->assertForbidden();
     $this->actingAs($auditor)->get(route('admin.users.index'))->assertForbidden();
     $this->actingAs($auditor)->get(route('admin.roles.index'))->assertForbidden();
 
-    // 2. Security Analyst: full operational lifecycle (scans, findings, inline risk, escalation, incidents, websites, reports)
+    // 2. Security Analyst: detection & monitoring lifecycle (scans, findings triage, inline risk, monitored websites, reports)
     //    Forbidden: audit logs, user/role administration
     $analyst = User::factory()->withRole('security_analyst')->create();
     Http::fake([
@@ -150,19 +133,16 @@ test('backend routes enforce module permissions across administrator, security_a
     ]);
 
     $this->actingAs($analyst)->post(route('scans.store'), ['url' => 'https://analyst-scan.example.com'])->assertRedirect();
-    $this->actingAs($analyst)->get(route('threats.findings.edit', $finding->id))->assertOk();
+    $this->actingAs($analyst)->put(route('threats.findings.update', $finding->id), [
+        'severity' => 'critical',
+        'status' => 'confirmed',
+    ])->assertRedirect();
     $this->actingAs($analyst)->post(route('threats.findings.risk.store', $finding->id), [
         'likelihood' => 4,
         'impact' => 4,
         'asset_criticality' => 4,
     ])->assertRedirect();
-    $this->actingAs($analyst)->post(route('scans.escalate', $scan->id))->assertRedirect();
-    $this->actingAs($analyst)->get(route('operations.incidents.edit', $incidentId))->assertOk();
-    $this->actingAs($analyst)->post(route('operations.incidents.actions.store', $incidentId), [
-        'action_type' => 'containment',
-        'description' => 'Contained malicious portal access',
-    ])->assertSessionHas('success');
-    $this->actingAs($analyst)->get(route('operations.assets.create'))->assertOk();
+    $this->actingAs($analyst)->get(route('operations.assets.index'))->assertOk();
     $this->actingAs($analyst)->get(route('reports.index'))->assertOk();
 
     $this->actingAs($analyst)->get(route('admin.audit-logs.index'))->assertForbidden();

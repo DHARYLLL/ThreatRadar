@@ -58,19 +58,6 @@ test('authorized users can view live filtered reports across datasets while unau
         'detected_at' => now(),
     ]);
 
-    DB::table('incidents')->insert([
-        'incident_number' => 'INC-RPT-'.uniqid(),
-        'created_by' => $auditor->id,
-        'title' => 'Resolved Report Incident',
-        'description' => 'Resolved in 4 hours',
-        'severity' => 'high',
-        'status' => 'resolved',
-        'detected_at' => now()->subHours(4),
-        'resolved_at' => now(),
-        'created_at' => now(),
-        'updated_at' => now(),
-    ]);
-
     // User without reports.view gets 403
     $this->actingAs($noReportUser)->get(route('reports.index'))->assertForbidden();
 
@@ -81,10 +68,9 @@ test('authorized users can view live filtered reports across datasets while unau
             ->component('reports/Index')
             ->where('filters.dataset', 'overview')
             ->where('overview.kpis.total_scans', fn ($val): bool => $val >= 1)
-            ->where('overview.kpis.mttr_hours', fn ($val): bool => $val !== null)
         );
 
-    foreach (['scans', 'findings', 'incidents', 'assets'] as $dataset) {
+    foreach (['scans', 'findings', 'assets'] as $dataset) {
         $this->actingAs($auditor)->get(route('reports.index', ['dataset' => $dataset]))
             ->assertOk()
             ->assertInertia(fn ($page) => $page

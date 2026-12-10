@@ -3,7 +3,6 @@
 use App\Models\AuditLog;
 use App\Models\ThreatCategory;
 use App\Models\ThreatFinding;
-use App\Models\UrlScan;
 use App\Models\User;
 use App\Services\Audit\AuditLogger;
 use Database\Seeders\PermissionSeeder;
@@ -135,25 +134,16 @@ test('findings update, inline risk reassessment, scan escalation, and auth event
         'user_id' => $analyst->id,
     ]);
 
-    // 3. Scan escalation writes scan.escalated
-    $scan = UrlScan::create([
-        'submitted_by_user_id' => $analyst->id,
-        'submitted_url' => 'https://audit-scan.example.test',
-        'normalized_url' => 'https://audit-scan.example.test/',
-        'domain' => 'audit-scan.example.test',
-        'status' => 'completed',
-        'verdict' => 'high',
-        'risk_score' => 72.0,
-        'findings_count' => 1,
-        'completed_at' => now(),
-    ]);
-
-    $this->actingAs($analyst)->post(route('scans.escalate', $scan->id))->assertRedirect();
+    // 3. Inline finding triage writes finding.updated
+    $this->actingAs($analyst)->put(route('threats.findings.update', $finding->id), [
+        'severity' => 'critical',
+        'status' => 'confirmed',
+    ])->assertRedirect();
 
     $this->assertDatabaseHas('audit_logs', [
-        'action' => 'scan.escalated',
-        'entity_type' => 'url_scans',
-        'entity_id' => $scan->id,
+        'action' => 'finding.updated',
+        'entity_type' => 'threat_findings',
+        'entity_id' => $finding->id,
         'user_id' => $analyst->id,
     ]);
 
