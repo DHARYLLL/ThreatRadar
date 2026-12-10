@@ -20,19 +20,22 @@
 </script>
 
 <script lang="ts">
-    import { Link, page } from '@inertiajs/svelte';
+    import { Link, page, router } from '@inertiajs/svelte';
     import ArrowLeft from '@lucide/svelte/icons/arrow-left';
     import Pencil from '@lucide/svelte/icons/pencil';
+    import RefreshCw from '@lucide/svelte/icons/refresh-cw';
     import AppHead from '@/components/AppHead.svelte';
     import BentoTile from '@/components/threatradar/BentoTile.svelte';
     import ThreatBadge from '@/components/threatradar/ThreatBadge.svelte';
     import { Button } from '@/components/ui/button';
     import { can } from '@/lib/permissions';
     import { edit } from '@/routes/operations/assets';
-    import { show as showScan } from '@/routes/scans';
+    import { show as showScan, store as storeScan } from '@/routes/scans';
     import { show as showFinding } from '@/routes/threats/findings';
 
     const userPermissions = $derived(page.props.auth?.permissions ?? []);
+    const canRunScans = $derived(can(userPermissions, 'scans.run'));
+    let isRescanning = $state(false);
 
     interface AssetDetail {
         id: number;
@@ -96,6 +99,25 @@
                   minute: '2-digit',
               });
     }
+
+    function handleRescan() {
+        const targetUrl = asset.url || (asset.hostname ? `https://${asset.hostname}` : '');
+        if (!targetUrl || isRescanning) return;
+        isRescanning = true;
+        router.post(
+            storeScan.url(),
+            {
+                url: targetUrl,
+                criticality: asset.criticality,
+                notes: `Re-scan triggered from Monitored Websites (${asset.asset_tag || `WEB-${asset.id}`})`,
+            },
+            {
+                onFinish: () => {
+                    isRescanning = false;
+                },
+            },
+        );
+    }
 </script>
 
 <AppHead title={`${asset.asset_tag || `WEB-${asset.id}`} · ${asset.name}`} />
@@ -124,6 +146,12 @@
                     <span>Back to Websites</span>
                 </Button>
             </Link>
+            {#if canRunScans && (asset.url || asset.hostname)}
+                <Button variant="outline" size="sm" onclick={handleRescan} disabled={isRescanning}>
+                    <RefreshCw class="size-3.5 {isRescanning ? 'animate-spin' : ''}" />
+                    <span>{isRescanning ? 'Scanning...' : 'Re-scan Now'}</span>
+                </Button>
+            {/if}
             {#if can(userPermissions, 'assets.manage')}
                 <Link href={edit(asset.id)}>
                     <Button size="sm">

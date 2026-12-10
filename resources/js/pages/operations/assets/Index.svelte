@@ -18,7 +18,7 @@
 <script lang="ts">
     import { Link, page, router } from "@inertiajs/svelte";
     import Globe from "@lucide/svelte/icons/globe";
-    import Plus from "@lucide/svelte/icons/plus";
+    import RefreshCw from "@lucide/svelte/icons/refresh-cw";
     import AppHead from "@/components/AppHead.svelte";
     import EmptyState from "@/components/threatradar/EmptyState.svelte";
     import FilterBar from "@/components/threatradar/FilterBar.svelte";
@@ -37,9 +37,31 @@
     } from "@/components/ui/select";
     import { can } from "@/lib/permissions";
     import { debounce } from "@/lib/utils";
-    import { create, show } from "@/routes/operations/assets";
+    import { show } from "@/routes/operations/assets";
+    import { index as scansIndex, store as storeScan } from "@/routes/scans";
 
     const userPermissions = $derived(page.props.auth?.permissions ?? []);
+    const canRunScans = $derived(can(userPermissions, "scans.run"));
+    let rescanningId = $state<number | null>(null);
+
+    function rescanWebsite(asset: WebsiteAssetItem) {
+        const targetUrl = asset.url || (asset.hostname ? `https://${asset.hostname}` : "");
+        if (!targetUrl || rescanningId !== null) return;
+        rescanningId = asset.id;
+        router.post(
+            storeScan.url(),
+            {
+                url: targetUrl,
+                criticality: asset.criticality,
+                notes: `Re-scan triggered from Monitored Websites (${asset.asset_tag || `WEB-${asset.id}`})`,
+            },
+            {
+                onFinish: () => {
+                    rescanningId = null;
+                },
+            },
+        );
+    }
 
     interface WebsiteAssetItem {
         id: number;
@@ -145,19 +167,8 @@
 <div class="tr-page">
     <PageHeader
         title="Monitored Websites"
-        description="Auto-registered and managed website targets with business criticality, ownership, scan history, and finding telemetry"
-    >
-        {#snippet actions()}
-            {#if can(userPermissions, "assets.manage")}
-                <Link href={create()}>
-                    <Button size="sm">
-                        <Plus class="size-3.5" />
-                        <span>Add Website</span>
-                    </Button>
-                </Link>
-            {/if}
-        {/snippet}
-    </PageHeader>
+        description="Auto-populated domain watchlist with business criticality, ownership, scan history, and one-click re-scanning"
+    />
 
     <!-- KPI Summary Rail -->
     <div
@@ -322,14 +333,27 @@
                                     {a.scans_count} scan(s) · {a.findings_count} finding(s)
                                 </td>
                                 <td class="text-right" data-label="Actions">
-                                    <Link href={show(a.id)}>
-                                        <Button
-                                            variant="ghost"
-                                            size="sm"
-                                            class="text-primary hover:text-primary"
-                                            >Inspect</Button
-                                        >
-                                    </Link>
+                                    <div class="inline-flex items-center justify-end gap-1">
+                                        {#if canRunScans && (a.url || a.hostname)}
+                                            <Button
+                                                variant="outline"
+                                                size="sm"
+                                                disabled={rescanningId !== null}
+                                                onclick={() => rescanWebsite(a)}
+                                            >
+                                                <RefreshCw class="size-3.5 {rescanningId === a.id ? 'animate-spin' : ''}" />
+                                                <span>{rescanningId === a.id ? "Scanning..." : "Re-scan"}</span>
+                                            </Button>
+                                        {/if}
+                                        <Link href={show(a.id)}>
+                                            <Button
+                                                variant="ghost"
+                                                size="sm"
+                                                class="text-primary hover:text-primary"
+                                                >Inspect</Button
+                                            >
+                                        </Link>
+                                    </div>
                                 </td>
                             </tr>
                         {/each}
@@ -350,15 +374,15 @@
                 title="No monitored websites found"
                 description={search || criticality || status
                     ? "Try adjusting your search or filter criteria."
-                    : "Scan a website URL or register a target website to track criticality and threat findings."}
+                    : "Scan a website URL in the Link Scanner to automatically populate your monitored domain watchlist."}
             >
                 {#snippet icon()}
                     <Globe class="size-5 text-primary" />
                 {/snippet}
                 {#snippet action()}
-                    {#if can(userPermissions, "assets.manage")}
-                        <Link href={create()}>
-                            <Button size="sm">Add Website</Button>
+                    {#if canRunScans}
+                        <Link href={scansIndex()}>
+                            <Button size="sm">Go to Link Scanner</Button>
                         </Link>
                     {/if}
                 {/snippet}
