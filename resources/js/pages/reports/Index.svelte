@@ -31,7 +31,6 @@
     import { csv as exportCsv, pdf as exportPdf } from '@/routes/reports/export';
     import { show as showScan } from '@/routes/scans';
     import { show as showFinding } from '@/routes/threats/findings';
-    import { show as showIncident } from '@/routes/operations/incidents';
     import { show as showAsset } from '@/routes/operations/assets';
 
     interface OverviewData {
@@ -40,16 +39,12 @@
             total_findings: number;
             critical_high_findings: number;
             average_risk_score: number | null;
-            active_incidents: number;
-            resolved_incidents: number;
-            mttr_hours: number | null;
             monitored_assets: number;
         };
         scans_by_verdict: Record<string, number>;
         findings_by_severity: Record<string, number>;
         findings_by_category: Array<{ name: string; total: number }>;
         risk_by_level: Record<string, number>;
-        incidents_by_status: Record<string, number>;
         top_domains: Array<{
             domain: string;
             scans_count: number;
@@ -116,8 +111,7 @@
         { id: 'overview', label: 'Executive Overview' },
         { id: 'scans', label: 'URL Scans' },
         { id: 'findings', label: 'Threat Findings' },
-        { id: 'incidents', label: 'Incidents' },
-        { id: 'assets', label: 'Monitored Assets' },
+        { id: 'assets', label: 'Monitored Websites' },
     ];
 
     function buildParams(): Record<string, string> {
@@ -243,7 +237,7 @@
 <div class="tr-page">
     <PageHeader
         title="Security Reports & Analytics"
-        description="Operational and executive reporting derived live from PostgreSQL scan telemetry, findings, risk assessments, incidents, and assets."
+        description="Operational and executive reporting derived live from PostgreSQL scan telemetry, findings, risk assessments, and monitored websites."
     >
         {#snippet actions()}
             {#if canExport}
@@ -383,22 +377,6 @@
                             </SelectContent>
                         </Select>
                     </div>
-                {:else if dataset === 'incidents'}
-                    <div class="md:col-span-3 space-y-1.5">
-                        <Label class="text-xs font-medium text-muted-foreground">Incident Status</Label>
-                        <Select type="single" bind:value={status}>
-                            <SelectTrigger class="w-full">{status ? formatStatus(status) : 'All Statuses'}</SelectTrigger>
-                            <SelectContent>
-                                <SelectItem value="">All Statuses</SelectItem>
-                                <SelectItem value="open">Open</SelectItem>
-                                <SelectItem value="investigating">Investigating</SelectItem>
-                                <SelectItem value="contained">Contained</SelectItem>
-                                <SelectItem value="remediating">Remediating</SelectItem>
-                                <SelectItem value="resolved">Resolved</SelectItem>
-                                <SelectItem value="closed">Closed</SelectItem>
-                            </SelectContent>
-                        </Select>
-                    </div>
                 {/if}
             {/if}
 
@@ -408,8 +386,8 @@
         </div>
     </FilterBar>
 
-    <!-- 6-Metric Live KPI Rail -->
-    <section aria-label="Report summary KPIs" class="tr-panel grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 divide-y md:divide-y-0 md:divide-x divide-border overflow-clip">
+    <!-- 5-Metric Live KPI Rail -->
+    <section aria-label="Report summary KPIs" class="tr-panel grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5 divide-y md:divide-y-0 md:divide-x divide-border overflow-clip">
         <div class="p-4 space-y-0.5">
             <div class="text-xs font-medium text-muted-foreground">Website Scans</div>
             <div class="tr-kpi-value text-2xl text-foreground">{overview.kpis.total_scans}</div>
@@ -429,15 +407,9 @@
             </div>
         </div>
         <div class="p-4 space-y-0.5">
-            <div class="text-xs font-medium text-muted-foreground">Active / Resolved Inc.</div>
-            <div class="tr-kpi-value text-2xl {overview.kpis.active_incidents > 0 ? 'text-[var(--tr-signal-high)]' : 'text-foreground'}">
-                {overview.kpis.active_incidents} / {overview.kpis.resolved_incidents}
-            </div>
-        </div>
-        <div class="p-4 space-y-0.5">
-            <div class="text-xs font-medium text-muted-foreground">MTTR / Assets</div>
+            <div class="text-xs font-medium text-muted-foreground">Monitored Websites</div>
             <div class="tr-kpi-value text-2xl text-foreground">
-                {overview.kpis.mttr_hours !== null ? `${overview.kpis.mttr_hours}h` : '—'} · {overview.kpis.monitored_assets}
+                {overview.kpis.monitored_assets}
             </div>
         </div>
     </section>
@@ -495,7 +467,7 @@
 
             <BentoTile
                 title="Category Coverage"
-                class="col-span-12 md:col-span-6 lg:col-span-4"
+                class="col-span-12 md:col-span-6 lg:col-span-7"
                 bodyClass="p-5 space-y-3.5"
             >
                 {#each overview.findings_by_category as cat, idx (cat.name)}
@@ -513,21 +485,6 @@
                         </div>
                     </div>
                 {/each}
-            </BentoTile>
-
-            <BentoTile
-                title="Incident Lifecycle"
-                class="col-span-12 md:col-span-6 lg:col-span-3"
-                bodyClass="p-0"
-            >
-                <div class="divide-y divide-border">
-                    {#each Object.entries(overview.incidents_by_status) as [st, cnt] (st)}
-                        <div class="px-5 py-3 flex items-center justify-between text-xs">
-                            <span class="capitalize text-muted-foreground">{st}</span>
-                            <span class="font-mono font-semibold text-foreground tr-tabular">{cnt}</span>
-                        </div>
-                    {/each}
-                </div>
             </BentoTile>
         </div>
 
@@ -662,39 +619,6 @@
                                         </td>
                                         <td data-label="Status" class="text-xs text-muted-foreground">{formatStatus(row.status)}</td>
                                         <td data-label="Detected" class="text-xs text-muted-foreground tr-tabular">{formatDate(row.detected_at)}</td>
-                                    </tr>
-                                {/each}
-                            </tbody>
-                        </table>
-                    </ResponsiveTable>
-                {:else if loadedDataset === 'incidents'}
-                    <ResponsiveTable label="Security Incidents Report">
-                        <table>
-                            <thead>
-                                <tr>
-                                    <th>Incident #</th>
-                                    <th>Title</th>
-                                    <th>Severity</th>
-                                    <th>Status</th>
-                                    <th>Findings</th>
-                                    <th>Detected</th>
-                                    <th>Resolved</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                {#each records.data as row (row.id)}
-                                    <tr>
-                                        <td data-label="Incident #" class="font-mono text-xs font-semibold text-foreground">
-                                            {row.incident_number}
-                                        </td>
-                                        <td data-label="Title" class="max-w-md truncate font-medium text-foreground">{row.title}</td>
-                                        <td data-label="Severity">
-                                            <ThreatBadge variant={badgeVariant(row.severity)} size="sm">{row.severity}</ThreatBadge>
-                                        </td>
-                                        <td data-label="Status" class="text-xs text-foreground">{formatStatus(row.status)}</td>
-                                        <td data-label="Findings" class="font-mono text-xs tr-tabular">{row.findings_count}</td>
-                                        <td data-label="Detected" class="text-xs text-muted-foreground tr-tabular">{formatDate(row.detected_at)}</td>
-                                        <td data-label="Resolved" class="text-xs text-muted-foreground tr-tabular">{formatDate(row.resolved_at)}</td>
                                     </tr>
                                 {/each}
                             </tbody>

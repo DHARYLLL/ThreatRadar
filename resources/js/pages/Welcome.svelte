@@ -142,7 +142,7 @@
     ];
 
     const riskTiers = [
-        { tier: 'Critical', range: '80.00 - 100.00', bar: '100%', color: '#F43F5E', desc: 'Immediate incident escalation and containment.' },
+        { tier: 'Critical', range: '80.00 - 100.00', bar: '100%', color: '#F43F5E', desc: 'Immediate investigation and priority remediation.' },
         { tier: 'High', range: '60.00 - 79.99', bar: '76%', color: '#FB923C', desc: 'Priority analyst triage and remediation tracking.' },
         { tier: 'Medium', range: '40.00 - 59.99', bar: '52%', color: '#FBBF24', desc: 'Scheduled hardening and configuration review.' },
         { tier: 'Low', range: '0.00 - 39.99', bar: '28%', color: '#38BDF8', desc: 'Informational baseline monitoring.' },
@@ -557,7 +557,7 @@
                                 Detected Threat Findings ({guestFindings.length})
                             </h3>
                             <span class="text-xs text-muted-foreground">
-                                Sign in to save scan history, inspect raw JSONB telemetry, or escalate to an incident.
+                                Sign in to save scan history, inspect raw JSONB telemetry, or triage threat findings.
                             </span>
                         </div>
 
@@ -718,7 +718,7 @@
                         Authorized Security Operations Workspace
                     </h2>
                     <p class="text-sm text-muted-foreground">
-                        Sign in to view full scan history, inspect raw JSONB telemetry, triage threat findings, and manage escalated incidents.
+                        Sign in to view full scan history, inspect raw JSONB telemetry, triage threat findings, and export live reports.
                     </p>
                 </div>
                 <div class="flex shrink-0 flex-wrap items-center gap-2.5">

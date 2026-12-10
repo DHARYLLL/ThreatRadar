@@ -159,7 +159,7 @@
 <div class="tr-page">
     <PageHeader
         title="Audit Logs"
-        description="Append-only operational accountability trail across scans, triage decisions, incident response, authentication, and RBAC changes."
+        description="Append-only operational accountability trail across scans, triage decisions, risk reassessments, authentication, and RBAC changes."
     >
         {#snippet actions()}
             <ThreatBadge variant="system" size="lg">Append-Only · Read-Only</ThreatBadge>

@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\DB;
 
 final class SecurityReportService
 {
-    public const DATASETS = ['overview', 'scans', 'findings', 'incidents', 'assets'];
+    public const DATASETS = ['overview', 'scans', 'findings', 'assets'];
 
     /**
      * Normalize incoming filter parameters into a consistent report filter map.
@@ -59,29 +59,12 @@ final class SecurityReportService
             ->when($filters['verdict'], fn ($q, $v) => $q->where('url_scans.verdict', $v));
 
         $findingsBase = $this->findingsQuery($filters);
-        $incidentsBase = $this->incidentsQuery($filters);
         $assetsBase = $this->assetsQuery($filters);
 
         $riskBase = $this->applyDateFilter(DB::table('risk_assessments'), 'risk_assessments.assessed_at', $filters)
             ->when($filters['risk_level'], fn ($q, $lvl) => $q->where('risk_assessments.risk_level', $lvl));
 
         $avgRisk = (clone $scansBase)->whereNotNull('url_scans.risk_score')->avg('url_scans.risk_score');
-
-        $resolvedDurations = (clone $incidentsBase)
-            ->whereNotNull('incidents.resolved_at')
-            ->whereNotNull('incidents.detected_at')
-            ->get(['incidents.detected_at', 'incidents.resolved_at']);
-
-        $mttrHours = null;
-        if ($resolvedDurations->isNotEmpty()) {
-            $totalHours = $resolvedDurations->sum(function (object $row): float {
-                $detected = Carbon::parse($row->detected_at);
-                $resolved = Carbon::parse($row->resolved_at);
-
-                return max(0.0, $detected->diffInSeconds($resolved) / 3600);
-            });
-            $mttrHours = round($totalHours / $resolvedDurations->count(), 2);
-        }
 
         $scansByVerdict = (clone $scansBase)
             ->select('url_scans.verdict as label', DB::raw('count(*) as total'))
@@ -122,12 +105,6 @@ final class SecurityReportService
             ->pluck('total', 'label')
             ->all();
 
-        $incidentsByStatus = (clone $incidentsBase)
-            ->select('incidents.status as label', DB::raw('count(*) as total'))
-            ->groupBy('incidents.status')
-            ->pluck('total', 'label')
-            ->all();
-
         $topDomains = (clone $scansBase)
             ->select(
                 'url_scans.domain',
@@ -158,9 +135,6 @@ final class SecurityReportService
                 'total_findings' => (clone $findingsBase)->count(),
                 'critical_high_findings' => $criticalHighCount,
                 'average_risk_score' => $avgRisk !== null ? round((float) $avgRisk, 2) : null,
-                'active_incidents' => (clone $incidentsBase)->whereNotIn('incidents.status', ['resolved', 'closed'])->count(),
-                'resolved_incidents' => (clone $incidentsBase)->whereIn('incidents.status', ['resolved', 'closed'])->count(),
-                'mttr_hours' => $mttrHours,
                 'monitored_assets' => (clone $assetsBase)->count(),
             ],
             'scans_by_verdict' => [
@@ -183,14 +157,6 @@ final class SecurityReportService
                 'medium' => (int) ($riskByLevel['medium'] ?? 0),
                 'low' => (int) ($riskByLevel['low'] ?? 0),
             ],
-            'incidents_by_status' => [
-                'open' => (int) ($incidentsByStatus['open'] ?? 0),
-                'investigating' => (int) ($incidentsByStatus['investigating'] ?? 0),
-                'contained' => (int) ($incidentsByStatus['contained'] ?? 0),
-                'remediating' => (int) ($incidentsByStatus['remediating'] ?? 0),
-                'resolved' => (int) ($incidentsByStatus['resolved'] ?? 0),
-                'closed' => (int) ($incidentsByStatus['closed'] ?? 0),
-            ],
             'top_domains' => $topDomains,
         ];
     }
@@ -206,7 +172,6 @@ final class SecurityReportService
         return match ($dataset) {
             'scans' => $this->scansReportQuery($filters)->paginate($perPage)->withQueryString(),
             'findings' => $this->findingsReportQuery($filters)->paginate($perPage)->withQueryString(),
-            'incidents' => $this->incidentsReportQuery($filters)->paginate($perPage)->withQueryString(),
             'assets' => $this->assetsReportQuery($filters)->paginate($perPage)->withQueryString(),
             default => null,
         };
@@ -241,37 +206,6 @@ final class SecurityReportService
                         (string) ($r->resolved_ip ?? '-'),
                         (string) ($r->submitter_name ?? 'Guest / Public'),
                         (string) ($r->completed_at ?? $r->created_at ?? '-'),
-                    ])->all()),
-            ],
-            'incidents' => [
-                'dataset' => 'incidents',
-                'title' => 'Security Incidents Report',
-                'headers' => ['Incident #', 'Title', 'Severity', 'Status', 'Linked Findings', 'Created By', 'Detected At', 'Resolved At', 'Closed At'],
-                'rows' => array_values($this->incidentsReportQuery($filters)
-                    ->select(
-                        'incidents.incident_number',
-                        'incidents.title',
-                        'incidents.severity',
-                        'incidents.status',
-                        'creator.name as creator_name',
-                        'incidents.detected_at',
-                        'incidents.resolved_at',
-                        'incidents.closed_at',
-                        DB::raw('(select count(*) from incident_findings where incident_findings.incident_id = incidents.id) as findings_count')
-                    )
-                    ->orderByDesc('incidents.detected_at')
-                    ->limit($limit)
-                    ->get()
-                    ->map(fn (object $r): array => [
-                        (string) $r->incident_number,
-                        (string) $r->title,
-                        strtoupper((string) $r->severity),
-                        ucwords(str_replace('_', ' ', (string) $r->status)),
-                        (string) $r->findings_count,
-                        (string) ($r->creator_name ?? 'System'),
-                        (string) ($r->detected_at ?? '-'),
-                        (string) ($r->resolved_at ?? '-'),
-                        (string) ($r->closed_at ?? '-'),
                     ])->all()),
             ],
             'assets' => [
@@ -391,42 +325,6 @@ final class SecurityReportService
             )
             ->orderByDesc('threat_findings.detected_at')
             ->orderByDesc('threat_findings.id');
-    }
-
-    /**
-     * @param  array<string, mixed>  $filters
-     */
-    private function incidentsQuery(array $filters): Builder
-    {
-        return $this->applyDateFilter(
-            DB::table('incidents')->leftJoin('users as creator', 'incidents.created_by', '=', 'creator.id'),
-            'incidents.detected_at',
-            $filters
-        )
-            ->when($filters['severity'], fn ($q, $sev) => $q->where('incidents.severity', $sev))
-            ->when($filters['status'], fn ($q, $st) => $q->where('incidents.status', $st));
-    }
-
-    /**
-     * @param  array<string, mixed>  $filters
-     */
-    private function incidentsReportQuery(array $filters): Builder
-    {
-        return $this->incidentsQuery($filters)
-            ->select(
-                'incidents.id',
-                'incidents.incident_number',
-                'incidents.title',
-                'incidents.severity',
-                'incidents.status',
-                'incidents.detected_at',
-                'incidents.resolved_at',
-                'incidents.closed_at',
-                'creator.name as creator_name',
-                DB::raw('(select count(*) from incident_findings where incident_findings.incident_id = incidents.id) as findings_count')
-            )
-            ->orderByDesc('incidents.detected_at')
-            ->orderByDesc('incidents.id');
     }
 
     /**

@@ -19,8 +19,4 @@ Route::middleware(['auth', 'verified', 'active'])->prefix('scans')->name('scans.
         ->whereNumber('scan')
         ->middleware('permission:workspace.view')
         ->name('show');
-    Route::post('/{scan}/escalate', [ScansController::class, 'escalate'])
-        ->whereNumber('scan')
-        ->middleware('permission:incidents.manage')
-        ->name('escalate');
 });

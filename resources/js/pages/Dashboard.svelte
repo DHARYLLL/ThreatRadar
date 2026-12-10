@@ -18,7 +18,6 @@
 <script lang="ts">
     import { Link, page, router } from "@inertiajs/svelte";
     import ArrowRight from "@lucide/svelte/icons/arrow-right";
-    import Flame from "@lucide/svelte/icons/flame";
     import Globe from "@lucide/svelte/icons/globe";
     import Search from "@lucide/svelte/icons/search";
     import Shield from "@lucide/svelte/icons/shield";
@@ -39,10 +38,6 @@
         index as findingsIndex,
         show as showFinding,
     } from "@/routes/threats/findings";
-    import {
-        index as incidentsIndex,
-        show as showIncident,
-    } from "@/routes/operations/incidents";
 
     const userPermissions = $derived(page.props.auth?.permissions ?? []);
     const canSubmitScan = $derived(can(userPermissions, "scans.run"));
@@ -96,15 +91,6 @@
         category_name: string | null;
     }
 
-    interface RecentIncident {
-        id: number;
-        incident_number: string;
-        title: string;
-        severity: "critical" | "high" | "medium" | "low";
-        status: string;
-        detected_at: string;
-    }
-
     interface RecentScan {
         id: number;
         scan_number: string;
@@ -124,7 +110,6 @@
         high_findings?: number;
         medium_findings?: number;
         low_findings?: number;
-        active_incidents?: number;
         total_assets?: number;
         total_roles?: number;
         total_permissions?: number;
@@ -135,19 +120,10 @@
             medium: number;
             low: number;
         };
-        incident_status_overview?: {
-            open: number;
-            investigating: number;
-            contained: number;
-            remediating: number;
-            resolved: number;
-            closed: number;
-        };
         event_trend?: TrendPoint[];
         recent_scans?: RecentScan[];
         recent_events?: RecentEvent[];
         recent_findings?: RecentFinding[];
-        recent_incidents?: RecentIncident[];
     }
 
     let {
@@ -230,39 +206,6 @@
         },
     ]);
 
-    const incidentStages = $derived([
-        {
-            label: "Open",
-            count: stats.incident_status_overview?.open ?? 0,
-            tone: "text-[var(--tr-signal-critical)]",
-        },
-        {
-            label: "Investigating",
-            count: stats.incident_status_overview?.investigating ?? 0,
-            tone: "text-[var(--tr-signal-high)]",
-        },
-        {
-            label: "Contained",
-            count: stats.incident_status_overview?.contained ?? 0,
-            tone: "text-[var(--tr-signal-medium)]",
-        },
-        {
-            label: "Remediating",
-            count: stats.incident_status_overview?.remediating ?? 0,
-            tone: "text-[var(--tr-signal-low)]",
-        },
-        {
-            label: "Resolved",
-            count: stats.incident_status_overview?.resolved ?? 0,
-            tone: "text-[var(--tr-signal-safe)]",
-        },
-        {
-            label: "Closed",
-            count: stats.incident_status_overview?.closed ?? 0,
-            tone: "text-muted-foreground",
-        },
-    ]);
-
     function getVerdictVariant(
         v: string,
     ): "critical" | "high" | "medium" | "low" | "active" | "default" {
@@ -298,7 +241,7 @@
 <div class="tr-page">
     <PageHeader
         title="Security Operations Dashboard"
-        description="Real-time posture across website scans, normalized threat findings, empirical risk distribution, and active incident response."
+        description="Real-time posture across website scans, normalized threat findings, empirical risk distribution, and monitored websites."
     >
         {#snippet actions()}
             <Link href={toUrl(home())}>
@@ -390,17 +333,13 @@
                 </div>
                 <div class="p-5 space-y-1">
                     <div class="text-xs font-medium text-muted-foreground">
-                        Active Incidents
+                        Threat Findings
                     </div>
-                    <div
-                        class="tr-kpi-value text-2xl {(stats.active_incidents ?? 0) > 0
-                            ? 'text-[var(--tr-signal-high)]'
-                            : 'text-foreground'}"
-                    >
-                        {stats.active_incidents ?? 0}
+                    <div class="tr-kpi-value text-2xl text-foreground">
+                        {stats.total_findings ?? 0}
                     </div>
                     <div class="text-[11px] text-muted-foreground">
-                        Open response queue
+                        Normalized detections
                     </div>
                 </div>
                 <div class="p-5 space-y-1">
@@ -597,36 +536,18 @@
         </BentoTile>
 
         <BentoTile
-            title="Incident Lifecycle & Coverage"
+            title="Threat Category Coverage"
             class="col-span-12 lg:col-span-5"
             bodyClass="p-0 flex flex-col"
         >
             {#snippet headerAction()}
                 <Link
-                    href={toUrl(incidentsIndex())}
+                    href={toUrl(findingsIndex())}
                     class="text-xs font-medium text-primary hover:underline"
                 >
-                    Manage
+                    View findings
                 </Link>
             {/snippet}
-
-            <div class="grid grid-cols-3 divide-x divide-y divide-border">
-                {#each incidentStages as st (st.label)}
-                    <div class="px-4 py-3 flex items-center justify-between gap-2">
-                        <span class="text-xs text-muted-foreground truncate"
-                            >{st.label}</span
-                        >
-                        <span
-                            class="font-mono text-xs font-bold tr-tabular {st.tone}"
-                            >{st.count}</span
-                        >
-                    </div>
-                {/each}
-            </div>
-
-            <div class="border-t border-border bg-[var(--tr-surface-subtle)] px-5 py-2.5 text-xs font-medium text-muted-foreground">
-                Threat Category Coverage
-            </div>
 
             <div class="divide-y divide-border">
                 {#each stats.findings_by_category ?? [] as cat (cat.id)}
@@ -654,11 +575,11 @@
         </BentoTile>
     </div>
 
-    <!-- Row 3: Recent Threat Findings & Recent Incidents -->
+    <!-- Row 3: Recent Threat Findings -->
     <div class="tr-bento">
         <BentoTile
             title="Recent Threat Findings"
-            class="col-span-12 lg:col-span-6"
+            class="col-span-12"
             bodyClass="p-0"
         >
             {#snippet headerAction()}
@@ -707,62 +628,6 @@
             {:else}
                 <div class="p-8 text-center text-sm text-muted-foreground">
                     No threat findings detected yet.
-                </div>
-            {/if}
-        </BentoTile>
-
-        <BentoTile
-            title="Recent Incidents"
-            class="col-span-12 lg:col-span-6"
-            bodyClass="p-0"
-        >
-            {#snippet headerAction()}
-                <Link
-                    href={toUrl(incidentsIndex())}
-                    class="text-xs font-medium text-primary hover:underline"
-                >
-                    View all
-                </Link>
-            {/snippet}
-
-            {#if stats.recent_incidents && stats.recent_incidents.length > 0}
-                <div class="divide-y divide-border">
-                    {#each stats.recent_incidents as inc (inc.id)}
-                        <Link
-                            href={showIncident(inc.id)}
-                            class="flex items-center justify-between gap-3 px-5 py-3.5 transition-colors hover:bg-[var(--tr-row-hover)]"
-                        >
-                            <div class="min-w-0 space-y-0.5">
-                                <div class="flex items-center gap-2">
-                                    <span
-                                        class="font-mono text-xs font-semibold text-[var(--tr-signal-high)] shrink-0"
-                                        >{inc.incident_number}</span
-                                    >
-                                    <span
-                                        class="truncate text-sm font-medium text-foreground"
-                                        >{inc.title}</span
-                                    >
-                                </div>
-                                <div class="text-xs text-muted-foreground">
-                                    {formatStatus(inc.status)} · {formatDate(
-                                        inc.detected_at,
-                                    )}
-                                </div>
-                            </div>
-                            <ThreatBadge
-                                variant={inc.severity}
-                                size="sm"
-                                class="shrink-0"
-                            >
-                                {inc.severity}
-                            </ThreatBadge>
-                        </Link>
-                    {/each}
-                </div>
-            {:else}
-                <div class="p-8 text-center text-sm text-muted-foreground">
-                    No active incidents recorded. Escalate findings from a scan
-                    report when coordinated response is required.
                 </div>
             {/if}
         </BentoTile>

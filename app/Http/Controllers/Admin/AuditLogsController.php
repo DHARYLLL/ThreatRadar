@@ -20,7 +20,6 @@ class AuditLogsController extends Controller
     private const ENTITY_ROUTES = [
         'url_scans' => 'scans.show',
         'threat_findings' => 'threats.findings.show',
-        'incidents' => 'operations.incidents.show',
         'assets' => 'operations.assets.show',
         'users' => 'admin.users.show',
         'roles' => 'admin.roles.show',

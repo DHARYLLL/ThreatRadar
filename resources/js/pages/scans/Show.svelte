@@ -35,11 +35,9 @@
     import { Button } from '@/components/ui/button';
     import { can } from '@/lib/permissions';
     import { show as showAsset } from '@/routes/operations/assets';
-    import { escalate } from '@/routes/scans';
     import { show as showFinding } from '@/routes/threats/findings';
 
     const userPermissions = $derived(page.props.auth?.permissions ?? []);
-    const canEscalate = $derived(can(userPermissions, 'incidents.manage'));
 
     interface ScanDetail {
         id: number;
@@ -93,19 +91,11 @@
                 risk_score: number;
                 risk_level: string;
             }>;
-            incidents?: Array<{
-                id: number;
-                incident_number: string;
-                title: string;
-                status: string;
-                severity: 'critical' | 'high' | 'medium' | 'low';
-            }>;
         }>;
     }
 
     let { scan }: { scan: ScanDetail } = $props();
 
-    let isEscalating = $state(false);
     let expandedEventIds = $state<Record<number, boolean>>({});
 
     function toggleEventJson(eventId: number) {
@@ -177,20 +167,6 @@
         if (!iso) return '-';
         return new Date(iso).toLocaleString();
     }
-
-    function handleEscalate() {
-        if (isEscalating) return;
-        isEscalating = true;
-        router.post(
-            escalate.url({ scan: scan.id }),
-            {},
-            {
-                onFinish: () => {
-                    isEscalating = false;
-                },
-            },
-        );
-    }
 </script>
 
 <AppHead title={`${scan.scan_number} | ${scan.domain}`} />
@@ -227,17 +203,6 @@
                     <span>All Scans</span>
                 </Button>
             </Link>
-            {#if canEscalate}
-                <Button
-                    variant="destructive"
-                    size="sm"
-                    onclick={handleEscalate}
-                    disabled={isEscalating}
-                >
-                    <Flame class="size-3.5" />
-                    <span>{isEscalating ? 'Escalating...' : 'Escalate to Incident'}</span>
-                </Button>
-            {/if}
         </div>
     </div>
 

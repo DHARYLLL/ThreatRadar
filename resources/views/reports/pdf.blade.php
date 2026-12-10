@@ -108,7 +108,7 @@
 </head>
 <body>
     <div class="header">
-        <div class="brand">ThreatRadar · Website Threat Detection &amp; Management System</div>
+        <div class="brand">ThreatRadar · Website Threat Detection &amp; Monitoring System</div>
         <h1>{{ $title }}</h1>
         <div class="meta">
             Generated: {{ $generatedAt }} &nbsp;|&nbsp;
@@ -142,8 +142,8 @@
                 <div class="kpi-val">{{ $overview['kpis']['average_risk_score'] !== null ? number_format($overview['kpis']['average_risk_score'], 1) . ' / 100' : '-' }}</div>
             </td>
             <td>
-                <div class="kpi-label">Incidents &amp; MTTR</div>
-                <div class="kpi-val">{{ $overview['kpis']['active_incidents'] }} Active · {{ $overview['kpis']['mttr_hours'] !== null ? $overview['kpis']['mttr_hours'] . 'h MTTR' : 'No MTTR' }}</div>
+                <div class="kpi-label">Monitored Websites</div>
+                <div class="kpi-val">{{ $overview['kpis']['monitored_assets'] }}</div>
             </td>
         </tr>
     </table>

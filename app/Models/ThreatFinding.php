@@ -98,15 +98,6 @@ class ThreatFinding extends Model
     }
 
     /**
-     * @return BelongsToMany<Incident, $this>
-     */
-    public function incidents(): BelongsToMany
-    {
-        return $this->belongsToMany(Incident::class, 'incident_findings', 'finding_id', 'incident_id')
-            ->withPivot('created_at');
-    }
-
-    /**
      * @param  Builder<ThreatFinding>  $query
      * @return Builder<ThreatFinding>
      */

@@ -17,11 +17,6 @@ Route::get('dashboard', function () {
         ->groupBy('risk_level')
         ->pluck('total', 'risk_level');
 
-    $incidentStatusCounts = DB::table('incidents')
-        ->select('status', DB::raw('count(*) as total'))
-        ->groupBy('status')
-        ->pluck('total', 'status');
-
     $findingsByCategory = DB::table('threat_categories')
         ->leftJoin('threat_findings', 'threat_categories.id', '=', 'threat_findings.threat_category_id')
         ->select(
@@ -80,19 +75,6 @@ Route::get('dashboard', function () {
         ->limit(5)
         ->get();
 
-    $recentIncidents = DB::table('incidents')
-        ->select(
-            'id',
-            'incident_number',
-            'title',
-            'severity',
-            'status',
-            'detected_at'
-        )
-        ->orderByDesc('detected_at')
-        ->limit(5)
-        ->get();
-
     $recentScans = DB::table('url_scans')
         ->select(
             'id',
@@ -117,7 +99,6 @@ Route::get('dashboard', function () {
             'high_findings' => (int) ($severityCounts['high'] ?? 0),
             'medium_findings' => (int) ($severityCounts['medium'] ?? 0),
             'low_findings' => (int) ($severityCounts['low'] ?? 0),
-            'active_incidents' => DB::table('incidents')->whereNotIn('status', ['resolved', 'closed'])->count(),
             'total_assets' => DB::table('assets')->count(),
             'total_roles' => DB::table('roles')->count(),
             'total_permissions' => DB::table('permissions')->count(),
@@ -128,19 +109,10 @@ Route::get('dashboard', function () {
                 'medium' => (int) ($riskCounts['medium'] ?? 0),
                 'low' => (int) ($riskCounts['low'] ?? 0),
             ],
-            'incident_status_overview' => [
-                'open' => (int) ($incidentStatusCounts['open'] ?? 0),
-                'investigating' => (int) ($incidentStatusCounts['investigating'] ?? 0),
-                'contained' => (int) ($incidentStatusCounts['contained'] ?? 0),
-                'remediating' => (int) ($incidentStatusCounts['remediating'] ?? 0),
-                'resolved' => (int) ($incidentStatusCounts['resolved'] ?? 0),
-                'closed' => (int) ($incidentStatusCounts['closed'] ?? 0),
-            ],
             'event_trend' => $eventTrend,
             'recent_scans' => $recentScans,
             'recent_events' => $recentEvents,
             'recent_findings' => $recentFindings,
-            'recent_incidents' => $recentIncidents,
         ],
     ]);
 })->middleware(['auth', 'verified', 'active', 'permission:workspace.view'])->name('dashboard');

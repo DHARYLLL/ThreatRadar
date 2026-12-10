@@ -1,7 +1,6 @@
 <script lang="ts">
     import { Link } from '@inertiajs/svelte';
     import ChartBar from '@lucide/svelte/icons/chart-bar';
-    import Flame from '@lucide/svelte/icons/flame';
     import Globe from '@lucide/svelte/icons/globe';
     import KeyRound from '@lucide/svelte/icons/key-round';
     import LayoutDashboard from '@lucide/svelte/icons/layout-dashboard';
@@ -56,12 +55,6 @@
                     title: 'Threat Findings',
                     href: '/threats/findings',
                     icon: Shield,
-                    permission: 'workspace.view',
-                },
-                {
-                    title: 'Incidents',
-                    href: '/operations/incidents',
-                    icon: Flame,
                     permission: 'workspace.view',
                 },
                 {

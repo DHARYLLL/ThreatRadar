@@ -34,13 +34,6 @@ class PermissionSeeder extends Seeder
                 'description' => 'Triage or delete threat findings and submit historical risk reassessments.',
             ],
 
-            // Incidents
-            [
-                'name' => 'incidents.manage',
-                'module' => 'incidents',
-                'description' => 'Escalate scans, declare/update incidents, assign responders, log actions, and close incidents.',
-            ],
-
             // Monitored Websites
             [
                 'name' => 'assets.manage',
