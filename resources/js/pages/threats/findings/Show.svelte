@@ -38,9 +38,8 @@
     import { Textarea } from "@/components/ui/textarea";
     import { can } from "@/lib/permissions";
     import { show as showAsset } from "@/routes/operations/assets";
-    import { show as showIncident } from "@/routes/operations/incidents";
     import { show as showScan } from "@/routes/scans";
-    import { edit } from "@/routes/threats/findings";
+    import { update as updateFinding } from "@/routes/threats/findings";
     import { store as storeRiskAssessment } from "@/routes/threats/findings/risk";
 
     const userPermissions = $derived(page.props.auth?.permissions ?? []);
@@ -106,13 +105,6 @@
             asset_tag: string | null;
         }>;
         risk_assessments: RiskAssessmentItem[];
-        incidents: Array<{
-            id: number;
-            incident_number: string;
-            title: string;
-            status: string;
-            severity: "critical" | "high" | "medium" | "low";
-        }>;
     }
 
     interface FindingAssetOption {
@@ -269,6 +261,33 @@
             .replace(/\b\w/g, (l) => l.toUpperCase());
     }
 
+    let triageStatus = $state(finding.status);
+    let triageSeverity = $state<"critical" | "high" | "medium" | "low">(finding.severity);
+    let triageProcessing = $state(false);
+
+    const triageDirty = $derived(
+        triageStatus !== finding.status || triageSeverity !== finding.severity,
+    );
+
+    function handleTriageSubmit(e: SubmitEvent) {
+        e.preventDefault();
+        if (triageProcessing) return;
+        triageProcessing = true;
+        router.put(
+            updateFinding.url(finding.id),
+            {
+                status: triageStatus,
+                severity: triageSeverity,
+            },
+            {
+                preserveScroll: true,
+                onFinish: () => {
+                    triageProcessing = false;
+                },
+            },
+        );
+    }
+
     function handleDelete() {
         if (
             confirm(
@@ -310,13 +329,57 @@
         </div>
         {#if canManageFindings}
             <div class="flex shrink-0 flex-wrap items-center gap-2">
-                <Link href={edit(finding.id)}>
-                    <Button variant="outline" size="sm">Triage Finding</Button>
-                </Link>
                 <Button variant="destructive" size="sm" onclick={handleDelete}>Delete</Button>
             </div>
         {/if}
     </div>
+
+    {#if canManageFindings}
+        <form
+            onsubmit={handleTriageSubmit}
+            class="tr-panel flex flex-wrap items-end justify-between gap-4 px-5 py-3.5"
+        >
+            <div class="flex flex-wrap items-end gap-4">
+                <div class="space-y-1.5 min-w-44">
+                    <Label class="text-xs font-medium text-muted-foreground">Triage Status</Label>
+                    <Select type="single" bind:value={triageStatus}>
+                        <SelectTrigger class="w-full h-9">
+                            <span>{formatStatus(triageStatus)}</span>
+                        </SelectTrigger>
+                        <SelectContent>
+                            <SelectItem value="new">New</SelectItem>
+                            <SelectItem value="investigating">Investigating</SelectItem>
+                            <SelectItem value="confirmed">Confirmed</SelectItem>
+                            <SelectItem value="false_positive">False Positive</SelectItem>
+                            <SelectItem value="resolved">Resolved</SelectItem>
+                        </SelectContent>
+                    </Select>
+                </div>
+                <div class="space-y-1.5 min-w-36">
+                    <Label class="text-xs font-medium text-muted-foreground">Severity</Label>
+                    <Select type="single" bind:value={triageSeverity}>
+                        <SelectTrigger class="w-full h-9">
+                            <span class="capitalize">{triageSeverity}</span>
+                        </SelectTrigger>
+                        <SelectContent>
+                            <SelectItem value="critical">Critical</SelectItem>
+                            <SelectItem value="high">High</SelectItem>
+                            <SelectItem value="medium">Medium</SelectItem>
+                            <SelectItem value="low">Low</SelectItem>
+                        </SelectContent>
+                    </Select>
+                </div>
+            </div>
+            <div class="flex items-center gap-2">
+                <span class="text-xs text-muted-foreground hidden sm:inline">
+                    Scanner-generated title, description, and category are immutable.
+                </span>
+                <Button type="submit" size="sm" disabled={triageProcessing || !triageDirty}>
+                    {triageProcessing ? "Saving..." : "Save Triage"}
+                </Button>
+            </div>
+        </form>
+    {/if}
 
     {#if Object.keys(errors).length > 0}
         <FormFieldError message={Object.values(errors)[0]} />
@@ -414,32 +477,6 @@
                                 <Link href={showScan({ scan: rel.id })}>
                                     <Button variant="ghost" size="sm" class="text-primary">Report</Button>
                                 </Link>
-                            </div>
-                        {/each}
-                    </div>
-                </BentoTile>
-            {/if}
-
-            {#if finding.incidents.length > 0}
-                <BentoTile title={`Linked Incidents (${finding.incidents.length})`} bodyClass="p-0">
-                    <div class="divide-y divide-border">
-                        {#each finding.incidents as incident}
-                            <div class="flex items-center justify-between gap-3 px-5 py-3">
-                                <div class="min-w-0 space-y-0.5">
-                                    <div class="font-mono text-xs font-semibold text-primary">{incident.incident_number}</div>
-                                    <div class="text-sm font-medium text-foreground truncate">{incident.title}</div>
-                                </div>
-                                <div class="flex shrink-0 items-center gap-2.5">
-                                    <ThreatBadge variant={incident.severity} size="sm">
-                                        {incident.severity}
-                                    </ThreatBadge>
-                                    <span class="text-xs text-muted-foreground">
-                                        {formatStatus(incident.status)}
-                                    </span>
-                                    <Link href={showIncident(incident.id)}>
-                                        <Button variant="ghost" size="sm" class="text-primary">Open</Button>
-                                    </Link>
-                                </div>
                             </div>
                         {/each}
                     </div>

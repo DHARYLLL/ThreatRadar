@@ -95,7 +95,6 @@ class FindingsController extends Controller
             'creator',
             'assets',
             'riskAssessments' => fn ($q) => $q->with('assessor:id,name')->orderByDesc('assessed_at')->orderByDesc('id'),
-            'incidents',
         ]);
 
         $findingAssets = DB::table('finding_assets')
@@ -149,31 +148,14 @@ class FindingsController extends Controller
         ]);
     }
 
-    public function edit(ThreatFinding $finding): Response
-    {
-        $finding->load(['category', 'securityEvent.eventSource']);
-
-        $categories = ThreatCategory::orderBy('name')->get();
-
-        return Inertia::render('threats/findings/Edit', [
-            'finding' => $finding,
-            'categories' => $categories,
-        ]);
-    }
-
     public function update(Request $request, ThreatFinding $finding): RedirectResponse
     {
         $validated = $request->validate([
-            'title' => ['required', 'string', 'max:255'],
-            'description' => ['required', 'string'],
-            'threat_category_id' => ['required', 'exists:threat_categories,id'],
-            'security_event_id' => ['nullable', 'exists:security_events,id'],
             'severity' => ['required', 'in:critical,high,medium,low'],
             'status' => ['required', 'in:new,investigating,confirmed,false_positive,resolved'],
-            'detected_at' => ['nullable', 'date'],
         ]);
 
-        $oldValues = $finding->only(['title', 'threat_category_id', 'severity', 'status']);
+        $oldValues = $finding->only(['severity', 'status']);
         $finding->update($validated);
 
         $this->auditLogger->record(
@@ -181,13 +163,13 @@ class FindingsController extends Controller
             entityType: 'threat_findings',
             entityId: $finding->id,
             oldValues: $oldValues,
-            newValues: $finding->only(['title', 'threat_category_id', 'severity', 'status']),
+            newValues: $finding->only(['severity', 'status']),
             request: $request,
         );
 
         return redirect()
             ->route('threats.findings.show', $finding)
-            ->with('success', 'Threat finding updated successfully.');
+            ->with('success', 'Finding triage updated successfully.');
     }
 
     public function destroy(Request $request, ThreatFinding $finding): RedirectResponse

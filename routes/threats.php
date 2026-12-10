@@ -13,10 +13,6 @@ Route::middleware(['auth', 'verified', 'active'])->prefix('threats')->name('thre
             ->whereNumber('finding')
             ->middleware('permission:workspace.view')
             ->name('show');
-        Route::get('/{finding}/edit', [FindingsController::class, 'edit'])
-            ->whereNumber('finding')
-            ->middleware('permission:findings.manage')
-            ->name('edit');
         Route::put('/{finding}', [FindingsController::class, 'update'])
             ->whereNumber('finding')
             ->middleware('permission:findings.manage')
